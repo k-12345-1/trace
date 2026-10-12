@@ -45,6 +45,30 @@ struct RealWallTests {
         ("yellow", 0xF3D20F), ("orange", 0xE8450F),
     ]
 
+    /// The shaded side of a volume is not a hold.
+    ///
+    /// The dark route this wall offers first used to be drawn as a handful
+    /// of large straight-edged polygons: the shaded face of the volume at
+    /// the foot of the wall, the wedge of panel beside the black holds,
+    /// and the convex hull of two black holds with the shadow between them
+    /// filled in. Beside a route of real holds it looked nothing like a
+    /// scan.
+    @Test("Shaded faces and panel wedges are not black holds")
+    func theDarkRouteIsHoldsAndNotShadows() throws {
+        let image = try wall()
+        let dark = try #require(RouteScanner.palette(in: image)
+            .first { Lab(hexString: $0.hex).l < RouteScanner.darkHold })
+        #expect(dark.holds.count >= 10, "\(dark.holds.count) holds")
+        // The volume at the foot of the wall: its shaded face covered a
+        // per cent of the picture and came back as the route's second hold.
+        let volume = CGPoint(x: 0.36, y: 0.73)
+        #expect(!dark.holds.contains { $0.rect.contains(volume) },
+                "the volume's shaded face is a hold again")
+        // And nothing of that size is left.
+        let biggest = dark.holds.map(\.area).max() ?? 0
+        #expect(biggest < 0.008, "the biggest dark hold covers \(biggest) of the picture")
+    }
+
     @Test("The routes a climber can see are the routes Trace offers")
     func theRealRoutesAreFound() throws {
         let found = RouteScanner.palette(in: try wall())

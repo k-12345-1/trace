@@ -248,7 +248,10 @@ enum RouteScanner {
                 // ceiling beam, the seam down a panel's edge. Neutral,
                 // clearly lighter than the black route that claimed it,
                 // and still darker than the wall it lies on.
-                if isShade(component, in: bmp, route: colors[index], wall: wall, labels: labels, index: index) { continue }
+                let big = Double(own) / total > bigDark
+                if isShade(component, in: bmp, route: colors[index], wall: wall, labels: labels, index: index,
+                           lift: big ? bigDarkLift : shadeLift,
+                           floor: big ? bigDarkFloor : shadeFloor) { continue }
             }
 
             found.append(Hold(
@@ -323,7 +326,8 @@ enum RouteScanner {
     /// wall colour at all, and judged against the chalk-dusted patches
     /// of it that pass for grey, every hold on it was called shade.
     private static func isShade(_ c: Component, in bmp: Bitmap, route: Lab, wall: [Lab],
-                                labels: [Int8]? = nil, index: Int = -1) -> Bool {
+                                labels: [Int8]? = nil, index: Int = -1,
+                                lift: Double = shadeLift, floor: Double = shadeFloor) -> Bool {
         guard !c.pixels.isEmpty, !wall.isEmpty else { return false }
         let step = max(1, c.pixels.count / 400)
         var ls: [Double] = [], chromas: [Double] = []
@@ -340,9 +344,9 @@ enum RouteScanner {
         guard !ls.isEmpty else { return false }
         ls.sort(); chromas.sort()
         let l = ls[ls.count / 2], chroma = chromas[chromas.count / 2]
-        guard chroma < groundChroma, l >= route.l + shadeLift, l >= shadeFloor else { return false }
+        guard chroma < groundChroma, l >= route.l + lift, l >= floor else { return false }
         guard let around = surroundLightness(of: c, in: bmp) else { return false }
-        return l <= around - shadeLift
+        return l <= around - lift
     }
 
     /// How wide a band round a blob to read the wall from, in pixels.
@@ -372,6 +376,16 @@ enum RouteScanner {
     /// The largest a black hold is, as a share of the picture. The black
     /// panel on the first wall came in pieces of several per cent each.
     static let darkSheet = 0.012
+    /// A dark blob this big is rarely a hold and often a wall face in
+    /// shadow: the shaded side of a volume, the dark half of a panel. It
+    /// is held to a looser shade line than a hold-sized blob, because at
+    /// that size being a little lighter than the route and a lot darker
+    /// than the wall round it is enough. The shaded face of the volume on
+    /// the first wall sat three points over the black route and fifty
+    /// under the wall beside it, and was drawn as a hold.
+    static let bigDark = 0.004
+    static let bigDarkLift = 3.0
+    static let bigDarkFloor = 20.0
     /// A dark blob whose top edge is this much under a coloured route's
     /// pixels is a shadow the hold throws, not a hold.
     static let shadowShare = 0.4
@@ -1080,7 +1094,11 @@ enum RouteScanner {
     /// and a blob under `bayRim` is not a rim at all: two black holds on
     /// a thread of shade, whose hull is mostly the wall between them.
     static let bayFill = 0.85
-    static let bayRim = 0.4
+    static let bayRim = 0.55
+    /// And a bay is smaller than the rim round it, by this much. A black
+    /// hold's grey face is about half its rim; the wall between two holds
+    /// is as big as both of them.
+    static let bayShare = 0.8
 
     /// Fill the bays of a dark blob: every pixel inside its convex hull
     /// that is neutral and not another coloured route's joins it. A black
@@ -1113,8 +1131,11 @@ enum RouteScanner {
                 if (lab.a * lab.a + lab.b * lab.b).squareRoot() < paleChroma { taken.append(i) }
             }
         }
-        // A bay bigger than its rim is the wall between two holds.
-        guard taken.count <= c.count else { return }
+        // A bay as big as its rim is the wall between two holds, not a bay:
+        // the hull of two black holds on a thread of shade is mostly the
+        // wall they sit either side of, and filling it drew one polygon
+        // over both of them and the panel between.
+        guard Double(taken.count) <= Double(c.count) * bayShare else { return }
         for i in taken { c.add(i % width, i / width, index: i) }
     }
 
@@ -1191,6 +1212,7 @@ enum RouteScanner {
         }
         for i in taken { component.add(i % width, i / width, index: i); mine.insert(Int32(i)) }
     }
+
 
     /// How much a set of blobs looks like a route.
     ///
