@@ -1309,6 +1309,22 @@ enum RouteScanner {
     ///   tap that lands a little off a small hold used to grow the wall
     ///   under the finger and come back as nothing, which the screen then
     ///   drew as a box.
+    /// Outlines for a route whose holds were saved as boxes, traced back out
+    /// of its photograph so an old scan draws the same tight line as a new
+    /// one. A hold whose trace wanders off its own box keeps an empty
+    /// outline and goes on drawing a box: a wrong outline is worse than none.
+    static func retrace(holds: [CGRect], in image: CGImage, color: Lab) -> [[CGPoint]] {
+        holds.map { box in
+            guard let found = hold(in: image, at: CGPoint(x: box.midX, y: box.midY), route: color),
+                  found.outline.count >= 3,
+                  found.rect.intersection(box).width * found.rect.intersection(box).height
+                    >= 0.5 * box.width * box.height,
+                  found.rect.width * found.rect.height <= 2.5 * box.width * box.height
+            else { return [] }
+            return found.outline
+        }
+    }
+
     static func hold(in image: CGImage, at point: CGPoint,
                      tolerance: Double = 34, route: Lab? = nil) -> Hold? {
         guard let bmp = Bitmap(image, targetWidth: workingWidth) else { return nil }

@@ -52,6 +52,21 @@ struct OutlineTests {
         #expect(!h.contains { $0 == (5, 5) || $0 == (2, 7) })
     }
 
+    /// A route saved as boxes gets its outlines traced back out of the photo,
+    /// and a box with nothing of the route under it stays a box.
+    @Test func anOldRouteIsRetracedFromItsPhoto() throws {
+        let image = wall(radius: 20)
+        let box = CGRect(x: 80.0 / 200, y: 80.0 / 200, width: 40.0 / 200, height: 40.0 / 200)
+        let empty = CGRect(x: 0.05, y: 0.05, width: 0.2, height: 0.2)
+        let traced = RouteScanner.retrace(holds: [box, empty], in: image, color: Lab(r: 255, g: 0, b: 0))
+        #expect(traced.count == 2)
+        #expect(traced[0].count >= 8)
+        // A circle is 79% of its box: the trace hugs the hold, the box does not.
+        #expect(area(traced[0]) < Double(box.width * box.height) * 0.9)
+        #expect(area(traced[0]) > Double(box.width * box.height) * 0.5)
+        #expect(traced[1].isEmpty)
+    }
+
     /// A route saved before outlines existed still opens and draws boxes.
     @Test func anOldRouteDecodesWithoutOutlines() throws {
         let json = """

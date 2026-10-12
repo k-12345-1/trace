@@ -566,6 +566,22 @@ struct RouteDetailScreen: View {
             planned = result
         }
         .task {
+            // A route saved before outlines existed drew boxes. Trace them
+            // back out of its photograph, once, so every route on the page
+            // looks like the one scanned yesterday.
+            let route = live
+            guard !route.holds.isEmpty, route.outlines?.count != route.holds.count,
+                  let image = UIImage(contentsOfFile: route.photoURL.path)?.upright.cgImage else { return }
+            let colour = Lab(hexString: route.colorHex), boxes = route.holds
+            let traced = await Task.detached(priority: .utility) {
+                RouteScanner.retrace(holds: boxes, in: image, color: colour)
+            }.value
+            guard traced.contains(where: { $0.count >= 3 }) else { return }
+            var updated = route
+            updated.outlines = traced
+            store.save(updated)
+        }
+        .task {
             guard let image = UIImage(contentsOfFile: live.photoURL.path)?.cgImage else { return }
             let colour = Lab(hexString: live.colorHex), holds = live.holds, p = store.holdPrototypes
             let features = await Task.detached(priority: .utility) {
