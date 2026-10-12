@@ -75,7 +75,8 @@ enum RouteScanner {
         let sy = Int((Double(bmp.height) * sample.y).rounded())
         let target = bmp.averageLab(around: (sx, sy), radius: 2)
         let hex = bmp.hex(at: (min(max(sx, 0), bmp.width - 1), min(max(sy, 0), bmp.height - 1)))
-        return (holds(in: bmp, target: target, tolerance: tolerance), hex)
+        return (sharpened(holds(in: bmp, target: target, tolerance: tolerance),
+                          in: image, color: target, tolerance: tolerance), hex)
     }
 
     /// The same, from a color rather than from a point on the screen. This is
@@ -83,7 +84,8 @@ enum RouteScanner {
     static func detectHolds(in image: CGImage, color: Lab,
                             tolerance: Double = 30) -> [Hold] {
         guard let bmp = Bitmap(image, targetWidth: workingWidth) else { return [] }
-        return holds(in: bmp, target: color, tolerance: tolerance)
+        return sharpened(holds(in: bmp, target: color, tolerance: tolerance),
+                         in: image, color: color, tolerance: tolerance)
     }
 
     /// Every blob close enough to one color to be a hold of it.
@@ -1331,6 +1333,115 @@ enum RouteScanner {
     ///   tap that lands a little off a small hold used to grow the wall
     ///   under the finger and come back as nothing, which the screen then
     ///   drew as a box.
+    /// How much finer than the scan a hold's outline is traced. The scan
+    /// reads the wall at `workingWidth`, where a small hold is nine pixels
+    /// across and comes out a circle whatever shape it is. Traced again on
+    /// a crop of the photograph itself, at four times that, it comes out
+    /// the shape it is, which is the difference between an outline that
+    /// hugs the plastic and a blob sitting over it.
+    static let outlineDetail = 4
+    /// And no crop is read wider than this, so a big volume costs no more
+    /// than a crimp.
+    static let outlineCrop = 320
+    /// How much larger than the scan's own box a retraced outline may be.
+    /// A pixel of the scan is four of the retrace, so a true edge moves a
+    /// little; a trace that has jumped to something else moves a lot.
+    static let outlineGrowth = 1.3
+
+    /// The holds with their outlines retraced on the photograph itself.
+    /// A hold whose retrace comes back the wrong size keeps the outline the
+    /// scan gave it: the scan knows which pixels are the route, and this
+    /// only knows where an edge is.
+    static func sharpened(_ holds: [Hold], in image: CGImage, color: Lab,
+                          tolerance: Double = 30) -> [Hold] {
+        holds.map { hold in
+            guard let outline = sharpOutline(of: hold, in: image, color: color, tolerance: tolerance),
+                  let xs = outline.map(\.x).min(), let ys = outline.map(\.y).min(),
+                  let xe = outline.map(\.x).max(), let ye = outline.map(\.y).max()
+            else { return hold }
+            var out = hold
+            out.outline = outline
+            // The box follows the outline. A hold's box is where its pixels
+            // are, and the retrace knows that better than the scan does.
+            out.rect = CGRect(x: xs, y: ys, width: xe - xs, height: ye - ys)
+            return out
+        }
+    }
+
+    private static func sharpOutline(of hold: Hold, in image: CGImage, color: Lab,
+                                     tolerance: Double) -> [CGPoint]? {
+        let imageWidth = Double(image.width), imageHeight = Double(image.height)
+        // A margin round the hold, so the hold's edge is never the crop's.
+        let pad = max(hold.rect.width, hold.rect.height) * 0.5
+        let box = CGRect(x: hold.rect.minX - pad, y: hold.rect.minY - pad,
+                         width: hold.rect.width + pad * 2, height: hold.rect.height + pad * 2)
+            .intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
+        guard box.width > 0, box.height > 0 else { return nil }
+        let crop = CGRect(x: (Double(box.minX) * imageWidth).rounded(.down),
+                          y: (Double(box.minY) * imageHeight).rounded(.down),
+                          width: max(4, (Double(box.width) * imageWidth).rounded()),
+                          height: max(4, (Double(box.height) * imageHeight).rounded()))
+        guard let cut = image.cropping(to: crop) else { return nil }
+        let want = min(outlineCrop, Int(Double(box.width) * Double(workingWidth * outlineDetail)))
+        guard want > 16, let bmp = Bitmap(cut, targetWidth: want), bmp.width > 8, bmp.height > 8
+        else { return nil }
+
+        var mask = [Bool](repeating: false, count: bmp.width * bmp.height)
+        for i in mask.indices { mask[i] = bmp.lab(at: i).distance(to: color) < tolerance }
+
+        // The blob under the hold's own middle, or the nearest one to it.
+        let cx = Int((Double(bmp.width) * Double(hold.rect.midX - box.minX) / Double(box.width)).rounded())
+        let cy = Int((Double(bmp.height) * Double(hold.rect.midY - box.minY) / Double(box.height)).rounded())
+        let reach = max(2, bmp.width / 8)
+        var seed: Int?
+        var best = Int.max
+        for y in max(0, cy - reach)...min(bmp.height - 1, cy + reach) {
+            for x in max(0, cx - reach)...min(bmp.width - 1, cx + reach) where mask[y * bmp.width + x] {
+                let d = (x - cx) * (x - cx) + (y - cy) * (y - cy)
+                if d < best { best = d; seed = y * bmp.width + x }
+            }
+        }
+        guard let start = seed else { return nil }
+
+        var component = Component()
+        component.keepsPixels = true
+        var stack = [start]
+        mask[start] = false
+        while let i = stack.popLast() {
+            let x = i % bmp.width, y = i / bmp.width
+            component.add(x, y, index: i)
+            for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] {
+                guard nx >= 0, ny >= 0, nx < bmp.width, ny < bmp.height else { continue }
+                let j = ny * bmp.width + nx
+                if mask[j] { mask[j] = false; stack.append(j) }
+            }
+        }
+
+        // It has to be the hold it was asked about. Half again either way is
+        // the edge moving by a pixel at this scale; past that the trace has
+        // run into the hold's shadow or stopped at a chalk line.
+        let area = Double(component.count) / Double(bmp.width * bmp.height)
+            * Double(box.width) * Double(box.height)
+        guard area > hold.area * 0.5, area < hold.area * 2 else { return nil }
+        // And it has to be the same size on the wall. The scan's box is what
+        // knows which pixels are the route; this only knows where an edge is,
+        // and on a wall with the circuit drawn round the holds in paint it
+        // traced the ring rather than the hold inside it.
+        let grew = outlineGrowth
+        guard Double(component.boxWidth) / Double(bmp.width) * Double(box.width)
+                <= Double(hold.rect.width) * grew,
+              Double(component.boxHeight) / Double(bmp.height) * Double(box.height)
+                <= Double(hold.rect.height) * grew
+        else { return nil }
+
+        let traced = component.outline(width: bmp.width, height: bmp.height)
+        guard traced.count >= 8 else { return nil }
+        return traced.map {
+            CGPoint(x: Double(box.minX) + $0.x * Double(box.width),
+                    y: Double(box.minY) + $0.y * Double(box.height))
+        }
+    }
+
     /// Outlines for a route whose holds were saved as boxes, traced back out
     /// of its photograph so an old scan draws the same tight line as a new
     /// one. A hold whose trace wanders off its own box keeps an empty
@@ -1343,7 +1454,7 @@ enum RouteScanner {
                     >= 0.5 * box.width * box.height,
                   found.rect.width * found.rect.height <= 2.5 * box.width * box.height
             else { return [] }
-            return found.outline
+            return sharpened([found], in: image, color: color).first?.outline ?? found.outline
         }
     }
 

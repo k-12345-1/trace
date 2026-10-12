@@ -554,6 +554,26 @@ struct ScanScreen: View {
         // carried from one route to the next, and a green route came back
         // with five holds that had been tapped on the beige one.
         added = []
+        sharpen(swatch)
+    }
+
+    /// Retrace the chosen route's outlines on the photograph itself, where a
+    /// small hold is forty pixels across rather than ten and comes out the
+    /// shape it is. Only the route being looked at, and after it is already
+    /// on screen: doing it for all ten colours during the scan added most of
+    /// a second to every wall for nine routes nobody opened.
+    private func sharpen(_ swatch: RouteScanner.Swatch) {
+        guard let cg = image?.cgImage else { return }
+        let colour = Lab(hexString: swatch.hex), rough = swatch.holds, id = swatch.id
+        Task.detached(priority: .userInitiated) {
+            let crisp = RouteScanner.sharpened(rough, in: cg, color: colour)
+            await MainActor.run {
+                // The climber may have moved on to another colour, or
+                // tapped a hold out, while this was running.
+                guard chosen?.id == id else { return }
+                holds = crisp
+            }
+        }
     }
 
     /// Keep the zoomed picture covering its frame: no empty strip on any side.

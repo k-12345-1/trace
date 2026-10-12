@@ -40,6 +40,29 @@ struct OutlineTests {
         #expect(area(hold.outline) > boxArea * 0.6)
     }
 
+    /// A small hold gets its real shape, not a circle.
+    ///
+    /// The scan reads the wall at `workingWidth`, where a hold this size is
+    /// ten pixels across and traces as a disc whatever shape it is. The
+    /// outline is traced again on the photograph itself, where it is forty,
+    /// so a square hold comes back square.
+    @Test func aSmallHoldKeepsItsShape() throws {
+        let side = 1680
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: f).image { ctx in
+            UIColor(white: 0.55, alpha: 1).setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: side, height: side))
+            UIColor.red.setFill()
+            // Forty pixels of photograph, ten of scan.
+            ctx.fill(CGRect(x: 800, y: 800, width: 40, height: 40))
+        }.cgImage!
+        let hold = try #require(RouteScanner.detectHolds(in: image, color: Lab(r: 255, g: 0, b: 0)).first)
+        let boxArea = Double(hold.rect.width * hold.rect.height)
+        #expect(boxArea > 0)
+        // A square fills its box; the disc the scan alone traced filled 0.79.
+        #expect(area(hold.outline) > boxArea * 0.88, "\(area(hold.outline) / boxArea)")
+    }
+
     @Test func aTappedHoldHasAnOutlineToo() throws {
         let hold = try #require(RouteScanner.hold(in: wall(radius: 20), at: CGPoint(x: 0.5, y: 0.5)))
         #expect(hold.outline.count >= 8)
