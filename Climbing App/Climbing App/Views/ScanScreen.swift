@@ -32,6 +32,9 @@ struct ScanScreen: View {
     /// read at, so a route's holds on another panel can be set aside.
     @State private var seams: [FaceEngine.Line] = []
     @State private var seamSize = (width: 1, height: 1)
+    /// The wall's own colours, kept so a hold's outline can be retraced
+    /// against them rather than against the route alone.
+    @State private var wallColours: [Lab] = []
     /// How many of the chosen colour's holds sit on another panel.
     @State private var asideCount = 0
 
@@ -523,6 +526,7 @@ struct ScanScreen: View {
             // top, so nothing off the wall is a hold.
             let bmp = Bitmap(cg, targetWidth: RouteScanner.workingWidth)
             let faces = bmp.map { FaceEngine.read(in: $0) } ?? FaceEngine.Reading(seams: [], floor: nil, top: nil)
+            let wall = bmp.map { RouteScanner.groundColors(in: $0) } ?? []
             let size = (width: bmp?.width ?? 1, height: bmp?.height ?? 1)
             found = RouteScanner.onTheWall(found, reading: faces, width: size.width, height: size.height)
             await MainActor.run {
@@ -531,6 +535,7 @@ struct ScanScreen: View {
                 tags = writing.tags
                 seams = faces.seams
                 seamSize = size
+                wallColours = wall
                 reading = false
                 if let first = found.first { pick(first) }
             }
@@ -564,9 +569,12 @@ struct ScanScreen: View {
     /// a second to every wall for nine routes nobody opened.
     private func sharpen(_ swatch: RouteScanner.Swatch) {
         guard let cg = image?.cgImage else { return }
-        let colour = Lab(hexString: swatch.hex), rough = swatch.holds, id = swatch.id
+        let colour = swatch.lab, rough = swatch.holds, id = swatch.id
+        // Every other colour on the wall, the wall's own among them, so a
+        // pixel joins the hold only when this route is the nearest of them.
+        let rivals = swatches.map(\.lab) + wallColours
         Task.detached(priority: .userInitiated) {
-            let crisp = RouteScanner.sharpened(rough, in: cg, color: colour)
+            let crisp = RouteScanner.sharpened(rough, in: cg, color: colour, against: rivals)
             await MainActor.run {
                 // The climber may have moved on to another colour, or
                 // tapped a hold out, while this was running.

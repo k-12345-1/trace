@@ -1339,6 +1339,11 @@ enum RouteScanner {
     /// a crop of the photograph itself, at four times that, it comes out
     /// the shape it is, which is the difference between an outline that
     /// hugs the plastic and a blob sitting over it.
+    /// Gaps in the colour narrower than twice this are closed before the
+    /// hold is traced: the gloss streak across a sloper, the chalk line
+    /// through the middle of a crimp.
+    static let sharpClose = 2
+
     static let outlineDetail = 4
     /// And no crop is read wider than this, so a big volume costs no more
     /// than a crimp.
@@ -1352,10 +1357,19 @@ enum RouteScanner {
     /// A hold whose retrace comes back the wrong size keeps the outline the
     /// scan gave it: the scan knows which pixels are the route, and this
     /// only knows where an edge is.
+    /// - Parameter against: the other colours on the wall, the wall's own
+    ///   among them. A pixel joins the hold only when the route's colour is
+    ///   the nearest of all of them, the same rule the scan segments by.
+    ///   Without it a dark hold's trace ran out into the shadow beside it
+    ///   and a cream hold's into the panel, and the retrace was thrown away
+    ///   on two holds in three.
     static func sharpened(_ holds: [Hold], in image: CGImage, color: Lab,
-                          tolerance: Double = 30) -> [Hold] {
-        holds.map { hold in
-            guard let outline = sharpOutline(of: hold, in: image, color: color, tolerance: tolerance),
+                          against: [Lab] = [], tolerance: Double = 30) -> [Hold] {
+        let rivals = against.filter { $0.distance(to: color) > 0.001 }
+        return holds.map { hold in
+            guard let outline = sharpOutline(of: hold, in: image, color: color,
+                                             rivals: rivals, tolerance: tolerance)
+                                ?? snapped(hold, in: image, color: color, rivals: rivals),
                   let xs = outline.map(\.x).min(), let ys = outline.map(\.y).min(),
                   let xe = outline.map(\.x).max(), let ye = outline.map(\.y).max()
             else { return hold }
@@ -1368,8 +1382,124 @@ enum RouteScanner {
         }
     }
 
+    /// Gaps narrower than twice `by` filled in: a dilation, then an erosion.
+    private static func closed(_ mask: [Bool], width: Int, height: Int, by: Int) -> [Bool] {
+        guard by > 0 else { return mask }
+        func pass(_ m: [Bool], grow: Bool) -> [Bool] {
+            var out = m
+            for i in m.indices where m[i] == grow {
+                let x = i % width, y = i / width
+                for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] {
+                    if nx < 0 || ny < 0 || nx >= width || ny >= height {
+                        if !grow { out[i] = false }
+                        continue
+                    }
+                    if m[ny * width + nx] != grow { out[ny * width + nx] = grow }
+                }
+            }
+            return out
+        }
+        var m = mask
+        for _ in 0..<by { m = pass(m, grow: true) }
+        for _ in 0..<by { m = pass(m, grow: false) }
+        return m
+    }
+
+    /// How far a point of the scan's outline may be moved when it is snapped
+    /// to the edge in the photograph, in pixels of the scan.
+    static let snapReach = 2.0
+
+    /// The scan's own outline, pulled onto the colour edge in the photograph.
+    ///
+    /// This is the fallback for a hold the retrace could not make out: a dark
+    /// hold whose shadow it ran into, a cream one against a lit panel. It
+    /// keeps every decision the scan made about which pixels are the route
+    /// and only moves the boundary, point by point, onto the edge it can see
+    /// at four times the detail. It cannot lose a hold, so it always applies.
+    private static func snapped(_ hold: Hold, in image: CGImage, color: Lab,
+                                rivals: [Lab]) -> [CGPoint]? {
+        guard hold.outline.count >= 8 else { return nil }
+        let pad = max(hold.rect.width, hold.rect.height) * 0.5
+        let box = CGRect(x: hold.rect.minX - pad, y: hold.rect.minY - pad,
+                         width: hold.rect.width + pad * 2, height: hold.rect.height + pad * 2)
+            .intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
+        guard box.width > 0, box.height > 0 else { return nil }
+        let crop = CGRect(x: (Double(box.minX) * Double(image.width)).rounded(.down),
+                          y: (Double(box.minY) * Double(image.height)).rounded(.down),
+                          width: max(4, (Double(box.width) * Double(image.width)).rounded()),
+                          height: max(4, (Double(box.height) * Double(image.height)).rounded()))
+        guard let cut = image.cropping(to: crop) else { return nil }
+        let want = min(outlineCrop, Int(Double(box.width) * Double(workingWidth * outlineDetail)))
+        guard want > 16, let bmp = Bitmap(cut, targetWidth: want), bmp.width > 8, bmp.height > 8
+        else { return nil }
+
+        // How many pixels of this crop go to one pixel of the scan.
+        let detail = Double(bmp.width) / (Double(box.width) * Double(workingWidth))
+        let reach = max(2, Int((snapReach * detail).rounded()))
+
+        func routeish(_ x: Int, _ y: Int) -> Bool {
+            guard x >= 0, y >= 0, x < bmp.width, y < bmp.height else { return false }
+            let lab = bmp.lab(at: y * bmp.width + x)
+            let d = lab.distance(to: color)
+            return !rivals.contains { lab.distance(to: $0) < d }
+        }
+        func at(_ p: CGPoint) -> (Double, Double) {
+            ((Double(p.x) - Double(box.minX)) / Double(box.width) * Double(bmp.width),
+             (Double(p.y) - Double(box.minY)) / Double(box.height) * Double(bmp.height))
+        }
+
+        let pts = hold.outline.map(at)
+        let n = pts.count
+        // Which way is out. A loop wound one way has its outward normal on
+        // one side of the tangent, the other way on the other.
+        var twice = 0.0
+        for i in 0..<n {
+            let a = pts[i], b = pts[(i + 1) % n]
+            twice += a.0 * b.1 - b.0 * a.1
+        }
+        let sign: Double = twice > 0 ? -1 : 1
+
+        var moved = 0
+        var out: [CGPoint] = []
+        out.reserveCapacity(n)
+        for i in 0..<n {
+            let a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], p = pts[i]
+            let tx = b.0 - a.0, ty = b.1 - a.1
+            let len = (tx * tx + ty * ty).squareRoot()
+            guard len > 0.001 else { out.append(hold.outline[i]); continue }
+            let nx = sign * ty / len, ny = -sign * tx / len
+            // Walk out until the colour stops, in from wherever it starts.
+            var edge: Int?
+            var inside = routeish(Int((p.0).rounded()), Int((p.1).rounded()))
+            for t in 1...reach {
+                let q = (p.0 + nx * Double(t), p.1 + ny * Double(t))
+                let here = routeish(Int(q.0.rounded()), Int(q.1.rounded()))
+                if inside, !here { edge = t - 1; break }
+                inside = here
+            }
+            if edge == nil {
+                inside = routeish(Int((p.0).rounded()), Int((p.1).rounded()))
+                if !inside {
+                    for t in 1...reach {
+                        let q = (p.0 - nx * Double(t), p.1 - ny * Double(t))
+                        if routeish(Int(q.0.rounded()), Int(q.1.rounded())) { edge = -t; break }
+                    }
+                }
+            }
+            guard let d = edge else { out.append(hold.outline[i]); continue }
+            moved += d == 0 ? 0 : 1
+            let q = (p.0 + nx * Double(d), p.1 + ny * Double(d))
+            out.append(CGPoint(x: Double(box.minX) + q.0 / Double(bmp.width) * Double(box.width),
+                               y: Double(box.minY) + q.1 / Double(bmp.height) * Double(box.height)))
+        }
+        // If almost nothing moved there was no edge to find and the scan's
+        // outline stands as it is.
+        guard moved > n / 5 else { return nil }
+        return out
+    }
+
     private static func sharpOutline(of hold: Hold, in image: CGImage, color: Lab,
-                                     tolerance: Double) -> [CGPoint]? {
+                                     rivals: [Lab], tolerance: Double) -> [CGPoint]? {
         let imageWidth = Double(image.width), imageHeight = Double(image.height)
         // A margin round the hold, so the hold's edge is never the crop's.
         let pad = max(hold.rect.width, hold.rect.height) * 0.5
@@ -1387,7 +1517,20 @@ enum RouteScanner {
         else { return nil }
 
         var mask = [Bool](repeating: false, count: bmp.width * bmp.height)
-        for i in mask.indices { mask[i] = bmp.lab(at: i).distance(to: color) < tolerance }
+        for i in mask.indices {
+            let lab = bmp.lab(at: i)
+            let d = lab.distance(to: color)
+            guard d < tolerance else { continue }
+            mask[i] = !rivals.contains { lab.distance(to: $0) < d }
+        }
+
+        // Highlights split a hold in two. A gloss streak across a pink
+        // sloper is nearer the wall's white than the route's pink, so the
+        // colour comes back as two crescents either side of it, and the
+        // trace took whichever one the middle landed in. Closing the mask,
+        // a dilation and then an erosion, bridges a gap narrower than the
+        // streak and leaves everything else where it was.
+        mask = closed(mask, width: bmp.width, height: bmp.height, by: sharpClose)
 
         // The blob under the hold's own middle, or the nearest one to it.
         let cx = Int((Double(bmp.width) * Double(hold.rect.midX - box.minX) / Double(box.width)).rounded())
@@ -1447,14 +1590,17 @@ enum RouteScanner {
     /// one. A hold whose trace wanders off its own box keeps an empty
     /// outline and goes on drawing a box: a wrong outline is worse than none.
     static func retrace(holds: [CGRect], in image: CGImage, color: Lab) -> [[CGPoint]] {
-        holds.map { box in
+        // The wall's own colours, so the retrace below knows what is not
+        // the route. Read once for the whole route.
+        let wall = Bitmap(image, targetWidth: workingWidth).map { groundColors(in: $0) } ?? []
+        return holds.map { box in
             guard let found = hold(in: image, at: CGPoint(x: box.midX, y: box.midY), route: color),
                   found.outline.count >= 3,
                   found.rect.intersection(box).width * found.rect.intersection(box).height
                     >= 0.5 * box.width * box.height,
                   found.rect.width * found.rect.height <= 2.5 * box.width * box.height
             else { return [] }
-            return sharpened([found], in: image, color: color).first?.outline ?? found.outline
+            return sharpened([found], in: image, color: color, against: wall).first?.outline ?? found.outline
         }
     }
 

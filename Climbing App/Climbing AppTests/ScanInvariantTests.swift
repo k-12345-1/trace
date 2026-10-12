@@ -45,6 +45,32 @@ struct ScanInvariantTests {
                 }
             }
         }
+        // Every route's outlines are traced on the photograph, not on the
+        // scan. A hold the retrace cannot make out keeps the scan's own
+        // outline, which is right but coarse; that has to stay the
+        // exception. Measured on the holds, across every colour the wall
+        // offers, because the defect it guards against showed up on the
+        // dark, the cream and the muted routes while the pink ones were
+        // already crisp.
+        let wall = RouteScanner.groundColors(in: bmp)
+        var refined = 0, total = 0
+        for r in routes {
+            let crisp = RouteScanner.sharpened(r.holds, in: image, color: r.lab,
+                                               against: routes.map(\.lab) + wall)
+            refined += zip(r.holds, crisp).filter { $0.outline != $1.outline }.count
+            total += r.holds.count
+            for (rough, sharp) in zip(r.holds, crisp) {
+                // A retrace never moves a hold: it is the same hold, traced
+                // closer.
+                let apart = hypot(rough.rect.midX - sharp.rect.midX, rough.rect.midY - sharp.rect.midY)
+                #expect(apart < max(rough.rect.width, rough.rect.height),
+                        "\(name) \(r.hex) a retraced hold moved \(apart)")
+                for p in sharp.outline { #expect(!p.x.isNaN && !p.y.isNaN) }
+            }
+        }
+        #expect(Double(refined) / Double(max(total, 1)) >= 0.8,
+                "\(name): only \(refined) of \(total) holds were traced on the photograph")
+
         // Two offered colours are not shades of one hue.
         for (i, a) in routes.enumerated() {
             for b in routes[(i + 1)...] where i + 1 < routes.count {
