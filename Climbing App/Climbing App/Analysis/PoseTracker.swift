@@ -33,21 +33,6 @@ enum PoseTracker {
         .root: .root
     ]
 
-    /// A compact identity signature for choosing the same person from frame to frame.
-    ///
-    /// Vision gives us an observation, not a persistent person ID. Picking the
-    /// largest observation independently on every frame is surprisingly easy to
-    /// fool in a gym: a bystander can step closer to the camera for one frame and
-    /// steal the whole skeleton. The signature makes the tracker prefer the body
-    /// that continues the previous trajectory, and only reacquire a new person
-    /// after a short genuine loss.
-    private struct ObservationSignature {
-        let center: CGPoint
-        let width: Double
-        let height: Double
-        let confidence: Double
-    }
-
     /// Reads every frame of the clip and returns a pose time series.
     /// - Parameter progress: called on an arbitrary queue with 0...1.
     static func track(url: URL, progress: @escaping (Double) -> Void) async throws -> [PoseFrame] {
@@ -73,10 +58,12 @@ enum PoseTracker {
             throw TrackingError.readerFailed(reader.error?.localizedDescription ?? "unknown")
         }
 
-        var frames: [PoseFrame] = []
+        // Everybody in the clip, frame by frame, because which of them is the
+        // climber cannot be told from one frame: see BodyTracks.
+        var times: [Double] = []
+        var bodies: [[BodyTracks.Body]] = []
+        var poses: [[PoseFrame]] = []
         let request = VNDetectHumanBodyPoseRequest()
-        var previousObservation: ObservationSignature?
-        var lostFrames = 0
         var lastReported = -1.0
 
         while let sample = output.copyNextSampleBuffer() {
@@ -96,22 +83,12 @@ enum PoseTracker {
                 let handler = VNImageRequestHandler(cvPixelBuffer: buffer, orientation: orientation)
                 try? handler.perform([request])
 
-                // Crowded gyms put several people in frame. The largest body is a
-                // good first guess, but once the climb starts, temporal continuity
-                // is much safer than size alone. This prevents a nearby bystander
-                // from becoming the climber for a few frames.
-                let observation = selectObservation(from: request.results ?? [],
-                                                     previous: previousObservation,
-                                                     lostFrames: lostFrames)
-
-                if let observation {
-                    previousObservation = signature(of: observation)
-                    lostFrames = 0
-                    frames.append(makeFrame(from: observation, time: time))
-                } else {
-                    lostFrames += 1
-                    frames.append(PoseFrame(time: time, joints: [:], com: nil, meanConfidence: 0))
+                let seen = (request.results ?? []).compactMap { o in
+                    body(of: o).map { (body: $0, pose: makeFrame(from: o, time: time)) }
                 }
+                times.append(time)
+                bodies.append(seen.map(\.body))
+                poses.append(seen.map(\.pose))
 
                 // Reported in fiftieths, not per frame. Every call to this hops
                 // to the main actor to move a progress bar; at sixty a second
@@ -130,13 +107,24 @@ enum PoseTracker {
         if reader.status == .failed {
             throw TrackingError.readerFailed(reader.error?.localizedDescription ?? "read failed")
         }
+
+        // The climber picked out of the room, and an empty frame wherever
+        // they could not be seen. Every reader in the app already knows how
+        // to skip a frame with nobody in it.
+        let following = BodyTracks.follow(bodies, times: times)
+        let frames = times.indices.map { i -> PoseFrame in
+            guard let k = following[i], poses[i].indices.contains(k) else {
+                return PoseFrame(time: times[i], joints: [:], com: nil, meanConfidence: 0)
+            }
+            return poses[i][k]
+        }
         let gated = rejectingImpossibleMoves(frames)
         return smooth(stabilizeIsolatedJoints(gated))
     }
 
-    /// Body pose observations carry no bounding box, so the climber's apparent size
-    /// is measured from the spread of their own tracked joints.
-    private static func signature(of o: VNHumanBodyPoseObservation) -> ObservationSignature? {
+    /// Body pose observations carry no bounding box, so a person's apparent
+    /// size and place are measured from the spread of their own tracked joints.
+    private static func body(of o: VNHumanBodyPoseObservation) -> BodyTracks.Body? {
         guard let points = try? o.recognizedPoints(.all) else { return nil }
         let usable = points.values.filter { $0.confidence > 0.25 }
         guard usable.count >= 6 else { return nil }
@@ -144,59 +132,12 @@ enum PoseTracker {
         let ys = usable.map { Double($0.location.y) }
         guard let minX = xs.min(), let maxX = xs.max(),
               let minY = ys.min(), let maxY = ys.max() else { return nil }
-        return ObservationSignature(
+        return BodyTracks.Body(
             center: CGPoint(x: (minX + maxX) / 2, y: 1 - (minY + maxY) / 2),
             width: maxX - minX,
             height: maxY - minY,
             confidence: usable.map { Double($0.confidence) }.reduce(0, +) / Double(usable.count)
         )
-    }
-
-    private static func selectObservation(
-        from observations: [VNHumanBodyPoseObservation],
-        previous: ObservationSignature?,
-        lostFrames: Int
-    ) -> VNHumanBodyPoseObservation? {
-        let candidates = observations.compactMap { o -> (VNHumanBodyPoseObservation, ObservationSignature)? in
-            guard let s = signature(of: o) else { return nil }
-            return (o, s)
-        }
-
-        guard !candidates.isEmpty else { return nil }
-        guard let previous else {
-            return candidates.max {
-                let a = $0.1.height * $0.1.confidence
-                let b = $1.1.height * $1.1.confidence
-                return a < b
-            }?.0
-        }
-
-        let prevH = max(previous.height, 0.05)
-        let scored = candidates.map { item -> (VNHumanBodyPoseObservation, Double) in
-            let s = item.1
-            let centerDistance = hypot(Double(s.center.x - previous.center.x),
-                                       Double(s.center.y - previous.center.y)) / prevH
-            let scaleRatio = max(s.height, 0.001) / prevH
-            let logScale = abs(log(scaleRatio))
-            // Center continuity dominates. Size continuity is a secondary cue:
-            // the same climber can change apparent height as they crouch.
-            let continuity = centerDistance + logScale * 0.45
-            let confidenceBonus = (1 - item.1.confidence) * 0.15
-            return (item.0, continuity + confidenceBonus)
-        }
-
-        let best = scored.min { $0.1 < $1.1 }
-        // A fixed camera should not teleport the tracked body by more than about
-        // one body height in one frame. During a short occlusion, let the tracker
-        // reacquire after a few frames rather than silently switching identities.
-        if let best, best.1 <= 1.15 || lostFrames >= 6 {
-            return best.0
-        }
-        return nil
-    }
-
-    private static func boundingHeight(_ o: VNHumanBodyPoseObservation) -> CGFloat {
-        CGFloat(signature(of: o)?.height ?? 0)
     }
 
     private static func makeFrame(from o: VNHumanBodyPoseObservation, time: Double) -> PoseFrame {
