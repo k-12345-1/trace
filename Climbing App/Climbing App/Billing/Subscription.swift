@@ -46,6 +46,10 @@ final class Subscription: ObservableObject {
     /// Pro without a purchase: the account is on the comped list. Shown as
     /// such, so nobody reads a price they were never charged.
     @Published private(set) var isComped = false
+    /// The plan actually being paid for, and when it renews, read off the
+    /// transaction rather than off whatever the paywall had selected. Nil when
+    /// nothing is active.
+    @Published private(set) var active: (plan: Plan, renews: Date?)?
     /// The products, once the App Store has handed them over. Empty while
     /// loading, and empty forever if the device is offline, which the paywall
     /// has to survive.
@@ -100,6 +104,41 @@ final class Subscription: ObservableObject {
     /// Store sees it as nothing: StoreKit is never asked.
     nonisolated static let comped: Set<String> = ["knrobinson1023@gmail.com"]
 
+    // MARK: Whose subscription it is
+
+    /// The account that bought Pro on this phone.
+    ///
+    /// StoreKit knows about an Apple ID, not about a Trace account, so on a
+    /// phone that two people sign into the second one inherited the first
+    /// one's subscription. The buyer is written down when the purchase or the
+    /// restore happens, and a different account signing in sees the paywall.
+    nonisolated private static var buyerURL: URL {
+        Store.documents.appendingPathComponent("buyer.json")
+    }
+
+    nonisolated static func buyer() -> String? {
+        guard let data = try? Data(contentsOf: buyerURL) else { return nil }
+        return try? JSONDecoder().decode(String.self, from: data)
+    }
+
+    nonisolated static func recordBuyer(_ key: String?) {
+        guard let key, let data = try? JSONEncoder().encode(key) else { return }
+        try? data.write(to: buyerURL, options: .atomic)
+    }
+
+    /// Whether a subscription on this Apple ID belongs to whoever is signed in.
+    ///
+    /// A purchase nobody is written against belongs to whoever is here: it was
+    /// made before Trace wrote this down, or restored onto a fresh install,
+    /// and refusing it would lock the person who paid out of what they paid
+    /// for. That is the worse mistake of the two, and Restore a purchase is
+    /// the way back from the other one.
+    nonisolated static func belongs(buyer: String?, to account: String?) -> Bool {
+        guard let buyer else { return true }
+        guard let account else { return false }
+        return buyer == account
+    }
+
     nonisolated static func isComped(_ email: String?) -> Bool {
         guard let email else { return false }
         return comped.contains(email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
@@ -141,17 +180,24 @@ final class Subscription: ObservableObject {
     /// The live entitlement, straight from StoreKit.
     func refresh() async {
         isComped = Self.isComped(Store.shared.account?.email)
-        if isComped { isPro = true; return }
+        if isComped { isPro = true; active = nil; return }
+        let account = Store.shared.account?.ownerKey
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result,
-                  Plan(rawValue: t.productID) != nil,
+                  let plan = Plan(rawValue: t.productID),
                   t.revocationDate == nil else { continue }
             // An expired subscription still appears here, so the date is checked
             // rather than assumed.
             if let expiry = t.expirationDate, expiry < .now { continue }
+            // And whose it is. A subscription on this Apple ID is not
+            // everybody who signs into this phone's subscription.
+            guard Self.belongs(buyer: Self.buyer(), to: account) else { continue }
+            if Self.buyer() == nil { Self.recordBuyer(account) }
+            active = (plan, t.expirationDate)
             isPro = true
             return
         }
+        active = nil
         isPro = false
     }
 
@@ -181,6 +227,8 @@ final class Subscription: ObservableObject {
                     return false
                 }
                 await t.finish()
+                // Whoever is signed in paid for it.
+                Self.recordBuyer(Store.shared.account?.ownerKey)
                 await refresh()
                 return isPro
             case .pending:
@@ -203,6 +251,10 @@ final class Subscription: ObservableObject {
     func restore() async {
         do {
             try await AppStore.sync()
+            // Restoring is how somebody says "this one is mine": a reinstall,
+            // a second device, or a phone whose last owner is written down as
+            // somebody else. It needs their own Apple ID to produce anything.
+            Self.recordBuyer(Store.shared.account?.ownerKey)
             await refresh()
             if !isPro { problem = "No subscription was found on this Apple ID." }
         } catch {
@@ -224,6 +276,24 @@ final class Subscription: ObservableObject {
 
     var priceText: String { price(plan) }
     var periodText: String { period(plan) }
+
+    /// What the Subscription screen says, which is what is being paid for
+    /// rather than what the paywall happens to have selected. Somebody on the
+    /// monthly plan was shown the yearly price, because the paywall opens on
+    /// yearly and nothing reset it afterwards.
+    var activePlanName: String { active.map { $0.plan.title } ?? "Trace Pro" }
+    var activePriceText: String? { active.map { price($0.plan) } }
+    var activePeriodText: String? { active.map { period($0.plan) } }
+
+    /// When it renews, as a date a person reads. Nil when the store has not
+    /// said, which happens on a comped account and in the sandbox.
+    var renewalText: String? {
+        guard let renews = active?.renews else { return nil }
+        let f = DateFormatter()
+        f.dateStyle = .medium
+        f.timeStyle = .none
+        return f.string(from: renews)
+    }
 
     /// What a year costs when paid monthly, so the yearly saving is a number
     /// rather than a claim. Nil when the two prices are not comparable.

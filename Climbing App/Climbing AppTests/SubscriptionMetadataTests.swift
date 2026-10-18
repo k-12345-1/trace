@@ -71,3 +71,28 @@ struct FreePlanTests {
         #expect(store.needsPro == (store.freeAnalysesLeft == 0))
     }
 }
+
+/// Whose subscription it is.
+///
+/// StoreKit knows about an Apple ID, not about a Trace account, so on a phone
+/// that two people sign into the second one inherited the first one's Pro.
+@Suite("Who the subscription belongs to")
+struct SubscriptionOwnerTests {
+
+    @Test func theBuyerKeepsIt() {
+        #expect(Subscription.belongs(buyer: "katie@example.com", to: "katie@example.com"))
+    }
+
+    @Test func somebodyElseSeesThePaywall() {
+        #expect(!Subscription.belongs(buyer: "katie@example.com", to: "sam@example.com"))
+        #expect(!Subscription.belongs(buyer: "katie@example.com", to: nil))
+    }
+
+    /// A purchase nobody is written against belongs to whoever is here: made
+    /// before Trace wrote this down, or restored onto a fresh install.
+    /// Refusing it would lock the person who paid out of what they paid for.
+    @Test func anUnclaimedPurchaseIsHonoured() {
+        #expect(Subscription.belongs(buyer: nil, to: "katie@example.com"))
+        #expect(Subscription.belongs(buyer: nil, to: nil))
+    }
+}

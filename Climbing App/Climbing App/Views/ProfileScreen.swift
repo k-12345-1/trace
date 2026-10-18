@@ -261,7 +261,8 @@ struct SubscriptionScreen: View {
                         Text(billing.isComped
                              ? "Trace Pro is on the house for this account. Nothing is billed."
                              : billing.isPro
-                             ? "Trace Pro is active on this Apple ID."
+                             ? (billing.renewalText.map { "\(billing.activePlanName). Renews \($0)." }
+                                ?? "\(billing.activePlanName) is active on this Apple ID.")
                              : "You are on the free plan.")
                             .font(Theme.ui(15))
                             .foregroundStyle(Theme.ink2)
@@ -272,7 +273,9 @@ struct SubscriptionScreen: View {
 
                     MetricStrip(items: [
                         .init(value: billing.isPro ? "Pro" : "Free", label: "Plan"),
-                        .init(value: billing.isComped ? "Comped" : billing.isPro ? billing.priceText : "—", label: "Price"),
+                        .init(value: billing.isComped ? "Comped"
+                                     : billing.activePriceText ?? (billing.isPro ? billing.priceText : "—"),
+                              label: billing.activePeriodText.map { "Price a \($0)" } ?? "Price"),
                         // What is left, not what was used. A count of three
                         // beside a plan reads as a cap of three.
                         .init(value: billing.isPro ? "Unlimited" : "\(store.freeAnalysesLeft) of \(Store.freeAnalyses)",
