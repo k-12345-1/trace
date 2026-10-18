@@ -90,6 +90,38 @@ struct OutlineTests {
         #expect(traced[1].isEmpty)
     }
 
+    /// Chalk on a hold is part of the hold.
+    ///
+    /// Chalk is the colour of the wall and of nothing else on the route, so
+    /// read by colour alone a chalked hold comes back with a bite out of its
+    /// edge where the hands have been, and the outline follows the bite. On a
+    /// well used jug that is most of the top of it.
+    @Test func chalkOnAHoldIsInsideTheOutline() throws {
+        let side = 1680
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1
+        func wall(chalked: Bool) -> CGImage {
+            UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: f).image { ctx in
+                UIColor(white: 0.55, alpha: 1).setFill()
+                ctx.fill(CGRect(x: 0, y: 0, width: side, height: side))
+                UIColor(red: 0.93, green: 0.30, blue: 0.56, alpha: 1).setFill()
+                ctx.cgContext.fillEllipse(in: CGRect(x: 740, y: 760, width: 200, height: 160))
+                guard chalked else { return }
+                // A hand's worth of chalk across the top of it, running off
+                // the hold's own edge the way chalk does.
+                UIColor(white: 0.93, alpha: 1).setFill()
+                ctx.cgContext.fillEllipse(in: CGRect(x: 800, y: 740, width: 150, height: 90))
+            }.cgImage!
+        }
+        let pink = Lab(r: 237, g: 77, b: 143)
+        let clean = try #require(RouteScanner.detectHolds(in: wall(chalked: false), color: pink).first)
+        let used = try #require(RouteScanner.detectHolds(in: wall(chalked: true), color: pink).first)
+        // The chalked hold is the same hold: its outline covers at least as
+        // much as the clean one's, give or take a pixel of edge.
+        #expect(area(used.outline) > area(clean.outline) * 0.92,
+                "\(area(used.outline) / area(clean.outline)) of the unchalked hold")
+        #expect(used.rect.width > clean.rect.width * 0.92, "\(used.rect) against \(clean.rect)")
+    }
+
     /// A route saved before outlines existed still opens and draws boxes.
     @Test func anOldRouteDecodesWithoutOutlines() throws {
         let json = """

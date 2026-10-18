@@ -1350,8 +1350,12 @@ enum RouteScanner {
     static let outlineCrop = 320
     /// How much larger than the scan's own box a retraced outline may be.
     /// A pixel of the scan is four of the retrace, so a true edge moves a
-    /// little; a trace that has jumped to something else moves a lot.
-    static let outlineGrowth = 1.3
+    /// little; a trace that has jumped to something else moves a lot. Half
+    /// again rather than a third, because the retrace takes in the chalk on
+    /// a hold and the scan did not always: on a well used jug that is most
+    /// of the top of it, and held to a third the right answer was thrown
+    /// away for being too big.
+    static let outlineGrowth = 1.5
 
     /// The holds with their outlines retraced on the photograph itself.
     /// A hold whose retrace comes back the wrong size keeps the outline the
@@ -1416,6 +1420,27 @@ enum RouteScanner {
     /// keeps every decision the scan made about which pixels are the route
     /// and only moves the boundary, point by point, onto the edge it can see
     /// at four times the detail. It cannot lose a hold, so it always applies.
+    /// Whether a pixel belongs to a route of this colour: its own colour, or
+    /// the chalk on it. Chalk is the colour of the wall and of nothing else on
+    /// the route, so read by colour alone a chalked hold comes back with a
+    /// bite out of its edge where the hands have been. It is still the hold.
+    /// The size checks on a retrace are what stop a hold flooding out into a
+    /// white panel on the strength of this.
+    private static func onTheRoute(_ lab: Lab, colour: Lab, rivals: [Lab],
+                                   coloured: [Lab], tolerance: Double,
+                                   withChalk: Bool = true) -> Bool {
+        let d = lab.distance(to: colour)
+        if d < tolerance, !rivals.contains(where: { lab.distance(to: $0) < d }) { return true }
+        guard withChalk else { return false }
+        let chalky = (colour.a * colour.a + colour.b * colour.b).squareRoot() >= groundChroma
+        return chalky && isChalk(lab) && !coloured.contains { lab.distance(to: $0) < d }
+    }
+
+    /// The rivals that are routes in their own right rather than the wall.
+    private static func colouredRivals(_ rivals: [Lab]) -> [Lab] {
+        rivals.filter { ($0.a * $0.a + $0.b * $0.b).squareRoot() >= groundChroma }
+    }
+
     private static func snapped(_ hold: Hold, in image: CGImage, color: Lab,
                                 rivals: [Lab]) -> [CGPoint]? {
         guard hold.outline.count >= 8 else { return nil }
@@ -1437,11 +1462,18 @@ enum RouteScanner {
         let detail = Double(bmp.width) / (Double(box.width) * Double(workingWidth))
         let reach = max(2, Int((snapReach * detail).rounded()))
 
+        let coloured = colouredRivals(rivals)
         func routeish(_ x: Int, _ y: Int) -> Bool {
             guard x >= 0, y >= 0, x < bmp.width, y < bmp.height else { return false }
-            let lab = bmp.lab(at: y * bmp.width + x)
-            let d = lab.distance(to: color)
-            return !rivals.contains { lab.distance(to: $0) < d }
+            // No tolerance here, only "nearer this route than anything else":
+            // the snap is looking for where the hold stops, and a shaded rim
+            // is still the hold. Chalk is left out of this one: on a wall with
+            // chalk all over it there is then no edge to find, and the snap
+            // gives up on holds it used to place. The retrace above is what
+            // takes the chalk in, and it is the one that runs on the big
+            // chalked holds this matters on.
+            return onTheRoute(bmp.lab(at: y * bmp.width + x), colour: color, rivals: rivals,
+                              coloured: coloured, tolerance: .infinity, withChalk: false)
         }
         func at(_ p: CGPoint) -> (Double, Double) {
             ((Double(p.x) - Double(box.minX)) / Double(box.width) * Double(bmp.width),
@@ -1516,12 +1548,19 @@ enum RouteScanner {
         guard want > 16, let bmp = Bitmap(cut, targetWidth: want), bmp.width > 8, bmp.height > 8
         else { return nil }
 
+        // The hold, and the chalk on it.
+        //
+        // Chalk is the colour of the wall and of nothing else on the route, so
+        // read by colour alone a chalked hold comes back with a bite out of
+        // its edge where the hands have been. It is still the hold. A pale
+        // pixel that is not nearer some other route's colour joins, and the
+        // size checks below are what stop a hold flooding out into a white
+        // panel on the strength of it.
+        let coloured = colouredRivals(rivals)
         var mask = [Bool](repeating: false, count: bmp.width * bmp.height)
         for i in mask.indices {
-            let lab = bmp.lab(at: i)
-            let d = lab.distance(to: color)
-            guard d < tolerance else { continue }
-            mask[i] = !rivals.contains { lab.distance(to: $0) < d }
+            mask[i] = onTheRoute(bmp.lab(at: i), colour: color, rivals: rivals,
+                                 coloured: coloured, tolerance: tolerance)
         }
 
         // Highlights split a hold in two. A gloss streak across a pink
@@ -1565,7 +1604,7 @@ enum RouteScanner {
         // run into the hold's shadow or stopped at a chalk line.
         let area = Double(component.count) / Double(bmp.width * bmp.height)
             * Double(box.width) * Double(box.height)
-        guard area > hold.area * 0.5, area < hold.area * 2 else { return nil }
+        guard area > hold.area * 0.5, area < hold.area * 2.5 else { return nil }
         // And it has to be the same size on the wall. The scan's box is what
         // knows which pixels are the route; this only knows where an edge is,
         // and on a wall with the circuit drawn round the holds in paint it
