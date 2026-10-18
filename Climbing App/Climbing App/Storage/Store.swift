@@ -49,6 +49,8 @@ final class Store: ObservableObject {
     nonisolated private static var bodyURL: URL { documents.appendingPathComponent("body.json") }
     nonisolated private static var scansURL: URL { documents.appendingPathComponent("scans.json") }
     nonisolated private static var holdSenseURL: URL { documents.appendingPathComponent("holdsense.json") }
+    /// Who the climbs on this phone belong to.
+    nonisolated private static var ownerURL: URL { documents.appendingPathComponent("owner.json") }
 
     nonisolated static var routePhotosDirectory: URL {
         let url = documents.appendingPathComponent("Routes", isDirectory: true)
@@ -98,6 +100,12 @@ final class Store: ObservableObject {
         }
         // The tokens live in the keychain, never beside the climbs.
         session = Keychain.load()
+
+        // Phones that recorded climbs before anyone was named as their owner:
+        // they belong to whoever was signed in, which is whoever is on disk.
+        // Without this an upgrade would look like a stranger arriving and take
+        // the climber's own history away from them.
+        if owner == nil, let key = account?.ownerKey { owner = key; persistOwner() }
 
         // Re-judge the focus at launch. Without this a focus that was already met
         // keeps showing as open until the next climb happens to be saved.
@@ -211,6 +219,7 @@ final class Store: ObservableObject {
         }
         account = acc
         staySignedIn = nil
+        if let key = acc.ownerKey { claim(key) }
     }
 
     /// The answer to that question.
@@ -250,6 +259,67 @@ final class Store: ObservableObject {
         account = Account.local(name: DemoAccount.name)
         staySignedIn = nil
         persistAccount()
+    }
+
+    /// Whose climbs these are: the account id of the last person to use the
+    /// phone. Nil on a phone nobody has signed into yet.
+    private var owner: String? = {
+        guard let data = try? Data(contentsOf: ownerURL) else { return nil }
+        return try? JSONDecoder().decode(String.self, from: data)
+    }()
+
+    private func persistOwner() {
+        guard let owner, let data = try? JSONEncoder().encode(owner) else { return }
+        try? data.write(to: Self.ownerURL, options: .atomic)
+    }
+
+    /// Hand the phone over to whoever has just signed in.
+    ///
+    ///
+    /// Everything Trace records stays on the phone, which is the point of it,
+    /// but it still belongs to a person rather than to a device. Somebody
+    /// signing into their own account on a friend's phone, or on a demo phone
+    /// at a gym, must not open the app and find somebody else's climbs, photos
+    /// of their walls and their training history sitting there. So the climbs
+    /// are stamped with the account that made them, and a different account
+    /// arriving starts empty.
+    ///
+    /// The same person signing back in keeps everything: signing out has never
+    /// deleted a climb and still does not.
+    private func claim(_ key: String) {
+        defer { owner = key; persistOwner() }
+        if Store.handsOver(from: owner, to: key) { wipeTheClimbing() }
+    }
+
+    /// Whether the phone is changing hands. A phone nobody has claimed keeps
+    /// what is on it: a climber who used Trace before accounts existed, or
+    /// before signing in for the first time, is not a stranger to their own
+    /// climbs.
+    nonisolated static func handsOver(from owner: String?, to key: String) -> Bool {
+        guard let owner else { return false }
+        return owner != key
+    }
+
+    /// Everything the climbing is made of, gone. Not the account being signed
+    /// in, and not the subscription, which belongs to an Apple ID rather than
+    /// to Trace.
+    private func wipeTheClimbing() {
+        let fm = FileManager.default
+        for url in [Self.indexURL, Self.focusURL, Self.gymsURL, Self.routesURL,
+                    Self.bodyURL, Self.scansURL, Self.holdSenseURL] {
+            try? fm.removeItem(at: url)
+        }
+        for dir in [Self.videosDirectory, Self.routePhotosDirectory,
+                    Self.documents.appendingPathComponent("Thumbs", isDirectory: true)] {
+            try? fm.removeItem(at: dir)
+        }
+        climbs = []
+        focus = nil
+        gyms = []
+        routes = []
+        body = .empty
+        holdPrototypes = HoldShapeEngine.defaultPrototypes
+        scansUsed = 0
     }
 
     func signOut() {

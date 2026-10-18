@@ -31,6 +31,19 @@ struct Account: Codable, Equatable {
         return "Climber"
     }
 
+    /// Who the climbs on this phone belong to, for an account that has one.
+    ///
+    /// The email, because that is what "a different person" means here and it
+    /// is the same string every time they sign in, on this phone or any other.
+    /// Nil for a name typed on this phone with no server behind it: a local
+    /// account is issued a fresh id every time it is made, so it cannot be
+    /// told from another one, and taking a guess would delete somebody's
+    /// climbs on the strength of it.
+    var ownerKey: String? {
+        let key = email.trimmingCharacters(in: .whitespaces).lowercased()
+        return key.isEmpty ? nil : key
+    }
+
     static func local(name: String) -> Account {
         Account(id: UUID().uuidString, email: "", name: name)
     }
