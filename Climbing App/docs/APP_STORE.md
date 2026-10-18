@@ -81,8 +81,8 @@ reports 0%, which is a Simulator limitation and is pinned by a known-issue test.
 | Subtitle | See how you climb |
 | Category | Health & Fitness (secondary: Sports) |
 | Age rating | 4+ |
-| Privacy policy URL | wherever `docs/privacy.html` is hosted |
-| Support URL | https://traceclimb.vercel.app/ (Vercel project `trace-legal`, deploys `docs/`) |
+| Privacy policy URL | https://traceclimbing.com/privacy |
+| Support URL | https://traceclimb.vercel.app/ (Vercel project `trace-legal`, deploys `docs/`). The legal documents themselves are at traceclimbing.com. |
 | Copyright | 2026 Trace |
 
 ### Description
@@ -165,7 +165,9 @@ Apple Maps for completions.
 - [x] Create the Supabase project, run `Supabase.sql`, add the two keys
 - [x] Register the bundle ID and create the app record
 - [ ] Accept the updated Developer Program License Agreement (Account Holder only)
-- [x] Hosted at https://traceclimb.vercel.app/ (privacy.html, terms.html). Redeploy after `tools/legal_html.py`.
+- [x] Live at https://traceclimbing.com/terms and https://traceclimbing.com/privacy, which
+      are what the App Store listing, the review notes and the description point at.
+      Also at https://traceclimb.vercel.app/ (privacy.html, terms.html); redeploy after `tools/legal_html.py`.
 - [ ] Was: Somewhere to host the privacy policy, and a support page. traceclimb.co
       does not resolve, and the legal documents gave hello@traceclimb.co as the (now knrobinson1023@gmail.com, version 1.5)
       contact address, so that domain needs registering or the address changing
