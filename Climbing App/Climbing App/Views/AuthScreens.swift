@@ -466,7 +466,7 @@ struct SignUpScreen: View {
     private enum Field { case name, email, password }
 
     private var canSubmit: Bool {
-        AuthClient.validateEmail(email) && AuthClient.validatePassword(password) && !busy
+        AuthClient.validateEmail(email) && PasswordRules.meets(password) && !busy
     }
 
     var body: some View {
@@ -484,10 +484,20 @@ struct SignUpScreen: View {
                     .focused($focus, equals: .email)
 
                 AuthField(label: "Password", text: $password,
-                          placeholder: "At least \(AuthClient.minimumPasswordLength) characters",
+                          placeholder: "At least \(PasswordRules.minimumLength) characters",
                           secure: true, contentType: .newPassword,
                           focused: focus == .password, onSubmit: submit)
                     .focused($focus, equals: .password)
+
+                // What is still missing, while they type, so the rule is never
+                // something the form refuses them for without saying.
+                if !password.isEmpty, let advice = PasswordRules.advice(for: password) {
+                    Text(advice)
+                        .font(Theme.body(13))
+                        .foregroundStyle(Theme.ink3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .transition(.opacity)
+                }
 
                 AuthButton(title: "Create account", busyTitle: "Creating your account…",
                            busy: busy, enabled: canSubmit, action: submit)

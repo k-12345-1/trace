@@ -39,6 +39,7 @@ enum AuthClient {
         case notConfigured
         case invalidEmail
         case weakPassword
+        case passwordNeeds(String)
         case wrongCredentials
         case emailTaken
         case needsConfirmation(String)
@@ -53,7 +54,9 @@ enum AuthClient {
             case .invalidEmail:
                 return "That does not look like an email address."
             case .weakPassword:
-                return "Use at least 8 characters."
+                return "Use at least \(PasswordRules.minimumLength) characters."
+            case .passwordNeeds(let advice):
+                return advice
             case .wrongCredentials:
                 return "That email and password do not match."
             case .emailTaken:
@@ -85,8 +88,12 @@ enum AuthClient {
         return !trimmed.contains(" ")
     }
 
-    static let minimumPasswordLength = 8
+    static let minimumPasswordLength = PasswordRules.minimumLength
 
+    /// Enough to sign in with: long enough to be a password at all. The full
+    /// rule is `PasswordRules` and applies to new passwords only, so somebody
+    /// who made an account under the old one is not locked out of their own
+    /// climbs by a rule that arrived afterwards.
     static func validatePassword(_ password: String) -> Bool {
         password.count >= minimumPasswordLength
     }
@@ -194,7 +201,11 @@ enum AuthClient {
                                      signingUp: Bool) async throws -> Session {
         guard isConfigured else { throw AuthError.notConfigured }
         guard validateEmail(email) else { throw AuthError.invalidEmail }
-        guard validatePassword(password) else { throw AuthError.weakPassword }
+        if signingUp {
+            if let advice = PasswordRules.advice(for: password) { throw AuthError.passwordNeeds(advice) }
+        } else {
+            guard validatePassword(password) else { throw AuthError.weakPassword }
+        }
 
         let data = try await post(path: path,
                                   body: ["email": trimmed(email), "password": password],
