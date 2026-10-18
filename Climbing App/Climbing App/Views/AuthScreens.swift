@@ -454,6 +454,13 @@ struct SignUpScreen: View {
     @State private var password = ""
     @State private var busy = false
     @State private var error: String?
+    /// The address a code has been sent to, which is also what puts the code
+    /// screen on top of this one.
+    @State private var awaitingCode: Awaiting?
+
+    /// A sheet needs something identifiable to show, and an address is the
+    /// whole of what the code screen needs to know.
+    private struct Awaiting: Identifiable { let id: String }
     @FocusState private var focus: Field?
 
     private enum Field { case name, email, password }
@@ -494,6 +501,9 @@ struct SignUpScreen: View {
                 LegalFooter()
             }
         }
+        .sheet(item: $awaitingCode) { waiting in
+            ConfirmEmailScreen(email: waiting.id, name: name)
+        }
     }
 
     private func submit() {
@@ -504,6 +514,93 @@ struct SignUpScreen: View {
             do {
                 let session = try await AuthClient.signUp(email: email, password: password)
                 store.signedIn(session: session, name: name)
+            } catch AuthClient.AuthError.needsConfirmation(let address) {
+                // The account exists and is waiting on the code. Not an error.
+                awaitingCode = Awaiting(id: address)
+            } catch let e as AuthClient.AuthError {
+                error = e.errorDescription
+            } catch {
+                self.error = error.localizedDescription
+            }
+            busy = false
+        }
+    }
+}
+
+/// Confirming the address before the account can be used.
+///
+/// A code rather than a link. A link opens a browser, which is where the
+/// session then lands, and on a phone with mail in another app it is two
+/// context switches to get back to Trace. Six digits typed into the screen
+/// that is already open is the whole of it.
+struct ConfirmEmailScreen: View {
+    @ObservedObject private var store = Store.shared
+    @Environment(\.dismiss) private var dismiss
+    let email: String
+    let name: String
+
+    @State private var revealed = true
+    @State private var code = ""
+    @State private var busy = false
+    @State private var error: String?
+    @State private var notice: String?
+    @FocusState private var focused: Bool
+
+    private var canSubmit: Bool { AuthClient.validateCode(code) && !busy }
+
+    var body: some View {
+        AuthShell(revealed: $revealed) {
+            VStack(spacing: 14) {
+                Text("We sent a \(AuthClient.codeLength) digit code to \(email). Enter it to finish setting up your account.")
+                    .font(Theme.body(14))
+                    .foregroundStyle(Theme.ink2)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                AuthField(label: "Code", text: $code,
+                          placeholder: String(repeating: "0", count: AuthClient.codeLength),
+                          keyboard: .numberPad, contentType: .oneTimeCode,
+                          focused: focused, onSubmit: submit)
+                    .focused($focused)
+
+                AuthButton(title: "Confirm", busyTitle: "Checking…",
+                           busy: busy, enabled: canSubmit, action: submit)
+                    .padding(.top, 4)
+
+                AuthMessageSlot(error: error, notice: notice)
+
+                CrossLink(question: "No code?", action: "Send it again →", onTap: resend)
+
+                CrossLink(question: "Wrong address?", action: "Go back →") { dismiss() }
+            }
+        }
+        .onAppear { focused = true }
+    }
+
+    private func submit() {
+        guard canSubmit else { return }
+        focused = false
+        busy = true; error = nil; notice = nil
+        Task {
+            do {
+                let session = try await AuthClient.confirmSignUp(email: email, code: code)
+                store.signedIn(session: session, name: name)
+            } catch let e as AuthClient.AuthError {
+                error = e.errorDescription
+            } catch {
+                self.error = error.localizedDescription
+            }
+            busy = false
+        }
+    }
+
+    private func resend() {
+        guard !busy else { return }
+        busy = true; error = nil; notice = nil
+        Task {
+            do {
+                try await AuthClient.resendSignUpCode(email: email)
+                notice = "Sent. It can take a minute to arrive."
             } catch let e as AuthClient.AuthError {
                 error = e.errorDescription
             } catch {

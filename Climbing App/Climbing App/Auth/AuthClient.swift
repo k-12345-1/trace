@@ -42,6 +42,7 @@ enum AuthClient {
         case wrongCredentials
         case emailTaken
         case needsConfirmation(String)
+        case wrongCode
         case offline
         case server(String)
 
@@ -58,7 +59,9 @@ enum AuthClient {
             case .emailTaken:
                 return "There is already an account with that email. Try signing in."
             case .needsConfirmation(let email):
-                return "Check \(email) for a confirmation link, then sign in."
+                return "Enter the code sent to \(email)."
+            case .wrongCode:
+                return "That code is wrong or has expired. Ask for a new one."
             case .offline:
                 return "No connection. Trace works offline, so you can carry on without signing in."
             case .server(let message):
@@ -97,6 +100,40 @@ enum AuthClient {
     static func signIn(email: String, password: String) async throws -> Session {
         try await authenticate(path: "/auth/v1/token?grant_type=password",
                                email: email, password: password, signingUp: false)
+    }
+
+    /// How long a code is, which is what Supabase sends and what the screen
+    /// that collects it expects.
+    static let codeLength = 6
+
+    static func validateCode(_ code: String) -> Bool {
+        let digits = code.filter(\.isNumber)
+        return digits.count == codeLength && digits.count == code.trimmingCharacters(in: .whitespaces).count
+    }
+
+    /// Exchanges the code emailed on sign-up for a session.
+    ///
+    /// A code rather than a link because a link opens a browser, hands the
+    /// session to the browser rather than to the app, and on a phone where
+    /// mail is in another app it is a round trip through two context switches
+    /// to get back. Six digits typed into the screen that is already open is
+    /// the whole of it.
+    static func confirmSignUp(email: String, code: String) async throws -> Session {
+        guard isConfigured else { throw AuthError.notConfigured }
+        guard validateCode(code) else { throw AuthError.wrongCode }
+        let data = try await post(path: "/auth/v1/verify",
+                                  body: ["type": "signup", "email": trimmed(email),
+                                         "token": code.filter(\.isNumber)],
+                                  bearer: nil)
+        return try parseSession(data)
+    }
+
+    /// Sends the code again, for the one that went to spam or never came.
+    static func resendSignUpCode(email: String) async throws {
+        guard isConfigured else { throw AuthError.notConfigured }
+        guard validateEmail(email) else { throw AuthError.invalidEmail }
+        _ = try await post(path: "/auth/v1/resend",
+                           body: ["type": "signup", "email": trimmed(email)], bearer: nil)
     }
 
     /// Sends a reset link. Succeeds silently for unknown addresses, which is
@@ -210,6 +247,8 @@ enum AuthClient {
         if lower.contains("invalid login") || lower.contains("invalid credentials")
             || status == 400 && lower.contains("grant") { return .wrongCredentials }
         if lower.contains("password") && lower.contains("least") { return .weakPassword }
+        if lower.contains("token has expired") || lower.contains("invalid token")
+            || lower.contains("otp") { return .wrongCode }
         if status == 401 || status == 403 { return .wrongCredentials }
         return .server(message)
     }
