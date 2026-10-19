@@ -31,6 +31,12 @@ enum FindingEngine {
     /// Dynamic moves before their timing is reported. The real clip had
     /// one, half a second early, and was told it had a costly habit.
     static let minimumDynamicMoves = 2
+    /// How far off the apex a climber has to be, on average and in one
+    /// direction, before it is a habit rather than the clip's own timing
+    /// noise. A frame is thirty three milliseconds at thirty a second, and
+    /// where a move starts and ends is the least certain thing a single
+    /// camera gives us, so this sits several frames clear of it.
+    static let consistentBias = 120.0
 
     static func findings(from m: Metrics, frames: [PoseFrame],
                          priorJerk: [Double] = []) -> [Finding] {
@@ -97,25 +103,37 @@ enum FindingEngine {
         }
 
         // Dynamic moves caught off the apex.
-        // One dynamic move is one sample, and a sample is not a habit.
-        if m.deadpointOffsets.count >= minimumDynamicMoves && m.meanDeadpointError > 120 {
-            let severity: Severity = m.meanDeadpointError > 320 ? .costly
-                                   : m.meanDeadpointError > 200 ? .moderate : .minor
-            let ms = Int(m.meanDeadpointError.rounded())
-            let late = m.deadpointBias > 40
-            let early = m.deadpointBias < -40
-            let direction = late
-                ? " Mostly late, catching on the way back down."
-                : early
-                    ? " Mostly early, still driving upward into the hold."
-                    : ""
-            let w = worstDeadpointWindow(frames: frames) ?? whole
-            out.append(Finding(
-                kind: .mistimedDynamics,
-                severity: severity,
-                start: w.start, end: w.end,
-                message: "Your hand arrived about \(ms) milliseconds off the top of your arc.\(direction)"
-            ))
+        //
+        // Said as a direction and never as a number. Where a move begins and
+        // ends is the least certain thing a single camera gives us, and a
+        // frame is thirty three milliseconds at thirty, so "about 180
+        // milliseconds off the top of your arc" claims a precision the
+        // measurement does not have. Early or late is a thing a climber can
+        // act on; a millisecond figure is a thing they can only believe.
+        //
+        // And it has to be a habit before it is worth saying: one dynamic
+        // move is one sample, and a set of errors that do not agree on a
+        // direction is noise, whatever their size.
+        let offsets = m.deadpointOffsets
+        if offsets.count >= minimumDynamicMoves, abs(m.deadpointBias) > consistentBias {
+            let late = m.deadpointBias > 0
+            let agreeing = offsets.filter { late ? $0 > 0 : $0 < 0 }.count
+            // Most of them, not just the mean: one big error in a direction
+            // drags a mean and is not a habit either.
+            if agreeing * 2 > offsets.count {
+                let bias = abs(m.deadpointBias)
+                let severity: Severity = bias > 320 ? .costly : bias > 200 ? .moderate : .minor
+                let w = worstDeadpointWindow(frames: frames) ?? whole
+                let direction = late
+                    ? "late, catching on the way back down. Let go a little sooner, so the hand lands as you stop rising."
+                    : "early, still driving upward into the hold. Wait for the top of the arc, where you are weightless, and take it there."
+                out.append(Finding(
+                    kind: .mistimedDynamics,
+                    severity: severity,
+                    start: w.start, end: w.end,
+                    message: "On \(agreeing) of \(offsets.count) dynamic moves your hand arrived \(direction)"
+                ))
+            }
         }
 
         // The long way between moves.
