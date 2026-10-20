@@ -146,7 +146,7 @@ struct BetaFigure: View {
 
             // A smearing foot is marked, so the difference from a foot on
             // a hold is visible without a legend.
-            for (foot, hold) in [(pose.leftFoot, pose.leftFootHold), (pose.rightFoot, pose.rightFootHold)] where hold == nil {
+            for (foot, onHold) in [(pose.leftFoot, pose.leftFootOnHold), (pose.rightFoot, pose.rightFootOnHold)] where !onHold {
                 let r = max(5, unit * 0.035)
                 ctx.stroke(disc(at(foot), r), with: .color(Theme.chalk),
                            style: StrokeStyle(lineWidth: 2, dash: [4, 4]))

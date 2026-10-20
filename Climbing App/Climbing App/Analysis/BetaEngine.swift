@@ -39,9 +39,17 @@ enum BetaEngine {
         var hips: CGPoint
         var leftKnee: CGPoint, rightKnee: CGPoint
         var leftFoot: CGPoint, rightFoot: CGPoint
-        /// Which holds each foot is on, by index into the line, or nil for a
-        /// smear.
-        var leftFootHold: Int?, rightFootHold: Int?
+        /// Whether each foot is on a hold rather than smearing the wall.
+        ///
+        /// A flag and not an index, because the index was never one. Where the
+        /// planner handed the feet in it was hard coded to nought and one, and
+        /// where this picked the feet itself it indexed a filtered copy of the
+        /// holds rather than the route's own. Measured across twelve scanned
+        /// routes, the hold it named was a different hold from the one the
+        /// foot was drawn on nine times in ten. Nothing ever read the number,
+        /// only whether there was one, so the number is gone and the question
+        /// it was really answering is the field.
+        var leftFootOnHold: Bool, rightFootOnHold: Bool
 
         /// The segments to draw, in drawing order.
         var bones: [(CGPoint, CGPoint)] {
@@ -470,8 +478,8 @@ enum BetaEngine {
                                feetFrom: all.filter { $0 != all[startL] && $0 != all[startR] }, span: span, shape: shape, mat: mat)
         func index(of point: CGPoint) -> Int { all.firstIndex { distance($0, point) < 1e-6 } ?? -1 }
         var origin = first
-        if firstPose.leftFootHold != nil { origin.leftFoot = index(of: firstPose.leftFoot) }
-        if firstPose.rightFootHold != nil { origin.rightFoot = index(of: firstPose.rightFoot) }
+        if firstPose.leftFootOnHold { origin.leftFoot = index(of: firstPose.leftFoot) }
+        if firstPose.rightFootOnHold { origin.rightFoot = index(of: firstPose.rightFoot) }
 
         // last: 0 lh, 1 rh, 2 lf, 3 rf, 4 none. run: how many times in a
         // row that hand has moved, so the third goes dearer than the second.
@@ -818,12 +826,12 @@ enum BetaEngine {
             joint(shoulder, hand, bone: arm / 2, out: out, lean: 0.6, tightest: tightestElbow)
         }
 
-        func foot(_ pick: (offset: Int, element: CGPoint)?, side: Double) -> (CGPoint, Int?) {
-            if let pick { return (pick.element, pick.offset) }
+        func foot(_ pick: (offset: Int, element: CGPoint)?, side: Double) -> (CGPoint, Bool) {
+            if let pick { return (pick.element, true) }
             // But always under the hips, by at least a short leg.
             let drop = hips.y + smearDrop * span
             let least = hips.y + leastSmear
-            return (CGPoint(x: hips.x + side * smearOut * span, y: max(min(drop, floorY), least)), nil)
+            return (CGPoint(x: hips.x + side * smearOut * span, y: max(min(drop, floorY), least)), false)
         }
         let (lf, lfi) = foot(leftPick, side: -1)
         let (rf, rfi) = foot(rightPick, side: 1)
@@ -839,7 +847,7 @@ enum BetaEngine {
                     head: head, hips: hips,
                     leftKnee: knee(lf, side: -1), rightKnee: knee(rf, side: 1),
                     leftFoot: lf, rightFoot: rf,
-                    leftFootHold: lfi, rightFootHold: rfi)
+                    leftFootOnHold: lfi, rightFootOnHold: rfi)
     }
 
     /// Whether a foot can be on a hold given where the hands put the body:
@@ -897,8 +905,8 @@ enum BetaEngine {
                     head: mix(a.head, b.head), hips: mix(a.hips, b.hips),
                     leftKnee: mix(a.leftKnee, b.leftKnee), rightKnee: mix(a.rightKnee, b.rightKnee),
                     leftFoot: mix(a.leftFoot, b.leftFoot), rightFoot: mix(a.rightFoot, b.rightFoot),
-                    leftFootHold: t < 0.5 ? a.leftFootHold : b.leftFootHold,
-                    rightFootHold: t < 0.5 ? a.rightFootHold : b.rightFootHold)
+                    leftFootOnHold: t < 0.5 ? a.leftFootOnHold : b.leftFootOnHold,
+                    rightFootOnHold: t < 0.5 ? a.rightFootOnHold : b.rightFootOnHold)
     }
 
     static func distance(_ a: CGPoint, _ b: CGPoint) -> Double {

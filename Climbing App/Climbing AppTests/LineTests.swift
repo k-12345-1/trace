@@ -289,8 +289,8 @@ struct BetaTests {
         let seq = try #require(BetaEngine.read(line: line))
         let plan = try #require(seq.plan)
         let first = try #require(seq.stances.first)
-        #expect(first.leftFootHold != nil || first.rightFootHold != nil, "started off the floor")
-        #expect(seq.stances.contains { $0.leftFootHold != nil && $0.rightFootHold != nil })
+        #expect(first.leftFootOnHold || first.rightFootOnHold, "started off the floor")
+        #expect(seq.stances.contains { $0.leftFootOnHold && $0.rightFootOnHold })
         for (i, p) in plan.states.enumerated() {
             for f in [p.leftFoot, p.rightFoot] where f >= 0 {
                 #expect(f != p.leftHand && f != p.rightHand, "stance \(i) stood on a hand hold")
@@ -377,7 +377,7 @@ struct HandsAndFeetTests {
         let line = try #require(LineEngine.read(holds: holds, starts: [2, 3]))
         let seq = try #require(BetaEngine.read(line: line, shape: .average))
         let first = try #require(seq.stances.first)
-        #expect(first.leftFootHold != nil || first.rightFootHold != nil)
+        #expect(first.leftFootOnHold || first.rightFootOnHold)
     }
 
     @Test func startStickersNameTheirHolds() {

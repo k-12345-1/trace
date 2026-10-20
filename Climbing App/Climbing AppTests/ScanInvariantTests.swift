@@ -71,6 +71,37 @@ struct ScanInvariantTests {
         #expect(Double(refined) / Double(max(total, 1)) >= 0.8,
                 "\(name): only \(refined) of \(total) holds were traced on the photograph")
 
+        // The figure stands on the route it is drawn over.
+        //
+        // The planner puts limbs on holds; the silhouette draws a body. If
+        // those two disagree the picture is of somebody climbing a different
+        // problem. Measured on these walls a hand is always on its hold and
+        // a planted foot always on one; the thing that was wrong was the
+        // hold each foot claimed, which is why the claim is gone.
+        for r in routes.prefix(2) {
+            let crisp = RouteScanner.sharpened(r.holds, in: image, color: r.lab,
+                                               against: routes.map(\.lab) + wall)
+            guard let line = LineEngine.read(holds: crisp.map(\.rect), starts: [], finishes: [],
+                                             outlines: crisp.map(\.outline)),
+                  let seq = BetaEngine.read(line: line, shape: .average) else { continue }
+            func onAHold(_ p: CGPoint) -> Bool {
+                crisp.contains { h in
+                    let reach = max(h.rect.width, h.rect.height) * 0.75 + seq.span * 0.04
+                    return hypot(p.x - h.rect.midX, p.y - h.rect.midY) <= reach
+                }
+            }
+            for (i, pose) in seq.stances.enumerated() {
+                #expect(onAHold(pose.leftHand), "\(name) \(r.hex) stance \(i): left hand off the route")
+                #expect(onAHold(pose.rightHand), "\(name) \(r.hex) stance \(i): right hand off the route")
+                if pose.leftFootOnHold {
+                    #expect(onAHold(pose.leftFoot), "\(name) \(r.hex) stance \(i): left foot said to be on a hold is not on one")
+                }
+                if pose.rightFootOnHold {
+                    #expect(onAHold(pose.rightFoot), "\(name) \(r.hex) stance \(i): right foot said to be on a hold is not on one")
+                }
+            }
+        }
+
         // Two offered colours are not shades of one hue.
         for (i, a) in routes.enumerated() {
             for b in routes[(i + 1)...] where i + 1 < routes.count {

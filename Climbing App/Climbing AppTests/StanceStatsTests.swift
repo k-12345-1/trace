@@ -94,7 +94,7 @@ struct StanceStatsTests {
         add("foot spread / torso", d(p.leftFoot, p.rightFoot) / torso)
         add("hips sideways off feet mid / torso", abs(p.hips.x - (p.leftFoot.x + p.rightFoot.x) / 2) / torso)
         add("top hand to lowest foot / torso", (max(p.leftFoot.y, p.rightFoot.y) - top) / torso)
-        add("smeared feet", Double((p.leftFootHold == nil ? 1 : 0) + (p.rightFootHold == nil ? 1 : 0)))
+        add("smeared feet", Double((p.leftFootOnHold ? 0 : 1) + (p.rightFootOnHold ? 0 : 1)))
         add("torso lean deg", Double(atan2(abs(sh.x - p.hips.x), max(1e-6, p.hips.y - sh.y))) * 180 / Double.pi)
         return m
     }

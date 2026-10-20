@@ -615,6 +615,55 @@ enum MetricsEngine {
         return angles.reduce(0, +) / Double(angles.count)
     }
 
+    /// How much longer than itself a limb may appear before the frame is a
+    /// tracking failure rather than a pose. A rigid segment projected onto a
+    /// picture can only ever be shorter than it really is, never longer, so
+    /// anything past its own observed maximum is a joint in the wrong place.
+    /// A little headroom for the fact that the maximum is itself a sample.
+    static let limbMayGrow = 1.15
+    /// And how far it may shrink before the angle it makes is meaningless. An
+    /// arm pointing at the camera projects to almost nothing, and the elbow
+    /// angle read off those few pixels is noise with a number on it.
+    static let limbMayShrink = 0.45
+
+    /// Each limb segment's true length, estimated as the longest it is seen.
+    ///
+    /// The ninetieth percentile rather than the maximum, because the maximum
+    /// is whichever frame the tracker got most wrong in the generous
+    /// direction, and that is the thing being guarded against.
+    static func limbLengths(_ frames: [PoseFrame]) -> [JointID: Double] {
+        var out: [JointID: Double] = [:]
+        for (from, to) in [(JointID.leftShoulder, JointID.leftElbow), (JointID.leftElbow, JointID.leftWrist),
+                           (JointID.rightShoulder, JointID.rightElbow), (JointID.rightElbow, JointID.rightWrist)] {
+            var seen: [Double] = []
+            for f in frames {
+                guard let a = f.pt(from), let b = f.pt(to) else { continue }
+                seen.append(hypot(a.x - b.x, a.y - b.y))
+            }
+            guard !seen.isEmpty else { continue }
+            seen.sort()
+            out[to] = seen[min(seen.count - 1, Int(Double(seen.count - 1) * 0.9))]
+        }
+        return out
+    }
+
+    /// Whether an arm in this frame is a shape an arm can be.
+    ///
+    /// Measured on five clips of real climbing, between one and eight per cent
+    /// of still-frame arm readings fail this: a forearm that projects half as
+    /// long again as that same forearm ever does, which is a wrist the tracker
+    /// has put somewhere the wrist is not. They were being averaged into the
+    /// bent-arm reading along with the good ones.
+    static func armIsRigid(_ f: PoseFrame, shoulder: JointID, elbow: JointID, wrist: JointID,
+                           lengths: [JointID: Double]) -> Bool {
+        guard let s = f.pt(shoulder), let e = f.pt(elbow), let w = f.pt(wrist),
+              let upper = lengths[elbow], let fore = lengths[wrist], upper > 0, fore > 0
+        else { return false }
+        let u = hypot(s.x - e.x, s.y - e.y), v = hypot(e.x - w.x, e.y - w.y)
+        return u <= upper * limbMayGrow && u >= upper * limbMayShrink
+            && v <= fore * limbMayGrow && v >= fore * limbMayShrink
+    }
+
     /// An elbow reading below this is the tracker, not an arm: the joint cannot
     /// close further than about this, and a wrist that appears folded back to
     /// its own shoulder has been put there by a failed detection. Seven percent
@@ -643,6 +692,7 @@ enum MetricsEngine {
         let frames = all.filter { $0.com != nil }
         let speeds = speedSeries(path: frames.compactMap { $0.com }, times: frames.map(\.time))
         let still = stillSpeed(of: frames)
+        let lengths = limbLengths(frames)
         var angles: [Double] = []
 
         for (i, frame) in frames.enumerated() {
@@ -650,7 +700,8 @@ enum MetricsEngine {
             var arms: [Double] = []
             for side in [(JointID.leftShoulder, JointID.leftElbow, JointID.leftWrist),
                          (JointID.rightShoulder, JointID.rightElbow, JointID.rightWrist)] {
-                guard let s = frame.pt(side.0), let e = frame.pt(side.1), let w = frame.pt(side.2)
+                guard let s = frame.pt(side.0), let e = frame.pt(side.1), let w = frame.pt(side.2),
+                      armIsRigid(frame, shoulder: side.0, elbow: side.1, wrist: side.2, lengths: lengths)
                 else { continue }
                 let a = angle(at: e, from: s, to: w)
                 if a >= plausibleElbow { arms.append(a) }

@@ -71,7 +71,7 @@ struct RouteDescriptionTests {
             let highest = BetaEngine.highestFoot * seq.span - 0.001
             for (i, pose) in seq.stances.enumerated() {
                 #expect(pose.leftFoot.y >= pose.hips.y + highest && pose.rightFoot.y >= pose.hips.y + highest,
-                        "\(name) \(hex) stance \(i) of \(seq.stances.count): hips \(pose.hips.y) L \(pose.leftFoot.y) \(pose.leftFootHold.map { "hold \($0)" } ?? "smear") R \(pose.rightFoot.y) \(pose.rightFootHold.map { "hold \($0)" } ?? "smear") span \(seq.span)")
+                        "\(name) \(hex) stance \(i) of \(seq.stances.count): hips \(pose.hips.y) L \(pose.leftFoot.y) \(pose.leftFootOnHold ? "on a hold" : "smear") R \(pose.rightFoot.y) \(pose.rightFootOnHold ? "on a hold" : "smear") span \(seq.span)")
             }
         }
     }
