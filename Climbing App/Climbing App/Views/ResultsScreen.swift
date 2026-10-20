@@ -207,6 +207,11 @@ struct ResultsScreen: View {
                     } else {
                         untrustworthy
                     }
+                    // Outside the branch above: grip is keyed to the hold
+                    // types the climber tagged and to nothing in the
+                    // footage, so a clip that could not be read still has
+                    // this to say.
+                    grips
                 }
                 .holdsThePageWidth()
             }
@@ -821,6 +826,50 @@ struct ResultsScreen: View {
                                     .foregroundStyle(Theme.ink2)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
+                        }
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .card()
+                    }
+                }
+            }
+            .padding(.horizontal, Theme.gutter)
+            .padding(.top, 26)
+        }
+    }
+
+    /// What the holds asked of the hands.
+    ///
+    /// Shown only for a climb whose hold types the climber tagged, because it
+    /// is keyed to those and to nothing in the footage. Last on the page, and
+    /// labelled, so it is never mistaken for one of the readings above it:
+    /// grip is the one thing in Trace that is not measured, and the screen
+    /// says so rather than leaving the reader to work it out.
+    @ViewBuilder
+    private var grips: some View {
+        let notes = GripEngine.notes(for: climb.notes?.holdTypes ?? [])
+        if !notes.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionTitle("What these holds ask of your hands")
+                Text(GripEngine.caveat)
+                    .font(Theme.ui(13))
+                    .foregroundStyle(Theme.ink3)
+                    .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 10) {
+                    ForEach(notes) { note in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(note.hold.label)
+                                .font(Theme.ui(12, .semibold))
+                                .tracking(0.6)
+                                .foregroundStyle(Theme.ink3)
+                            Text(note.grip)
+                                .font(Theme.serif(17, .semibold))
+                                .foregroundStyle(Theme.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(note.body)
+                                .font(Theme.ui(14))
+                                .foregroundStyle(Theme.ink2)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(16)
                         .frame(maxWidth: .infinity, alignment: .leading)

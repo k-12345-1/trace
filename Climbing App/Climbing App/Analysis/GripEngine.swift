@@ -1,0 +1,81 @@
+import Foundation
+
+/// What the holds on a climb ask of the hand.
+///
+/// This is the one part of Trace that is not measured. Everything else is read
+/// off the footage; grip is not in the footage at all. Apple's body pose gives
+/// a wrist and no fingers, and on a wall the hand is on the hold, small in the
+/// frame, and hidden behind the climber's own body about half the time. Which
+/// way the fingers were arranged is not a thing a phone on the floor can see,
+/// and a reading that claimed it would be a guess wearing the clothes of a
+/// measurement.
+///
+/// So it is keyed to the hold types the climber tagged on the climb, and it is
+/// shown as what those holds ask for rather than as what their hands did. That
+/// is honest, and it is also the moment it is useful: a climber looking back at
+/// a problem they just failed on, deciding what to do differently next burn.
+///
+/// The content is ordinary coaching consensus, not a finding, and the screen
+/// says so.
+enum GripEngine {
+
+    struct Note: Identifiable {
+        var id: String { hold.rawValue }
+        let hold: ClimbNotes.HoldType
+        /// The grip these holds call for, named the way a coach names it.
+        let grip: String
+        /// What that does to the hand, and why it matters.
+        let body: String
+    }
+
+    static func notes(for holds: Set<ClimbNotes.HoldType>) -> [Note] {
+        // In the order they are declared, so a climb tagged with three types
+        // reads the same way every time.
+        ClimbNotes.HoldType.allCases.filter { holds.contains($0) }.map { note(for: $0) }
+    }
+
+    static func note(for hold: ClimbNotes.HoldType) -> Note {
+        switch hold {
+        case .crimps:
+            return Note(
+                hold: hold,
+                grip: "Half crimp, and full crimp only when the edge gives you nothing else",
+                body: "A full crimp wraps the thumb over the index finger and bends the last knuckle backwards. It is the strongest shape on a small edge and the hardest on the hand: it concentrates the load on the A2 pulley, the band that holds the tendon against the bone at the base of the finger, which is the most commonly injured structure in climbing. A half crimp keeps that last knuckle flat and spreads the same load further down the finger. Train the half crimp, climb on it by default, and keep the full crimp for the edge that refuses everything else."
+            )
+        case .slopers:
+            return Note(
+                hold: hold,
+                grip: "Open hand, as much skin on the hold as you can get",
+                body: "There is no edge to pull on, so nothing is holding you but friction, and friction is the area of skin times how hard it is pressed. Open the hand right out and lay the whole palm and all four fingers on. Then look at your elbow: a sloper takes load when the arm hangs under it and lets go when you pull out and away from the wall, so drop the elbow, drop the wrist, and get your hips in so your weight presses into the hold instead of levering off it."
+            )
+        case .pinches:
+            return Note(
+                hold: hold,
+                grip: "Thumb opposing the fingers, forearm in line with the hold",
+                body: "A pinch is the one grip where the thumb does real work, squeezing against the fingers rather than hanging off them. Most of the strength is in how square the hand is to the hold: turn the forearm so the line of the pinch runs along it, and the thumb and fingers pull straight at each other. Turn it off-axis and the thumb is fighting your own wrist. It tires quickly, so it rewards moving through rather than sitting on it."
+            )
+        case .pockets:
+            return Note(
+                hold: hold,
+                grip: "Middle and ring together where it takes two, never full crimped",
+                body: "A pocket puts your whole weight through one or two tendons instead of four, which is why it is the grip most worth warming up for and the one least worth trying tired. Where the pocket takes two fingers, middle and ring are the pairing to use: they are closest in length and strength, so the load splits evenly. Index and middle feels more natural and loads the two least-matched tendons in the hand. Keep the fingers open rather than crimped, and step up to a pocket rather than snatching it."
+            )
+        case .jugs:
+            return Note(
+                hold: hold,
+                grip: "Whatever is comfortable, and get your weight off your hands",
+                body: "A jug costs nothing to hold, which means on a jug the grip is not what is tiring you: hanging is. This is where arms go straight, shoulders stay engaged rather than sagging, and a hand comes off to shake out. The common mistake on an easy hold is to keep squeezing it, and the forearm pays for that on the hard move two later."
+            )
+        case .volumes:
+            return Note(
+                hold: hold,
+                grip: "Palms, and body position doing the work instead of the hand",
+                body: "A volume often gives the hand nothing to hold at all. What keeps you on it is where your weight is: hips close, feet smeared high and trusted, and the push coming from the legs. Treat a hand on a volume as a point of contact to balance against rather than something to pull on, and the move stops being a strength problem."
+            )
+        }
+    }
+
+    /// What this section is and is not, said on the screen rather than left to
+    /// the reader to assume.
+    static let caveat = "General guidance for the holds you tagged, not a reading of your hands. No camera on the floor can see which way your fingers were arranged."
+}
