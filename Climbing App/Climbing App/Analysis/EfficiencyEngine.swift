@@ -87,8 +87,23 @@ enum EfficiencyEngine {
     static let wasteCeiling   = 0.35     // share of travel that was a round trip
     static let liftCeiling    = 0.60     // extra height re-lifted, as a fraction
     static let wanderCeiling  = 0.45     // share of travel that was not toward the next position
-    static let elbowFloor     = 170.0    // degrees; at or above this costs nothing
-    static let elbowCeiling   = 115.0    // and at or below this costs everything
+    /// Degrees; at or above this an arm costs nothing.
+    ///
+    /// A hundred and fifty, not a hundred and seventy. An arm reaching
+    /// forward to the wall is foreshortened seen from the floor, so a
+    /// genuinely straight resting arm reads about a hundred and fifty in the
+    /// picture: that is the measurement `FindingEngine.bentArmsBelow` was
+    /// calibrated against, and it is why the findings say nothing about an
+    /// arm at that angle. This said otherwise. On five real clips it charged
+    /// a third of the full bent-arm penalty for arms the findings had already
+    /// judged fine, and on one of them that was the largest single part of
+    /// the cost. Two engines reading the same arm have to mean the same thing
+    /// by straight.
+    static let elbowFloor     = 150.0
+    /// And at or below this it costs everything. A right angle is hanging off
+    /// the muscle rather than the bone, which is the whole of what the
+    /// measure is about.
+    static let elbowCeiling   = 95.0
     static let pauseCeiling   = 0.50     // share of the climb spent not moving
 
     static let wasteWeight  = 0.28
