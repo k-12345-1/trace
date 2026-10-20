@@ -767,6 +767,13 @@ enum MetricsEngine {
     static let footSettleSeconds = 0.15
     /// A hop longer than this, in torso lengths, went to a new hold.
     static let footAdjustDistance = 0.9
+    /// And a hop shorter than this did not go anywhere. `footPlantRadius` is
+    /// the distance that defines one spot, so a foot that lifts and lands
+    /// inside it has landed where it already was: those are one placement
+    /// with a gap in the tracking through the middle, not a foot put down
+    /// twice. On five real clips six of the sixteen counted repositions
+    /// moved the foot less than this, four of them on one climb.
+    static let footAdjustLeast = footPlantRadius
     /// And one that took longer than this was a considered move, not a fidget.
     static let footAdjustSeconds = 2.0
 
@@ -833,7 +840,8 @@ enum MetricsEngine {
                 let from = placements[k - 1], to = placements[k]
                 let moved = distance(from.at, to.at) / torso
                 let gap = to.start - from.end
-                if moved < Self.footAdjustDistance && gap < Self.footAdjustSeconds {
+                if moved >= Self.footAdjustLeast && moved < Self.footAdjustDistance
+                    && gap < Self.footAdjustSeconds {
                     out.append(to.start)
                 }
             }
