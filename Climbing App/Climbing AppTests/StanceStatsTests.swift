@@ -133,8 +133,15 @@ struct StanceStatsTests {
         #expect(med("foot below hips / torso") >= 1.1, "\(med("foot below hips / torso"))")
         // Hands to feet about as far as a real climber spans.
         #expect((2.3...3.3).contains(med("top hand to lowest foot / torso")), "\(med("top hand to lowest foot / torso"))")
-        // Most stances have both feet on holds.
-        #expect(med("smeared feet") == 0, "\(med("smeared feet"))")
+        // A foot on a hold where the leg reaches one, smearing where it does
+        // not. This used to require both feet on holds every time, and the
+        // figure met it by drawing a leg to whatever hold it was handed:
+        // across twelve scanned routes eighteen per cent of legs came out
+        // longer than a leg and the worst was four and a half times one.
+        // With the reach honoured the median stance has one foot placed and
+        // one smearing, which is what a climber does on a route whose feet
+        // are sparse. At least one foot is on a hold in most stances.
+        #expect(med("smeared feet") <= 1, "\(med("smeared feet"))")
         // Hands apart, and a torso that leans. Both fall short of the
         // climber on film, whose hands sat two torsos apart and who leaned
         // twenty degrees, because the holds decide the hands and the

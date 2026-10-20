@@ -90,6 +90,18 @@ struct ScanInvariantTests {
                     return hypot(p.x - h.rect.midX, p.y - h.rect.midY) <= reach
                 }
             }
+            // And the body is a body. A limb drawn longer than that limb
+            // is is the figure stretching to reach something it cannot,
+            // which is the opposite of showing how the route is done.
+            // Before the reach check on handed-in feet, legs on these walls
+            // came out up to four and a half times a leg.
+            let legLength = seq.shape.leg * seq.span
+            for (i, pose) in seq.stances.enumerated() {
+                for (foot, side) in [(pose.leftFoot, "left"), (pose.rightFoot, "right")] {
+                    let reach = hypot(pose.hips.x - foot.x, pose.hips.y - foot.y) / legLength
+                    #expect(reach <= 2.0, "\(name) \(r.hex) stance \(i): \(side) leg drawn \(String(format: "%.1f", reach)) times a leg")
+                }
+            }
             for (i, pose) in seq.stances.enumerated() {
                 #expect(onAHold(pose.leftHand), "\(name) \(r.hex) stance \(i): left hand off the route")
                 #expect(onAHold(pose.rightHand), "\(name) \(r.hex) stance \(i): right hand off the route")
