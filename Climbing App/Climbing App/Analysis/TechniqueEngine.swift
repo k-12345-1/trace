@@ -225,10 +225,20 @@ enum TechniqueEngine {
     /// Fewer events than this and a share is not a share.
     static let minimumReaches = 3
     static let minimumSteps = 3
-    /// A run may skip this many frames that fail the test and continue. One
-    /// badly tracked frame in three seconds should not split a held position
-    /// in two.
-    static let tolerance = 3
+    /// A run may skip this long of frames that fail the test and continue.
+    /// One badly tracked frame in three seconds should not split a held
+    /// position in two.
+    ///
+    /// A duration, which is what that sentence always meant, and not a count
+    /// of frames, which is what it used to be. Three frames is three tenths
+    /// of a second at the ten frames a second the old fixtures were cut to
+    /// and four hundredths at the sixty the tracker really produces, so the
+    /// tolerance quietly shrank by a factor of seven when the fixtures were
+    /// corrected. Found by injecting a three and a half second lock-off into
+    /// a real clip: a hundred and ten of its frames passed every clause of
+    /// the test and no span formed at all, because ten frames scattered
+    /// through it had lost the wrist and each one ended the run.
+    static let tolerance = 0.30
 
     // MARK: Reading
 
@@ -439,22 +449,18 @@ enum TechniqueEngine {
         var out: [Span] = []
         var start: Int?
         var lastGood = 0
-        var misses = 0
         func close() {
             if let s = start, frames[lastGood].time - frames[s].time >= minimum {
                 out.append(Span(start: frames[s].time, end: frames[lastGood].time))
             }
             start = nil
-            misses = 0
         }
         for i in frames.indices {
             if holds(i) {
                 if start == nil { start = i }
                 lastGood = i
-                misses = 0
-            } else if start != nil {
-                misses += 1
-                if misses > tolerance { close() }
+            } else if start != nil, frames[i].time - frames[lastGood].time > tolerance {
+                close()
             }
         }
         close()
