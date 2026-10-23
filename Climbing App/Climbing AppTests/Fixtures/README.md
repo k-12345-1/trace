@@ -1438,3 +1438,62 @@ So the one objective quantity available speaks to one of the five weights and
 is silent on the other four. That is the same reason the caveat on the card
 says the grade is not a measurement of energy. There is no shortcut hiding in
 the physics, and the weights still need a dozen graded climbs.
+
+## A held chicken-wing does exist in the set, and the stillness test under it counts frames
+
+Two claims from earlier in this file were wrong, and the second is a defect
+that is still open.
+
+The first claim was that no clip in the set contains a held chicken-wing, so
+the flare detector's hold requirement had nothing to fire on. That was read
+off a sweep that required *continuous* frames above the geometry threshold.
+The detector does not require that: `spans(in:minimum:holds:)` tolerates gaps
+up to `TechniqueEngine.tolerance`, which is 0.30s. Re-running the sweep
+through the detector's own `spans` on the geometry alone, with `FLARESPAN2`:
+
+    katie0676   5 spans, longest 1.25s at 10.20s   (needs 1.0s)
+
+katie0676 holds a chicken wing for 1.25 seconds at 10.20s, which is the same
+moment that was filmed and confirmed by eye earlier. So the geometry is there
+and the hold requirement is satisfied; whatever stops the finding, it is not
+the absence of the position in the footage.
+
+What stops it is the stillness test. `TechniqueEngine.stillHand` measures
+wrist speed **frame to frame** and compares it against
+`ReachEngine.settleSpeed`. ReachEngine explicitly refuses to do that, and
+says why in its own comment: at 60fps a genuinely still hand reads over a
+torso per second of frame-to-frame noise, nearly three times that bar. So the
+threshold is being applied to a quantity it was not calibrated for, and the
+test almost never passes. Measured over katie0676 10.20-11.45s, 75 frames
+(`STILLBUG`):
+
+    still frame to frame     1 frame   (1%)
+    still over a window     13 frames  (17%)
+
+That is the fifth instance in this file of counting frames where time was
+meant.
+
+**The one-line fix is wrong and was reverted.** Swapping `stillHand` to
+`ReachEngine.windowedJointSpeeds` fails ten test cases, because `stillHand`
+is shared with the **lock-off** detector:
+
+  - `HeldPositionTests.nobodyHoldsALockOff` finds held lock-offs of 1.38s,
+    3.17s and 1.00s on clips that had none.
+  - `InjectedFaultTests.aRealLockOffIsFoundOnTheClipAsRecorded` loses its
+    lock-off entirely: `lockOffs: []`, `longestLockOff` nil.
+  - `WhatAClimberSeesTests.nothingAClimberReadsHasChanged` changes
+    climber-facing output on three fixtures.
+
+The third of those is the signal that matters. A windowed speed is the more
+honest measurement *and* it makes a verified-real lock-off disappear, which
+means the lock-off detector is tuned around the broken stillness test rather
+than independently of it. Changing the shared helper moves two detectors at
+once and cannot be judged from one of them.
+
+So the defect is real, the fix is not one line, and the working tree was left
+clean at the measurement rather than at a guess. What it needs: separate the
+stillness question for the two callers, or recalibrate `settleSpeed` against
+windowed speed and re-derive the lock-off thresholds with it, and in either
+case film the three new lock-off windows and the lost injected one before
+accepting any of them. Do not update the snapshot without watching the
+windows it names.
