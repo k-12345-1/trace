@@ -1916,10 +1916,10 @@ On climb0514 the worst move is 17.11-18.41s with a detour of 0.83, which is
 the finish throw and the swing after it, already filmed.
 
 **Hanging about, katie0674, 11 percent, 0.027.** One pause of 1.1 seconds in
-12.2. It is the same stretch as the bent-arms finding, and the strip for that
-shows her motionless: centre of mass between -0.016 and +0.006 torsos a
-second across ten tiles, her position on the wall almost identical from first
-tile to last.
+12.2, at 5.87-6.94s. (An earlier draft of this section said it was the same
+stretch as the bent-arms finding. It is not: that finding is at 7.87-8.87s.
+Both are real and they are different moments, and the pause was filmed on its
+own rather than inherited from the other strip.)
 
 Two numbers whose units are worth stating, because they cost a wrong reading
 here first: `MoveEngine.pathLength` and `Move.direct` are in image units, not
@@ -1994,3 +1994,40 @@ tracks, and that ranges from 39 to 95 percent across six clips. The sentence
 a climber reads no longer quotes the move count for this reason, and the
 severity remains an empirical pairing of a rate and a bar tuned together.
 Neither is a number to quote at a climber as a count of their moves.
+
+## The last components, and the two clips rated Very efficient
+
+katie0672 and katie0673 are both rated Very efficient, and on katie0672 the
+two components filmed here are almost the whole of the rating: hanging about
+and between moves make 0.066 of its 0.079. `PAUSEWIN=1 ./judge <clips>`
+prints where a climber was judged not to be moving.
+
+**katie0672, hanging about, 10 percent.** One pause, 3.73-4.57s.
+`WINDOWFILM=katie0672:3.6:4.7:10` shows her holding one position through
+eight of ten tiles: left arm out to the green hold, right hand on its hold,
+both feet on the blue volume, the body barely shifting. A real stop of about
+four fifths of a second in an eight second climb.
+
+**katie0672, between moves, 9 percent.** The worst move is the first,
+0.00-2.58s, 3.12 torsos travelled to cover 2.78, a detour of 0.34.
+`WINDOWFILM=katie0672:0.0:2.6:10` shows her moving up and rightwards along
+the blue volumes on a line that is nearly straight and bends a little as she
+reaches and steps. A small detour on a direct move, which is what nine
+percent should look like.
+
+**katie0673, between moves, 4 percent.** Its worst move is 13.75-15.83s, 2.31
+torsos to cover 2.21, a detour of 0.10. The film is a clean diagonal up the
+pink volume. Four percent, and it looks like four percent.
+
+**katie0674, hanging about, filmed on its own.** 5.87-6.94s. The strip shows
+her in the same position across all ten tiles, both hands on holds near her
+chest and both feet planted. The skeleton is mostly undrawn there, which is
+the tracking the section above measures, but the position is visibly
+constant.
+
+That is every efficiency component carrying weight on every clip whose video
+is in this repo, watched rather than inferred. What is not covered is stated
+where it arises: grip, which is not measured; the chicken wing, which needs
+footage of a held one; realclimb, whose video is not here; and the landing
+count, which is bounded by the tracker rather than by any rule in this
+codebase.
