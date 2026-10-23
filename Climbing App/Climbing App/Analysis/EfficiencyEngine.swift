@@ -228,22 +228,32 @@ enum EfficiencyEngine {
     /// 21 percent of realclimb's inside one of its three, and 7 percent of
     /// katie0676's.
     ///
-    /// That is a time overlap weighted by detour rather than a proof that the
-    /// same inches are counted twice, so it is a signal and not a settled
-    /// figure. What it does settle is that the two percentages the card shows
-    /// are not disjoint shares of travel. "12% of your travel ended where it
-    /// began" and "20% of your travel was not toward the next hold" count
-    /// some of the same travel, cannot be added, and are not a ranked series.
+    /// That was a time overlap, and quoting it as a percentage of the
+    /// between-moves detour made it sound larger than it is. The travel
+    /// itself was then measured: the steps that lie inside an excursion and
+    /// also carry part of a move's detour, the detour attributed across a
+    /// move's steps by length.
     ///
-    /// Which is also why the bar lengths need not follow those two numbers.
-    /// They follow the contribution, which is what the rows are ordered by
-    /// and what the sentence names.
+    ///   climb0514  round trips charge 2.15 torsos, between moves 0.12,
+    ///              both charge 0.04
+    ///   realclimb  5.41, 0.25, both 0.06
+    ///   katie0676  1.29, 0.06, both 0.00
     ///
-    /// If anybody does want to pursue the double charge, the question is
-    /// whether `.waste` and `.wander` should be one family. On climb0514 that
-    /// would drop the cost from 0.276 to about 0.21 and the grade would stay
-    /// efficient. It is not obviously right: a detour on the way somewhere is
-    /// not the same fault as going nowhere, which is why they were split.
+    /// So the double charge is real and negligible: four hundredths of a
+    /// torso on climb0514, which is 30 percent of the small number and 2
+    /// percent of the large one. Quoting the first of those was the
+    /// misleading way to say it.
+    ///
+    /// That settles the question rather than leaving it open. Merging
+    /// `.waste` and `.wander` into one family would discard a mostly
+    /// independent measure to avoid a two percent overlap, and on katie0676
+    /// the overlap is nothing at all. They stay separate.
+    ///
+    /// What the overlap does still settle is that the two percentages on the
+    /// card are not disjoint shares of travel, so they cannot be added and
+    /// are not a ranked series. The bar lengths need not follow them; they
+    /// follow the contribution, which is what the rows are ordered by and
+    /// what the sentence names.
     static let wasteWeight  = 0.28
     static let liftWeight   = 0.24
     static let wanderWeight = 0.18

@@ -1397,11 +1397,23 @@ labels, because the labels were never comparable; the bars follow the
 contribution, which is what the rows are ordered by and what the sentence
 names.
 
-And it is a gap in the family mechanism. The caveat names round trips and
-re-lifting as two readings of one movement and charges only the worse. Round
-trips and between moves are in different families, both are charged, and on
-climb0514 a third of the between-moves detour sits inside the round trip.
-Whether they should be one family is a real question: merging them would take
-climb0514 from 0.276 to about 0.21 with the grade unchanged, but a detour on
-the way somewhere is genuinely not the same fault as going nowhere, which is
-why they were split. Recorded, not changed.
+It looked like a gap in the family mechanism, and measuring the travel
+instead of the time showed it is not.
+
+"35 percent of the between-moves detour" is a percentage of the small number.
+The travel itself, taking the steps that lie inside an excursion and also
+carry part of a move's detour:
+
+| clip | round trips charge | between moves | both |
+|---|---|---|---|
+| climb0514 | 2.15 torsos | 0.12 | **0.04** |
+| realclimb | 5.41 | 0.25 | 0.06 |
+| katie0676 | 1.29 | 0.06 | 0.00 |
+
+Four hundredths of a torso on climb0514: 30 percent of the small number and 2
+percent of the large one. Quoting the first was the misleading way to say it,
+and that is corrected.
+
+So the families stay separate. Merging them would discard a mostly
+independent measure to avoid a two percent overlap, and on katie0676 the
+overlap is nothing at all. The question is closed rather than left open.
