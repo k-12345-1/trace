@@ -29,7 +29,7 @@ the only record of the pairing that exists.
 re-tracks at the same, so it is genuinely unusable rather than badly stored.
 It is kept because a clip the app declines to grade is worth having.
 
-## realclimb has no footage
+## realclimb has no footage, and that is now settled rather than assumed
 
 `realclimb.json` is 1,718 frames over 28.6 seconds. There is no video of that
 length anywhere on the machine, and it was looked for by duration.
@@ -48,6 +48,39 @@ one. All three are unverified and will stay that way unless the original turns
 up.
 
 If you have it, adding it is worth more than adding a new clip.
+
+### The search, so nobody repeats it
+
+Several hours went into this once. It has now been done exhaustively and the
+answer is no, by three independent routes. Do not spend the hours again.
+
+1. Every video file on the machine, 260 of them, by duration. Nothing between
+   28 and 29 seconds except two Arcade screen recordings. The longest climbing
+   clip is IMG_0514 at 25.96s, shorter than realclimb's 28.6.
+
+2. A fixture can be a track of part of a longer clip, so duration alone does
+   not settle it. None of the climbing videos is long enough to contain 28.6
+   seconds at all.
+
+3. A fixture can also be the same video tracked differently, which duration
+   would not show. The body's size in the frame would survive that, because it
+   is set by how far away the camera was. realclimb's median torso is 0.0929
+   of the frame. climb0514 is 0.0826 and the katie clips are 0.0398 to 0.0733,
+   so realclimb is between one and a quarter and two and a third times the
+   size of anything else here. No re-tracking changes that. Its centre of mass
+   path also sits 1.67 to 3.70 torsos away from every other clip's on average.
+
+So realclimb was filmed on a different occasion, from much closer, and the
+file is not on this machine. `WHOIS=1 ./judge` in the audit harness reproduces
+the comparison.
+
+One thing worth taking from the measurement. Because realclimb's climber fills
+more of the frame, the same pixel of tracker jitter is a smaller fraction of a
+torso than on any other clip. Everything here is measured in torso lengths, so
+its readings being the most extreme in the set is not explained by it being
+the noisiest. If anything its data is the cleanest of the seven. That is not
+verification and does not make the readings right. It removes one specific way
+they could have been wrong.
 
 ## The figure on the wall was rendered and looked at
 
