@@ -152,8 +152,17 @@ enum TechniqueEngine {
     /// the hand was moving. Holding position is the thing being named, so
     /// that gate is the point of it rather than a fault in it.
     ///
-    /// None of which is evidence the number is right. It is evidence that it
-    /// is not obviously wrong, which is a different and smaller claim.
+    /// Measured again the way the flare was, which is sharper than the note
+    /// above. A bent arm on its own reaches 3.17 seconds on the real clip and
+    /// 1.75 on a phone one, both past this bar. A bent arm with the hand still
+    /// on its hold, which is what a lock-off is, never passes 0.52 seconds on
+    /// any clip or either arm. The bar is not what decides it and would not
+    /// decide it at half the value.
+    ///
+    /// None of which is evidence the number is right for a climber who does
+    /// hold one. It is evidence that these six climbs do not contain a held
+    /// lock-off, and that the finding is silent for that reason rather than
+    /// because it cannot speak.
     static let lockOffHeld = 2.5
     /// How far the elbow has to stand off the straight line from shoulder to
     /// wrist, on the upward side, in torso lengths.
@@ -172,11 +181,22 @@ enum TechniqueEngine {
     /// elbow off that line, so a bent arm is required separately and this
     /// asks only which side of the line the elbow went.
     ///
-    /// The number is provisional. It sits above the 98th percentile of the
-    /// elbow offsets on every clip in the fixtures, which is chosen to be
-    /// quiet rather than right: an untested detector that says nothing is
-    /// better than one that invents a fault. It has not been seen to fire on
-    /// real footage and should not be trusted until it has.
+    /// The number sits above the 98th percentile of the elbow offsets on
+    /// every clip in the fixtures, chosen to be quiet rather than certain.
+    ///
+    /// It has since been put against the footage rather than left at that.
+    /// Every clip crosses this bar: the elbow gets 0.46 to 0.66 of a torso off
+    /// the line on all six, so the geometry does fire on real climbing. What
+    /// rejects them is `flareHeld` together with the hand being still, and it
+    /// rejects them by a long way. The longest any clip holds the position
+    /// with its hand on a hold is eight hundredths of a second against a bar
+    /// of one. Halving the bar would change nothing.
+    ///
+    /// So these clips contain momentary elbows-out during moves, which is an
+    /// arm swinging, and no held elbow-out, which is the fault. A still of one
+    /// frame from climb0514 at 17.53 seconds looks exactly like a chicken
+    /// wing and lasts eight hundredths of a second either side of it; that is
+    /// a caution about judging this from pictures rather than from runs.
     static let flareAbove = 0.35
     /// And the arm has to be bent for an elbow to be out rather than reaching.
     static let flareBentBelow = 150.0
@@ -294,6 +314,13 @@ enum TechniqueEngine {
         // Mirrored for the arm on the other side, so "upward" means the same
         // thing whichever way the hand is from the shoulder.
         return Double(off) * (dx >= 0 ? 1 : -1)
+    }
+
+    /// The stillness of a hand, exposed so the flare can be checked against
+    /// footage without reaching inside the reading.
+    static func handStillnessForTesting(_ wrist: JointID, in frames: [PoseFrame],
+                                        torso: Double) -> [Bool] {
+        stillHand(wrist, in: frames, torso: torso)
     }
 
     // MARK: Hips on the reach
