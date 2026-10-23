@@ -1257,10 +1257,22 @@ longer bar. With contribution bars the order, the bars and the sentence would
 all agree, and the labels would stay what they are: facts in mixed units,
 degrees and percentages of different things, rather than a ranked series.
 
-It is still left as it was. This was changed once today on a judgement that
-rendering refuted, and changing it back on a second judgement without anybody
-seeing both is how a screen starts oscillating. Both versions are rendered and
-the recommendation is written down. It is one line either way.
+So the bars now draw the contribution, and the card was rendered again to
+check: the bars descend in step with the rows, and the sentence names the row
+with the longest bar.
+
+This moved twice before settling, which is worth being straight about. The
+first change was made without rendering and introduced the units oddity. The
+revert was right at the time, because the oddity was real and unseen. The sort
+order is the fact that settles it, and neither earlier pass had it: a ranked
+list whose bars contradict the ranking is a plainer fault than two rows that
+happen to share units. Deferring to avoid looking indecisive would have left
+the plainer fault in place.
+
+What remains, and is now the only inconsistency on the card: where two rows
+share units the smaller number can carry the longer bar, as 12% does over 20%
+on katie0676. The labels are facts in mixed units rather than a series, so
+this bites only when two happen to match.
 
 ## A sweep of the results page for things that disagree with each other
 

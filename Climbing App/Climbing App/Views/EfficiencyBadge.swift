@@ -107,11 +107,17 @@ struct EfficiencyCard: View {
             // and sentence would all agree, and the labels would stay what
             // they are, facts in mixed units rather than a ranked series.
             //
-            // Left as it was anyway. This was changed once today on a
-            // judgement that rendering then refuted, and changing it back on
-            // a second judgement without anybody seeing both is how a screen
-            // ends up oscillating. Both versions have been rendered and are
-            // with whoever owns this screen. It is one line either way.
+            // So the bars draw the contribution. Order, bar and sentence all
+            // say the same thing, and the labels stay what they are.
+            //
+            // The one cost of it, which was found by rendering and not by
+            // reasoning: where two rows happen to share units, the smaller
+            // number can carry the longer bar. On katie0676 round trips reads
+            // "12% of your travel" above between moves at "20% of your
+            // travel". That is real and it is narrower than a ranked list
+            // whose ranking its own bars contradict, which is what the cost
+            // version does on the same clip.
+            let largestPart = reading.components.map(\.contribution).max() ?? 0
             VStack(spacing: 7) {
                 ForEach(reading.components) { part in
                     HStack(spacing: 10) {
@@ -123,7 +129,9 @@ struct EfficiencyCard: View {
                             ZStack(alignment: .leading) {
                                 Capsule().fill(Theme.surface2).frame(height: 6)
                                 Capsule().fill(Theme.ink3)
-                                    .frame(width: max(2, geo.size.width * part.cost), height: 6)
+                                    .frame(width: max(2, geo.size.width
+                                        * (largestPart > 0 ? part.contribution / largestPart : 0)),
+                                           height: 6)
                             }
                             .frame(height: geo.size.height, alignment: .center)
                         }
