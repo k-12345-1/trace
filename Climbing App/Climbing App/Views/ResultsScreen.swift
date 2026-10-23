@@ -936,10 +936,24 @@ struct ResultsScreen: View {
                 Readout(label: "Foot resets", value: "\(climb.metrics.footAdjustments)")
                 // Hip widths, not torso lengths, and only while resting. Both
                 // changed when the measure did and this label did not follow.
+                //
+                // Zero means two different things and this used to report
+                // both as "no rests", which on katie0674 put that line
+                // directly under "Stops 1" on the same screen. She rests from
+                // 5.90 to 7.02 seconds and only three of the fourteen tracked
+                // frames in it have both hips and both feet, against a
+                // minimum of fifteen, so meanLateralOffset returns zero for
+                // want of data and the page called it no rests.
+                //
+                // "Stops" already knows whether she rested, so it decides the
+                // wording and the offset only decides the number. Same shape
+                // as the deadpoint line below, which has always distinguished
+                // nothing measured from a zero.
                 Readout(label: "Weight outside feet",
                         value: climb.metrics.comOffsetFromFeet > 0
                             ? String(format: "%.2f", climb.metrics.comOffsetFromFeet) : "—",
-                        unit: climb.metrics.comOffsetFromFeet > 0 ? "hip widths resting" : "no rests")
+                        unit: climb.metrics.comOffsetFromFeet > 0 ? "hip widths resting"
+                            : climb.metrics.pauseCount > 0 ? "rest too faint to read" : "no rests")
                 // No dynamic moves is not the same as perfect timing, so it reads
                 // as nothing measured rather than as a zero.
                 Readout(label: "Deadpoint",

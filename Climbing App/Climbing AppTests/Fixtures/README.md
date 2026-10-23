@@ -690,3 +690,36 @@ hide a finding and never produce one, so nothing fails if it is wrong.
 `StepTests.theThrowRuleHidesNothing` pin both, so the day either starts
 deciding is a day somebody hears about rather than a climber quietly being
 told something different.
+
+## The one finding that fires on no footage, and the bug under it
+
+Four of the five findings fire on a clip whose video exists as well as on
+realclimb: stepping too high on climb0514, bent arms on katie0674, the
+lock-off on katie0673. "Weight hanging off your arms" fires only on realclimb,
+so it is the single detector with no verified instance anywhere. Worth saying
+precisely, because "realclimb's readings are unverified" is vaguer than the
+truth.
+
+Its measurement does exist on footage, below the bar, so it was chased. It
+only measures while the climber is actually resting, and four of the six clips
+have no qualifying rest at all. Two do:
+
+| clip | rest | offset | resting frames measurable |
+|---|---|---|---|
+| katie0672 | 3.73-4.57s | 0.09 | 51 of 51 |
+| katie0674 | 5.90-7.02s | **0.00** | **3 of 14**, needs 15 |
+| realclimb | 20.41-21.61s | 0.88 | 73 of 73 |
+
+katie0674's zero is not her hips being over her feet. `meanLateralOffset`
+returns 0 when fewer than fifteen resting frames have both hips and both feet,
+and only three of hers do.
+
+That matters because zero then means two different things, and the results
+screen reported both as "no rests". On katie0674 that line sits directly under
+"Stops 1" on the same page. She rested for 1.1 seconds and the app said she
+did not.
+
+`StrengthEngine` already guards against it, excluding zero rather than calling
+it excellent hips, and the deadpoint readout two lines below has always
+distinguished nothing-measured from a zero. This line now does too: "Stops"
+decides the wording, the offset only decides the number.
