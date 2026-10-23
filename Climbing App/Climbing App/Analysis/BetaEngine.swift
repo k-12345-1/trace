@@ -224,10 +224,19 @@ enum BetaEngine {
 
     /// How many positions a cut plan has to keep to be worth showing.
     ///
-    /// Below this the plan is discarded rather than trimmed, which lets the
-    /// search offer a different one. Cutting wall6's near-black route leaves
-    /// two positions; discarding it gets eleven, because the impossible plan
-    /// was in the way of a workable one.
+    /// Below this the plan is discarded, and `read` then falls back to its
+    /// ladder: one hand at a time up the hand holds with the feet placed by
+    /// geometry. That is not a planned sequence and it comes with no
+    /// sentences, because there is no plan to describe. It is still a figure
+    /// a climber can be in, which a two-position stub of a discarded plan is
+    /// not.
+    ///
+    /// wall6's near-black route is the case. Cutting leaves two positions;
+    /// discarding gets eleven from the ladder, with a worst arm of 1.31
+    /// against the 3.23 it used to draw. The trade is the written sequence
+    /// for a figure that is possible, and the figure is the thing being
+    /// claimed: a drawing of a position nobody can hold is wrong in a way
+    /// that silence is not.
     static let shortestKeptPlan = 4
     /// A foot will not come closer than this to hip height, in spans
     /// below the hips. On three real climbs, nine stances in ten kept
@@ -697,10 +706,9 @@ enum BetaEngine {
         }
         //
         // And if cutting leaves almost nothing, the plan is thrown away
-        // instead, so a different candidate can be tried. On wall6's
-        // near-black route cutting leaves two positions and discarding gets
-        // eleven, because the impossible plan was crowding out a workable one
-        // rather than being the only one there was.
+        // instead, and `read` falls back to its ladder, which draws more
+        // positions than the stub would and describes none of them. See
+        // `shortestKeptPlan`.
         if let bad = states.firstIndex(where: { !possible($0) }) {
             guard bad >= Self.shortestKeptPlan else { return nil }
             states = Array(states.prefix(bad))
