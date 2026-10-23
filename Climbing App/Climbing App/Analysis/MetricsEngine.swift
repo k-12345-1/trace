@@ -43,6 +43,24 @@ enum MetricsEngine {
     }
     /// A still stretch longer than this is a pause worth mentioning.
     private static let pauseSeconds = 0.8
+    /// The span stillness is judged over, either side of each frame.
+    ///
+    /// Frame to frame is too sharp a question to ask of a tracked body. One
+    /// frame of jitter, or a small pan of the phone, puts the speed over the
+    /// line and ends a pause the climber was still in the middle of. Asked
+    /// over a window the question becomes "did the body actually go
+    /// anywhere", which is what a pause is. A planted foot is judged the same
+    /// way, over `footPlantWindow`, for the same reason.
+    static let stillWindow = 0.15
+    /// And a pause survives this long over the line before it has ended.
+    ///
+    /// Without it one frame ends a pause and starts a new one, and neither
+    /// half is long enough to report, so a climber who hung still for two
+    /// seconds is told they never stopped. Checked against the footage: on
+    /// katie0674 she is motionless from 6.0 to 6.9 seconds, same hands, same
+    /// feet, same hips, and the frame-to-frame detector reported that climb
+    /// as nought percent not moving.
+    static let stillBreak = 0.12
     /// Wrist speed above this counts as a hand being thrown rather than
     /// adjusted, in torso lengths per second. Body-relative for the same reason
     /// `stillTorsoPerSecond` is, and the same value the old absolute 0.25 came
@@ -719,24 +737,49 @@ enum MetricsEngine {
     /// `torso` is the climber's torso length in image units, so "still" means
     /// the same thing however far away the phone was.
     static func pauses(path: [CGPoint], times: [Double], torso: Double) -> [Pause] {
-        let speeds = speedSeries(path: path, times: times)
+        let speeds = windowedSpeed(path: path, times: times, half: stillWindow)
         let still = stillSpeed(torso: torso)
         var out: [Pause] = []
         var runStart: Double?
+        /// When the body first went over the line, while still inside what
+        /// might turn out to be one pause. The pause ends where this began,
+        /// not where the tolerance ran out.
+        var brokeAt: Double?
 
         for (i, s) in speeds.enumerated() {
             let t = i < times.count ? times[i] : 0
             if s < still {
                 if runStart == nil { runStart = t }
+                brokeAt = nil
             } else if let start = runStart {
-                if t - start >= pauseSeconds { out.append(Pause(start: start, end: t)) }
-                runStart = nil
+                let broke = brokeAt ?? t
+                brokeAt = broke
+                if t - broke > stillBreak {
+                    if broke - start >= pauseSeconds { out.append(Pause(start: start, end: broke)) }
+                    runStart = nil
+                    brokeAt = nil
+                }
             }
         }
-        if let start = runStart, let last = times.last, last - start >= pauseSeconds {
+        // Whatever was still running at the end, ended at the last moment it
+        // was still rather than at the last frame of the clip.
+        if let start = runStart, let last = brokeAt ?? times.last, last - start >= pauseSeconds {
             out.append(Pause(start: start, end: last))
         }
         return out
+    }
+
+    /// How fast the body went, measured over a span either side of each frame
+    /// rather than from one frame to the next.
+    static func windowedSpeed(path: [CGPoint], times: [Double], half: Double) -> [Double] {
+        guard path.count > 1, times.count == path.count else { return [] }
+        return times.indices.map { i in
+            var a = i, b = i
+            while a > 0, times[i] - times[a] < half { a -= 1 }
+            while b < times.count - 1, times[b] - times[i] < half { b += 1 }
+            let dt = max(times[b] - times[a], 0.0005)
+            return distance(path[b], path[a]) / dt
+        }
     }
 
     // MARK: - Foot precision

@@ -191,7 +191,17 @@ enum EfficiencyEngine {
         }
 
         if m.duration > 0 {
-            let share = m.pauseTotal / m.duration
+            // Of the climb that was actually seen, not of the whole clip.
+            //
+            // A pause can only be found in frames that tracked, so dividing by
+            // the full duration charges the untracked part of a climb as
+            // movement. It is not a rounding error: katie0674 tracks 62% of
+            // its frames, and the stretch where she hangs still from six to
+            // seven seconds falls in a hole where Vision had fewer than six
+            // joints it trusted. Trace cannot say she was still there, but it
+            // should not count that second as time she spent moving either.
+            let seen = m.duration * max(m.trackingConfidence, 0.01)
+            let share = min(1, m.pauseTotal / seen)
             parts.append(Component(
                 name: "Hanging about",
                 cost: clamp(share / pauseCeiling),
@@ -209,10 +219,16 @@ enum EfficiencyEngine {
         // denominator either way: a component that was read and came to
         // nothing is evidence that nothing was wasted there, and dropping it
         // out of the divisor would turn that into a higher cost.
-        let total = parts.reduce(0) { $0 + $1.weight }
-        let charged = Dictionary(grouping: parts, by: \.family)
-            .values.reduce(0.0) { $0 + ($1.map(\.contribution).max() ?? 0) }
-        let cost = charged / total
+        // The denominator is what the numerator could actually have reached.
+        // A family contributes its largest weight and no more, because only
+        // its worst reading is ever charged. Summing every weight instead left
+        // the cost unable to pass 0.76 however badly somebody climbed, which
+        // put the worst grade in the last eighth of a scale meant to give it
+        // a third.
+        let byFamily = Dictionary(grouping: parts, by: \.family).values
+        let total = byFamily.reduce(0.0) { $0 + ($1.map(\.weight).max() ?? 0) }
+        let charged = byFamily.reduce(0.0) { $0 + ($1.map(\.contribution).max() ?? 0) }
+        let cost = total > 0 ? charged / total : 0
 
         return Reading(grade: grade(for: cost), cost: cost,
                        components: parts.sorted { $0.contribution > $1.contribution })

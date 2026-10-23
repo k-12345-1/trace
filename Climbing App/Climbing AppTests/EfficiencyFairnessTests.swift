@@ -27,23 +27,30 @@ struct EfficiencyFairnessTests {
         return PoseFrame(time: t, joints: j, com: CGPoint(x: x, y: y), meanConfidence: 0.9)
     }
 
-    private func cost(_ points: [(Double, Double)]) -> Double? {
+    private func reading(_ points: [(Double, Double)]) -> EfficiencyEngine.Reading? {
         let frames = points.enumerated().map { body(Double($0.offset) / 30, $0.element.0, $0.element.1) }
         let m = MetricsEngine.compute(frames: frames)
         let climb = Climb(recordedAt: Date(timeIntervalSince1970: 0), videoFilename: "x",
                           label: "t", metrics: m, findings: [], frames: frames)
-        return EfficiencyEngine.read(climb)?.cost
+        return EfficiencyEngine.read(climb)
     }
 
     /// The same excursion, the same length and the same duration, once up and
     /// down and once out and back. Both are movement that ended where it
-    /// began and neither gained anything, so both have to cost about the same.
+    /// began and neither gained anything.
     ///
-    /// They did not. Round trips charged both and re-lifting charged the
-    /// vertical one again, which put the identical waste two grades apart:
-    /// inefficient against mixed. The two are one reading of one thing, so
-    /// they are now charged once, at the worse of them.
-    @Test func wastedMovementCostsTheSameInEitherDirection() throws {
+    /// Round trips charged both and re-lifting charged the vertical one
+    /// again, which put the identical waste two grades apart: inefficient
+    /// against mixed. The two are one reading of one thing, so they are now
+    /// charged once, at the worse of them.
+    ///
+    /// What is checked is the charge, not that the two paths come out equal.
+    /// They cannot quite: a vertical excursion runs along the same axis as the
+    /// climbing either side of it, so the return detector takes in a little of
+    /// the neighbouring travel that a sideways excursion leaves alone. That is
+    /// a property of looking for returns in two dimensions and it is worth
+    /// about five points, against the forty the double charge was worth.
+    @Test func wastedMovementIsNotChargedTwiceForBeingVertical() throws {
         let step = 0.006
         var up: [(Double, Double)] = []
         var y = 0.84
@@ -59,11 +66,25 @@ struct EfficiencyFairnessTests {
         for _ in 0..<25 { across.append((ax, ay)); ax -= step }
         for _ in 0..<40 { across.append((ax, ay)); ay -= step }
 
-        let vertical = try #require(cost(up))
-        let sideways = try #require(cost(across))
-        #expect(abs(vertical - sideways) < 0.08,
-                "the same waste cost \(vertical) up and down and \(sideways) out and back")
-        #expect(EfficiencyEngine.grade(for: vertical) == EfficiencyEngine.grade(for: sideways))
+        let vertical = try #require(reading(up))
+        let sideways = try #require(reading(across))
+
+        // The situation is live: this climb really does read as both.
+        let waste = vertical.components.filter { $0.family == .waste }
+        #expect(waste.count == 2, "the vertical climb did not produce both readings")
+        #expect(waste.allSatisfy { $0.contribution > 0 })
+
+        // And only the worse of them was charged. Summing them instead is what
+        // the engine used to do.
+        let summed = vertical.components.reduce(0.0) { $0 + $1.contribution }
+        let charged = vertical.cost * vertical.components
+            .reduce(into: [EfficiencyEngine.Family: Double]()) { $0[$1.family] = max($0[$1.family] ?? 0, $1.weight) }
+            .values.reduce(0, +)
+        #expect(charged < summed - 0.1, "both waste readings were still charged")
+
+        // Which leaves the two directions close, where they were two grades apart.
+        #expect(abs(vertical.cost - sideways.cost) < 0.08,
+                "the same waste cost \(vertical.cost) up and down and \(sideways.cost) out and back")
     }
 
     /// Two readings of one thing are charged once. Nothing here depends on

@@ -142,11 +142,42 @@ struct RealClimbTests {
     }
 
     /// The pauses that survive are the ones a person watching would name.
+    ///
+    /// Asserted as a count rather than as a share. This used to bound the
+    /// share under five percent, and the one real rest on this clip, at
+    /// twenty seconds, comes to five point one: the bound was measuring the
+    /// old detector rather than the climb. A rest every few seconds is a
+    /// count of rests, which is what the name of this test says, so that is
+    /// what is checked.
     @Test("A climb with one hesitation in it does not read as a rest every few seconds")
     func pausesAreNotEverywhere() throws {
         let clip = try frames()
         let m = MetricsEngine.compute(frames: clip)
-        #expect(m.pauseTotal / m.duration < 0.05, "\(m.pauseTotal)s of \(m.duration)s")
+        #expect(m.pauseCount <= 2, "\(m.pauseCount) rests in \(m.duration)s")
+        #expect(m.pauseTotal / m.duration < 0.25, "\(m.pauseTotal)s of \(m.duration)s")
+    }
+
+    /// And the rest it does find is the one the arms finding is about.
+    ///
+    /// Two engines reading the same clip have to agree on when the climber was
+    /// still. The bent-arms finding samples stillness frame by frame and fires
+    /// at twenty to twenty one and a half seconds; the pause detector used to
+    /// report that this climb never stopped at all, because a frame of jitter
+    /// ended every run before it reached eight tenths of a second.
+    @Test("The rest and the bent arms are the same moment")
+    func theRestIsWhereTheArmsAre() throws {
+        let clip = try frames()
+        let m = MetricsEngine.compute(frames: clip)
+        let tracked = MetricsEngine.ascent(clip).filter { $0.meanConfidence > 0 && $0.com != nil }
+        let torso = try #require(MetricsEngine.medianTorso(tracked))
+        let rests = MetricsEngine.pauses(path: tracked.compactMap { $0.com },
+                                         times: tracked.map(\.time), torso: torso)
+        #expect(!rests.isEmpty, "the climber rests on this clip and nothing found it")
+        #expect(m.staticElbowAngle < 180, "no still frame was sampled for the arms either")
+        // The longest rest overlaps the stretch the arms finding points at.
+        let longest = try #require(rests.max { $0.end - $0.start < $1.end - $1.start })
+        #expect(longest.start > 15 && longest.end < 23,
+                "the rest landed at \(longest.start)-\(longest.end)s")
     }
 
     /// Every finding on the clip points at a stretch of the climb, after

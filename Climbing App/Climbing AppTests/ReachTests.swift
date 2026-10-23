@@ -324,10 +324,17 @@ struct BaseOfSupportTests {
         let share = Double(bases.compactMap { $0 }.count) / Double(bases.count)
         #expect(share > 0.3, "a base was found in only \(share) of frames")
 
-        // The resting offset is zero on this climb because the climber never
-        // rests, which is the point of that measure. What has to stay
-        // measurable is the instantaneous one underneath it.
-        #expect(MetricsEngine.comOffsetFromFeet(frames: clip, times: clip.map(\.time)) == 0)
+        // This used to assert the resting offset was zero, on the reasoning
+        // that the climber never rests. She does: she hangs still from
+        // twenty to twenty one and a half seconds, which is also where the
+        // bent-arms finding fires. The zero was the pause detector missing
+        // the rest, not the climb lacking one, and a test that asserts a
+        // measurement is absent will keep it absent. Now that stillness is
+        // judged over a window the offset is readable, so what is checked is
+        // that it is readable and sane rather than that it is nothing.
+        let resting = MetricsEngine.comOffsetFromFeet(frames: clip, times: clip.map(\.time))
+        #expect(resting > 0, "the rest on this clip is measurable and read as nothing")
+        #expect(resting < 3, "\(resting) hip widths out is further than a body goes")
         let instant = MetricsEngine.lateralOffsets(frames: clip).compactMap { $0 }
         #expect(instant.count > 100, "only \(instant.count) frames had a base to measure from")
     }
