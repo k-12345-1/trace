@@ -381,6 +381,10 @@ enum MetricsEngine {
     //
     // Returned signed, in seconds: negative is early, positive is late.
 
+    /// How long either side of the contact the body's direction is read over.
+    /// Long enough to be a direction rather than a frame of tracker noise.
+    static let deadpointDirectionWindow = 0.12
+
     static func deadpointOffsets(frames: [PoseFrame], times: [Double]) -> [Double] {
         let path = frames.compactMap { $0.com }
         guard path.count > 6, times.count == path.count else { return [] }
@@ -388,16 +392,41 @@ enum MetricsEngine {
         let apexes = verticalApexes(path: path, times: times)
         guard !apexes.isEmpty else { return [] }
 
+        /// Whether the body was still going up when the hand landed.
+        ///
+        /// The sign used to be the sign of `contact - apex`, and that is not
+        /// the same question. `verticalApexes` reports where the rise stops
+        /// being fast, not where it stops, so a hand can land after it while
+        /// the climber is still travelling upward. On climb0514 both dynamic
+        /// moves were reported as caught on the way back down and the centre
+        /// of mass is rising through both catches, a fifth and a half of a
+        /// second past the apex the offsets were measured from.
+        ///
+        /// Late means the body was already coming back onto its own arms,
+        /// which is what the comment above has always said it means, so it is
+        /// read off the body rather than inferred from a threshold.
+        func rising(at t: Double) -> Bool? {
+            var a = 0, b = times.count - 1
+            for (i, u) in times.enumerated() {
+                if u <= t - deadpointDirectionWindow { a = i }
+                if u >= t + deadpointDirectionWindow { b = i; break }
+            }
+            guard b > a else { return nil }
+            // y grows downward, so a fall in y is a rise on the wall.
+            return path[b].y < path[a].y
+        }
+
         var offsets: [Double] = []
         for wrist in [JointID.leftWrist, JointID.rightWrist] {
             for contact in handContacts(frames: frames, times: times, joint: wrist) {
                 guard let apex = apexes.min(by: {
                     abs($0 - contact) < abs($1 - contact)
                 }) else { continue }
-                let offset = contact - apex
                 // A hand that landed nowhere near an apex was a static move, not a
                 // mistimed dynamic one, so it is not evidence either way.
-                if abs(offset) <= deadpointWindow { offsets.append(offset) }
+                guard abs(contact - apex) <= deadpointWindow else { continue }
+                guard let up = rising(at: contact) else { continue }
+                offsets.append(up ? -abs(contact - apex) : abs(contact - apex))
             }
         }
         return offsets
