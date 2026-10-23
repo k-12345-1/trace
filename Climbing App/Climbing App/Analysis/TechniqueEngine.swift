@@ -143,10 +143,43 @@ enum TechniqueEngine {
     static let otherArmHanging = 140.0
     /// Held for longer than this and it is a lock-off being held, which is the
     /// thing the coaches say to stop doing. "A few seconds".
+    /// Measured against the clips rather than left unexplained next to the
+    /// flare, which was broken. This one is not shown to be: the longest
+    /// unbroken stretch of a bent arm is 0.3, 1.9, 2.1 and 0.6 seconds on the
+    /// four phone clips, genuinely under the bar, and 3.3 seconds on the real
+    /// one. That last clears it and still reports no lock-off, because a
+    /// lock-off also asks for the hand to be still, and through that stretch
+    /// the hand was moving. Holding position is the thing being named, so
+    /// that gate is the point of it rather than a fault in it.
+    ///
+    /// None of which is evidence the number is right. It is evidence that it
+    /// is not obviously wrong, which is a different and smaller claim.
     static let lockOffHeld = 2.5
-    /// The elbow has to sit this far above the shoulder, in torso lengths,
-    /// before it is flared rather than level.
-    static let flareAbove = 0.08
+    /// How far the elbow has to stand off the straight line from shoulder to
+    /// wrist, on the upward side, in torso lengths.
+    ///
+    /// This used to ask for the elbow above the shoulder and the wrist below
+    /// it at the same time. Both halves are ordinary on their own: across
+    /// five clips the elbow is above the shoulder in 5 to 56 percent of arm
+    /// frames and the wrist below it in 17 to 79. Together they were true in
+    /// one arm frame out of three thousand and seventy-eight, because they
+    /// are close to opposites: they ask for a forearm folded sharply down
+    /// from a raised elbow, which is not what chicken-winging is.
+    ///
+    /// What a side-on camera can see of elbows out is the elbow standing off
+    /// the line between the shoulder and the hand, on the upward side. That
+    /// is confounded with simple bentness, because a bent arm always has its
+    /// elbow off that line, so a bent arm is required separately and this
+    /// asks only which side of the line the elbow went.
+    ///
+    /// The number is provisional. It sits above the 98th percentile of the
+    /// elbow offsets on every clip in the fixtures, which is chosen to be
+    /// quiet rather than right: an untested detector that says nothing is
+    /// better than one that invents a fault. It has not been seen to fire on
+    /// real footage and should not be trusted until it has.
+    static let flareAbove = 0.35
+    /// And the arm has to be bent for an elbow to be out rather than reaching.
+    static let flareBentBelow = 150.0
     static let flareHeld = 1.0
     /// A foot landing within this of hip height, in torso lengths, is a high
     /// step. A straight standing leg puts the ankle about a torso below the
@@ -239,15 +272,28 @@ enum TechniqueEngine {
             flares += spans(in: usable, minimum: flareHeld) { i in
                 guard still[i],
                       let s = usable[i].pt(shoulder), let e = usable[i].pt(elbow),
-                      let w = usable[i].pt(wrist) else { return false }
-                // y grows downward, so above is smaller.
-                return Double(s.y - e.y) / torso >= flareAbove && w.y >= s.y
+                      let w = usable[i].pt(wrist),
+                      let a = angle(usable[i], shoulder, elbow, wrist),
+                      a >= MetricsEngine.plausibleElbow, a < flareBentBelow
+                else { return false }
+                return elbowOffLine(shoulder: s, elbow: e, wrist: w) / torso >= flareAbove
             }
         }
 
         return Reading(upwardReaches: upward, feetStayed: stayed, hipJudged: judged,
                        squareAndBent: square, hipsJudgedForLead: leadJudged, hipsBehind: behind,
                        lockOffs: lockOffs, flares: flares, steps: steps)
+    }
+
+    /// How far the elbow stands off the line from the shoulder to the wrist,
+    /// positive when it stands off upward. In the same units as the points.
+    static func elbowOffLine(shoulder s: CGPoint, elbow e: CGPoint, wrist w: CGPoint) -> Double {
+        let dx = w.x - s.x, dy = w.y - s.y
+        let len = max(hypot(dx, dy), 1e-9)
+        let off = ((e.x - s.x) * dy - (e.y - s.y) * dx) / len
+        // Mirrored for the arm on the other side, so "upward" means the same
+        // thing whichever way the hand is from the shoulder.
+        return Double(off) * (dx >= 0 ? 1 : -1)
     }
 
     // MARK: Hips on the reach

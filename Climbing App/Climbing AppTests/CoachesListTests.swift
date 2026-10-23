@@ -167,17 +167,37 @@ struct CoachesListTests {
 
     // MARK: Elbows flared
 
-    @Test("An elbow above its shoulder with the hand below is a flare")
+    /// This used to build a pose to match the condition rather than to match a
+    /// chicken wing: elbow above the shoulder, hand below it. The condition
+    /// was wrong and the test agreed with it, so both passed while the finding
+    /// could not fire on a climb. Across five clips the pair was true in one
+    /// arm frame out of 3,078.
+    ///
+    /// Now the two poses are the same hold, the same hand and the same amount
+    /// of bend, differing only in which side of the shoulder-to-hand line the
+    /// elbow went. That is the thing being named.
+    @Test("An elbow pushed out above the line is a flare, one dropped under it is not")
     func flaredElbowIsNamed() {
-        // Right elbow 0.04 above the shoulder (0.2 torso), hand at chest height.
+        // A hold up and out to the right, the elbow winged up over the line.
+        let wrist = CGPoint(x: 0.68, y: 0.24)
         let flared = (0..<60).map { i in
             pose(t: Double(i) / 30,
-                 rightElbow: CGPoint(x: 0.62, y: 0.31),
-                 rightWrist: CGPoint(x: 0.55, y: 0.42))
+                 rightElbow: CGPoint(x: 0.615, y: 0.175),
+                 rightWrist: wrist)
         }
         let reading = TechniqueEngine.read(frames: flared)
         #expect(reading.flaredSeconds >= TechniqueEngine.flareHeld, "flared for \(reading.flaredSeconds)")
         #expect(FindingEngine.techniqueFindings(frames: flared).contains { $0.kind == .elbowsFlared })
+
+        // The same hold and the same bend, elbow dropped under the line, which
+        // is what the coaching asks for.
+        let dropped = (0..<60).map { i in
+            pose(t: Double(i) / 30,
+                 rightElbow: CGPoint(x: 0.615, y: 0.415),
+                 rightWrist: wrist)
+        }
+        #expect(TechniqueEngine.read(frames: dropped).flares.isEmpty,
+                "a dropped elbow was called a flare")
 
         let tucked = TechniqueEngine.read(frames: (0..<60).map { pose(t: Double($0) / 30) })
         #expect(tucked.flares.isEmpty)
