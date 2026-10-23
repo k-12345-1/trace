@@ -942,30 +942,38 @@ enum MetricsEngine {
     static let footSettleSeconds = 0.15
     /// A hop longer than this, in torso lengths, went to a new hold.
     ///
-    /// Unlike the line below it, this one carried no measurement, so it was
-    /// measured. Every foot move between two settled placements across the
-    /// five clips with footage, fifty of them, sorted by distance: the
-    /// twenty-five under this line run from 0.21 to 0.79 torsos and the
-    /// twenty-five over it start at 0.96, so the line sits in the widest gap
-    /// in the contested part of the range.
+    /// This was 0.9 and carried no measurement while the line below it did.
+    /// Measuring it took two passes, and the first one was wrong in a way
+    /// worth recording, because it was wrong in the usual way.
     ///
-    /// Then the moves nearest it were filmed. At 0.79 on katie0676 the right
-    /// foot leaves the start hold and goes up to a different one, and at 0.68
-    /// on climb0514 it leaves the pink hold and comes in to the grey one the
-    /// other foot is on. Both are moves to a new hold called repositioning,
-    /// which would mean this line is too high.
+    /// First pass: every foot move between two settled placements across the
+    /// five clips with footage, fifty of them. The twenty-five under 0.9 ran
+    /// 0.21 to 0.79 torsos and the twenty-five over it started at 0.96, so the
+    /// line sat in the widest gap in the range. The moves nearest it were
+    /// filmed and two of them were plainly moves to a new hold, but neither
+    /// survived the anchor merge, and of the moves actually counted the
+    /// largest was 0.66. The conclusion drawn was that the line decided no
+    /// case here and could stay.
     ///
-    /// It is not, because neither of them reaches a climber. The anchor merge
-    /// below removes both. Of the moves that are actually counted across the
-    /// five clips the largest is 0.66, so nothing in this footage comes within
-    /// a quarter of a torso of this line and it decides no case here. Lowering
-    /// it to 0.7 would change no reading on any clip.
+    /// That conclusion came from films cropped to the whole climber, in which
+    /// a foothold is a few pixels. Cropped to the feet instead, the 0.66 move
+    /// on katie0676 is her right foot leaving a pink hold and landing on the
+    /// blue start hold, and the 0.57 on katie0673 is her left foot leaving one
+    /// hold for the cream one above it. Both are counted. So the line was
+    /// deciding cases, wrongly, and the first pass missed it by looking at the
+    /// climber when the question was about the holds.
     ///
-    /// So it stays, and what the footage says about it is that it is not the
-    /// constant doing the work: `footAdjustLeast` and the anchor merge are.
-    /// If a clip ever does turn up a counted reposition near 0.9, the two
-    /// filmed moves above are the evidence for bringing it down to about 0.7.
-    static let footAdjustDistance = 0.9
+    /// Against the counted moves, the largest verified reposition is the 0.50
+    /// on katie0676 where her feet swap left for right on one grey hold, and
+    /// the smallest verified move to a new hold is 0.57. A line of 0.55 sits
+    /// between them: it drops both false positives, keeps every verified
+    /// reposition, and takes climb0514 from four counted to three and
+    /// katie0673 from two to one. katie0676 stays at three, because dropping
+    /// the one at 4.61 frees the anchor and a move at 8.66 of 0.35 torsos
+    /// takes its place. That one is her right foot coming across to match her
+    /// left on the same hold, which is a move of a kind, so it is the softest
+    /// of the three and the known remaining weakness here.
+    static let footAdjustDistance = 0.55
     /// And a hop shorter than this did not go anywhere. `footPlantRadius` is
     /// the distance that defines one spot, so a foot that lifts and lands
     /// inside it has landed where it already was: those are one placement

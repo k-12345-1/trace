@@ -60,10 +60,19 @@ struct FidgetTests {
         #expect(!fidget.isEmpty, "the fidgeting was not seen at all")
 
         // The same number of hops, but travelling: each one lands a hold away.
+        //
+        // This used to assert that travelling counted MORE than fidgeting,
+        // which is backwards for what the finding says. "You repositioned a
+        // foot after placing it" is about a foot that went nowhere. A foot
+        // crossing the wall hold by hold is climbing, and should not be
+        // counted here at all. It used to be, because the line between a
+        // reposition and a new hold stood at 0.9 torsos; cropping the footage
+        // to the feet rather than the climber showed that line counting real
+        // moves between real holds on two clips, and it is now 0.55.
         let travelling = MetricsEngine.footAdjustmentTimes(
-            frames: clipWith([0.40, 0.45, 0.58, 0.72, 0.85, 0.98]))
-        #expect(travelling.count > fidget.count,
-                "a foot crossing the wall counted \(travelling.count), fidgeting counted \(fidget.count)")
+            frames: clipWith([0.40, 0.55, 0.70, 0.85]))
+        #expect(travelling.isEmpty,
+                "a foot crossing the wall counted \(travelling.count) repositionings")
     }
 
     /// On the clip where this was found, the count matches what the footage

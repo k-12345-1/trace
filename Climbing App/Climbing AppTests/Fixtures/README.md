@@ -330,3 +330,47 @@ The worst remaining move on each clip was filmed and is a real path excess:
 on climb0514 her centre travels 1.71 torsos to cover 0.88 on a dynamic move to
 the purple hold. Whether that was avoidable is not claimed, and the caveat on
 the screen says so.
+
+## The foot bar, measured again after looking at the holds
+
+The note added earlier said footAdjustDistance decided no case in this
+footage and could stay at 0.9. That was wrong, and wrong for the usual
+reason: it rested on films cropped to the whole climber, in which a foothold
+is a few pixels.
+
+Cropped to the feet (`ZOOM=1 FOOTFILM=clip:time`), two counted repositionings
+are plainly moves between two different holds. On katie0676 at 4.61s, 0.66
+torsos, her right foot leaves a pink hold and lands on the blue start hold.
+On katie0673 at 6.01s, 0.57 torsos, her left foot leaves one hold for the
+cream one above it. Both were being reported to a climber as repositioning.
+
+The largest verified reposition is the 0.50 on katie0676 at 12.97s, where her
+feet swap left for right on one grey hold. So the line is now 0.55, between
+them. climb0514 goes from four counted to three, katie0673 from two to one,
+katie0676 stays at three because dropping the 4.61 frees the anchor and a
+0.35 move at 8.66 takes its place. That one is her right foot coming across
+to match her left on the same hold, which is a move of a kind, and it is the
+softest of the three.
+
+## The grades against the climbs
+
+The cuts are inherited numbers and the comment on them says they cannot be
+placed without a spread of climbs graded by somebody who watched them. What
+can be checked with five clips is whether the order the engine puts them in
+is the order the footage suggests. Each was filmed end to end under one crop.
+
+| clip | cost | grade | what the film shows |
+|---|---|---|---|
+| katie0673 | 0.024 | Very efficient | steady progress up and right, arms extended, no reversal |
+| katie0672 | 0.079 | Very efficient | clean, straight arms, no reversal |
+| katie0676 | 0.235 | Efficient | works at it, stands up and drops back |
+| climb0514 | 0.276 | Efficient | a long route climbed on straight arms with one failed attempt and recovery |
+| katie0674 | 0.319 | Mixed | pulled in on bent arms for most of it |
+
+The order agrees, and the one cut that decides a case here, 0.30 between
+climb0514 and katie0674, separates a climb done on straight arms from one
+done on bent ones, which is the visible difference between them and the
+dominant component in both readings.
+
+This is one person watching, and not a climber. It checks the order, not the
+values. The values still need a spread of graded climbs.
