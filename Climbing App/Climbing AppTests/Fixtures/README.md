@@ -2127,3 +2127,62 @@ rather than by leaving a name out of a hand-typed list, and
 `everyFixtureIsInAList` reads the fixtures out of the bundle and fails if any
 of them is missing from `all`. Adding a clip and forgetting to list it is now
 a failing test rather than something nobody notices.
+
+## "While you were still, for 1.1 seconds" was not a stretch of stillness
+
+realclimb's three findings cannot be watched, so they were checked as far as
+the data allows: by comparing the quantities behind them against the same
+quantities on clips that were filmed. Two transfer. The third does not, and
+the defect it exposes is on every clip in the set.
+
+**Stepping too high transfers.** `STEPNUM=1 ./judge <clips>` prints every
+step and how far below the hips it landed. realclimb's two flagged steps are
+at -0.34 and -0.04 torsos, meaning the foot came up to or above the hips, and
+its one ordinary step is at +0.99. climb0514's three flagged steps, which
+were filmed and confirmed, are -0.41, +0.13 and +0.15, and its ordinary ones
+are +0.46 and above. realclimb's numbers sit inside the verified band on both
+sides of the bar. That is not the same as watching it, and it does not touch
+whether its pose data is right or whether three steps in 23 seconds is all
+the steps she took, but the cue is reading the quantity it claims to read.
+
+**Weight hanging off your arms transfers.** Over 8.0-9.3s the hips sit 2.2 to
+2.4 torsos to one side of the feet, steadily, with no sign of the figure
+being a transient.
+
+**Bent arms while static does not, and the reason is general.**
+`DENSITY=1 ./judge <clips>` measures how still the climber actually was
+inside each bent-arms window:
+
+    climb0514  window 0.98s   still 38% of it   longest unbroken run 0.20s
+    katie0672  window 1.19s   still 35%                              0.35s
+    katie0673  window 0.70s   still 47%                              0.33s
+    katie0674  window 0.98s   still 23%                              0.22s
+    katie0676  window 0.18s   still 92%                              0.18s
+    realclimb  window 1.15s   still 10%                              0.05s
+
+The sentence said "while you were still, for 1.1 seconds". The longest
+unbroken stretch of stillness inside any of these windows is 0.35 seconds,
+and on realclimb it is 0.05 in a window of 1.15 while her hips swing two and
+a half torsos across, which `POSEWIN=realclimb:12.2:13.5` shows directly:
+the windowed body speed runs up to ten times the stillness bar through the
+middle of it.
+
+`bestWindow` builds its window out of the frames that scored, and a frame
+only scores if it passed the stillness test, so the window runs from the
+first such frame to the last and says nothing about the frames between. The
+code comment above it said "the longest stretch and its length", which is
+what somebody intended and not what it does.
+
+The sentence now says what the window is: "your arms sat at about 46 degrees
+whenever you were still, across 1.1 seconds". Stillness is a condition on the
+measurement, which is true, rather than a stretch of time, which was not.
+Nothing else changes: the angle, the window and the severity are the same
+numbers, and the three climbs that report this finding still report it.
+
+**katie0674 is why this needed the windowed measure to settle.** Its window
+is still in only 23 percent of frames, which reads like the same fault as
+realclimb's 10 percent, and the film says she is motionless. Her body speed
+hovers either side of the bar, drifting across it, while realclimb's is an
+order of magnitude over it. A percentage alone could not tell those apart,
+and the clip that was filmed is what kept the fix to the sentence rather than
+to the detector.

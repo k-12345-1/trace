@@ -61,8 +61,27 @@ enum FindingEngine {
                                    : m.staticElbowAngle < 105 ? .costly
                                    : m.staticElbowAngle < 120 ? .moderate : .minor
             let worst = worstStaticElbowWindow(frames: frames) ?? whole
-            // Where and for how long, the way a coach says it: the angle,
-            // then the longest stretch and its length.
+            // Where and over what, the way a coach says it: the angle, then
+            // the stretch it was measured across.
+            //
+            // This used to say "the longest stretch and its length", and the
+            // sentence said "while you were still, for 1.1 seconds", and
+            // neither is what the number is. `bestWindow` builds its window
+            // out of the frames that scored, and a frame only scores if it
+            // passed the stillness test, so the window runs from the first
+            // such frame to the last and says nothing about what happened
+            // between them. Measured across the fixtures, the climber is
+            // still for 10 to 47 percent of these windows and the longest
+            // unbroken stretch of stillness in any of them is 0.35 seconds,
+            // against the one second the sentence was claiming. On realclimb
+            // it is 0.05 seconds in a window of 1.15, while the hips swing
+            // two and a half torsos across.
+            //
+            // So the sentence now says what the window is: the angle her
+            // arms held whenever she was still, and how wide a stretch that
+            // was read across. The stillness is a condition on the
+            // measurement, which is true, and not a stretch of time, which
+            // was not.
             let held = worst.end - worst.start
             // One moment, one number. The sentence used to quote the average
             // over every still frame of the climb and then name the worst
@@ -72,7 +91,7 @@ enum FindingEngine {
             let local = staticElbowAngle(in: worst, frames: frames)
             let message: String
             if let local, held >= 0.4 {
-                message = String(format: "At %@ your arms sat at about %d degrees while you were still, for %.1f seconds.",
+                message = String(format: "At %@ your arms sat at about %d degrees whenever you were still, across %.1f seconds.",
                                  timecode(worst.start), Int(local.rounded()), held)
             } else {
                 message = "Your arms sat at about \(Int(m.staticElbowAngle.rounded())) degrees while you were still."
