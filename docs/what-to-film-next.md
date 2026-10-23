@@ -70,7 +70,9 @@ weight shift, a body swing during a real move, and plain upward progress.
 That is a decent position for five climbs to support. More resets would make
 it a strong one, and they are the easiest thing on this list to film.
 
-## 4. A dozen climbs, easy to desperate
+## 4. A dozen climbs, easy to desperate, graded by whoever watched them
+
+**The grading matters more than the filming, and this ask grew today.**
 
 The five readable clips produce costs of 0.024, 0.079, 0.235, 0.276 and 0.319
 on a scale running to 1, with realclimb at 0.494. Nothing has produced a cost
@@ -83,11 +85,34 @@ about, which was measured rather than assumed. Moving every cut together, no
 label changes until the shift exceeds about 0.02, and even at 0.06 only two of
 six move.
 
-So this is the largest open thing in the grading and it is not urgent. What
-would close it: a dozen climbs across a range, graded by somebody who watched
-them. Somebody flailing at their limit, somebody cruising a warm-up, and the
-ordinary ones between. It does not need to be one climber, and the grading
-matters more than the filming.
+That is the cut points. Underneath them sit five component weights, which had
+never been examined at all and which set the cost before any cut is applied.
+They turn out to matter more.
+
+The ends of the scale survive them: katie0673 and katie0672 are the two
+cleanest climbs under every weighting tried, in that order, and realclimb is
+the worst under all but one. The middle does not. katie0676, climb0514 and
+katie0674 sit within 0.08 of each other and adjacent pairs swap under single
+weight changes, and climb0514 and katie0674 straddle the 0.30 cut, so whether
+those two read efficient or mixed depends on the weights.
+
+The weights also decide the sentence on the card. "Most of it was X" picks the
+largest contribution, which is cost times weight. On katie0672 between moves
+and hanging about both read a cost of 0.20, equally bad by their own measures,
+and the card names between moves purely because its weight is 0.18 against
+0.12. Five of seven weightings would name hanging about instead.
+
+Equalising them was considered and rejected. It gives the same ranking, which
+is a point in the current weights' favour, but it changes realclimb from
+inefficient to mixed, so it is not a free change; and the present weights at
+least encode a view that round trips cost more than pausing, which equal
+weights discard. Without graded climbs there is no basis to prefer either.
+
+So what would close it: a dozen climbs across a range, graded by whoever
+watched them. Somebody flailing at their limit, somebody cruising a warm-up,
+and the ordinary ones between. It does not need to be one climber. That one
+set settles the weights and the cut points together, and the weights are the
+half that also changes what sentence a climber reads.
 
 ## 5. Nothing. This was an ask and it should not have been
 
