@@ -17,11 +17,16 @@ import Foundation
 /// Every engine here is well covered, and the thing that was not covered is
 /// the only thing a climber actually reads.
 ///
-/// So this holds the grade, the severity, the title and the sentence for
-/// every finding on every fixture. It is deliberately brittle. When it fails,
-/// the diff is the change in what somebody is being told, and the question to
-/// ask is whether that change was meant. Updating the list is the right fix
-/// once the answer is yes.
+/// So this holds the grade, the severity, the title, the window and the
+/// sentence for every finding on every fixture. It is deliberately brittle.
+/// When it fails, the diff is the change in what somebody is being told, and
+/// the question to ask is whether that change was meant.
+///
+/// What it does not do is worth saying as plainly as what it does. It catches
+/// changed output. It does not catch unverified output. Updating the list
+/// makes it pass whether or not anybody re-watched the clip, so the failure
+/// message says to, and says which part gets forgotten: the things that newly
+/// entered a count rather than the things that were already in it.
 @Suite("What a climber is shown")
 struct WhatAClimberSeesTests {
 
@@ -86,7 +91,22 @@ struct WhatAClimberSeesTests {
         let fresh = actual.filter { !Self.expected.contains($0) }
         for line in gone { Issue.record("no longer shown: \(line)") }
         for line in fresh { Issue.record("now shown: \(line)") }
-        #expect(gone.isEmpty && fresh.isEmpty,
-                "what a climber is told has changed; check each line above was meant")
+        #expect(gone.isEmpty && fresh.isEmpty, """
+            What a climber is told has changed.
+
+            This test catches changed output. It cannot catch unverified
+            output, and those are not the same thing. Updating the list makes
+            it pass whether or not anybody has looked at the clip again.
+
+            So before updating a line: open the window it names and watch it.
+            If a count changed, watch the things newly inside the count, not
+            only the ones that were already there. That is the mistake this
+            note exists for. Lowering footAdjustDistance took climb0514 from
+            "3 of 5 foot moves landed near hip height" to "3 of 7" and its
+            severity from costly to minor; the three high steps had been
+            filmed and the two steps that newly entered the denominator had
+            not, and nothing failed, because the share was the only thing that
+            moved and it moved correctly.
+            """)
     }
 }
