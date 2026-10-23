@@ -199,7 +199,17 @@ enum ReachEngine {
     /// a hand move is rather than two that disagree.
     static func settles(of hand: JointID, in frames: [PoseFrame], torso: Double) -> [(from: Int, to: Int)] {
         let times = frames.map(\.time)
+        // Two readings of the same hand, because a throw and a settle are not
+        // the same question. A throw is a peak, and a peak survives being read
+        // frame to frame: noise can only help find it. A settle is the absence
+        // of motion, and frame to frame at sixty frames a second a hand held
+        // perfectly still reads at over a torso length a second of pure
+        // tracker noise, which is nearly three times the speed below which it
+        // is supposed to count as settled. So the settle is asked over a fixed
+        // window, which beats the noise and does not depend on the rate, while
+        // the throw keeps the sharp reading that tells one move from six.
         let speeds = jointSpeeds(of: hand, in: frames, times: times, torso: torso)
+        let settled = windowedJointSpeeds(of: hand, in: frames, times: times, torso: torso)
         var out: [(from: Int, to: Int)] = []
         var moving = false
         var launch = 0
@@ -211,12 +221,25 @@ enum ReachEngine {
                 if speeds[i] > throwSpeed { moving = true; launch = max(0, i - 1); quiet = nil }
                 continue
             }
-            if speeds[i] < settleSpeed {
+            if settled[i] < settleSpeed {
+                // The window is what tells us the hand stopped; the sharp
+                // reading is what says when. Smoothing over a tenth of a
+                // second to beat the tracker also pushes the landing late by
+                // up to half of it, and on a deadpoint the landing time is
+                // the whole measurement, so once the window agrees the hand
+                // has settled, walk back to the first frame that was already
+                // slow. On a clean clip that recovers the exact moment; on a
+                // noisy one nothing is below the line to walk back through
+                // and it stays where the window put it.
                 // The hand landed when it stopped, not when it had been stopped
                 // for long enough to be sure. The window confirms the landing;
                 // reporting its far end puts every contact `settleSeconds` late,
                 // which on a deadpoint is the whole measurement.
-                if quiet == nil { quiet = i }
+                if quiet == nil {
+                    var q = i
+                    while q > launch + 1, speeds[q - 1] < settleSpeed { q -= 1 }
+                    quiet = q
+                }
                 if let q = quiet, times[i] - times[q] >= settleSeconds {
                     if let landed = frames[q].pt(hand), let origin = frames[launch].pt(hand),
                        hypot(Double(landed.x - origin.x), Double(landed.y - origin.y)) / torso
@@ -317,6 +340,20 @@ enum ReachEngine {
         return MetricsEngine.angle(at: q, from: p, to: s)
     }
 
+    /// How fast a joint was moving, in torso lengths a second.
+    ///
+    /// Measured over a span either side of each frame rather than from one
+    /// frame to the next, for the reason `MetricsEngine.windowedSpeed` exists.
+    /// A per-frame difference of a tracked joint is mostly tracker noise at
+    /// sixty frames a second, and a hand that never reads as slow never
+    /// settles, and a hand that never settles never completes a reach.
+    ///
+    /// Measured: tracking the same videos at full rate instead of the ten
+    /// frames a second the stored fixtures had been cut to, two of six clips
+    /// found no hand move at all on a boulder lasting a quarter of a minute.
+    /// Every rate counted per move was hostage to that.
+    static let speedWindow = 0.10
+
     private static func jointSpeeds(of joint: JointID, in frames: [PoseFrame],
                                     times: [Double], torso: Double) -> [Double] {
         var out: [Double] = [0]
@@ -327,6 +364,28 @@ enum ReachEngine {
             }
             let dt = max(times[i] - times[i - 1], 0.0005)
             out.append(hypot(Double(a.x - b.x), Double(a.y - b.y)) / dt / torso)
+        }
+        return out
+    }
+
+    private static func windowedJointSpeeds(of joint: JointID, in frames: [PoseFrame],
+                                            times: [Double], torso: Double) -> [Double] {
+        // Only the frames that have the joint, so a gap does not read as the
+        // hand teleporting to the origin and back.
+        let seen: [(i: Int, t: Double, p: CGPoint)] = frames.indices.compactMap {
+            guard let p = frames[$0].pt(joint) else { return nil }
+            return ($0, times[$0], p)
+        }
+        var out = [Double](repeating: 0, count: frames.count)
+        guard seen.count > 1 else { return out }
+        for k in seen.indices {
+            var a = k, b = k
+            while a > 0, seen[k].t - seen[a].t < speedWindow { a -= 1 }
+            while b < seen.count - 1, seen[b].t - seen[k].t < speedWindow { b += 1 }
+            guard b > a else { continue }
+            let dt = max(seen[b].t - seen[a].t, 0.0005)
+            out[seen[k].i] = hypot(Double(seen[a].p.x - seen[b].p.x),
+                                   Double(seen[a].p.y - seen[b].p.y)) / dt / torso
         }
         return out
     }

@@ -55,6 +55,12 @@ struct FootAdjustTests {
     /// The line sits where the plant radius does, so the two cannot drift
     /// apart: inside that distance is one spot by definition.
     @Test func theLineIsTheSameSpot() {
-        #expect(MetricsEngine.footAdjustLeast == MetricsEngine.footPlantRadius)
+        // The shortest hop that counts is the distance that defines one spot,
+        // which is now the settle radius rather than the plant radius: those
+        // split when the fixtures were re-tracked at the rate the app really
+        // runs at, because "is this foot bearing weight" and "did this foot
+        // stay put for a while" stopped wanting the same number.
+        #expect(MetricsEngine.footAdjustLeast == MetricsEngine.footSettleRadius)
+        #expect(MetricsEngine.footSettleRadius > MetricsEngine.footPlantRadius)
     }
 }

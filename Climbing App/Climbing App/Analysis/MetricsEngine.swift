@@ -803,9 +803,56 @@ enum MetricsEngine {
     /// How far an ankle may wander over `footPlantWindow` and still count as
     /// planted, in torso lengths. Wider than the tracker's jitter, narrower
     /// than any real movement.
+    ///
     static let footPlantRadius = 0.12
+
+    /// How far an ankle may wander over `footPlantWindow` and still count as
+    /// having settled in one spot, for the purpose of finding placements.
+    ///
+    /// Wider than `footPlantRadius`, and separate from it because the two
+    /// answer different questions. "Is this foot bearing weight right now"
+    /// has to exclude a foot swinging through the air, and a swinging foot is
+    /// momentarily slow at each end of its swing. "Did this foot stay in one
+    /// place for a while" is asked over a window and has to tolerate the
+    /// tracker, which is noisier than the question.
+    ///
+    /// It was a tenth, set against fixtures that had been cut to about ten
+    /// frames a second. The tracker reads every frame of the clip, so on a
+    /// phone it sees about sixty, and at that rate a tracked ankle moves a
+    /// fiftieth of a torso between neighbouring frames at the median and a
+    /// twelfth at the ninetieth percentile, with sixteen frames inside a plant
+    /// window. A tenth of a torso is under that, so a foot that never left its
+    /// hold stopped reading as planted and the repositionings vanished.
+    ///
+    /// Swept against footage. Seven repositionings on katie0676 were pulled
+    /// out of the clip and checked one at a time, every one of them a foot
+    /// settling, lifting and settling elsewhere. At a tenth the detector finds
+    /// two of them, at a fifth it finds five, and past a fifth the recall
+    /// stops improving while the count keeps climbing. So a fifth.
+    ///
+    /// That is recall against events known to be real. It is not precision:
+    /// those seven are the ones the old detector found and a person agreed
+    /// with, not an exhaustive labelling of the clip, so the extra
+    /// repositionings this finds may be real ones the old rate missed or may
+    /// be noise. Nobody has looked at them yet.
+    static let footSettleRadius = 0.20
     /// The span the wandering is measured over, either side of each frame.
     static let footPlantWindow = 0.15
+    /// And how often it is sampled inside that span.
+    ///
+    /// A fixed cadence rather than whatever frames happen to fall in the
+    /// window. The test takes the worst distance from the middle of the
+    /// window to anything inside it, and a maximum over more samples of the
+    /// same stretch of time can only grow, so the same foot filmed faster
+    /// read as less planted.
+    ///
+    /// Measured by tracking the same four videos again at full rate: the
+    /// share of the climb the feet were settled for fell from 69, 69, 31 and
+    /// 31 percent to 64, 65, 13 and 19. The fixtures had been decimated to
+    /// about ten frames a second while the tracker produces about sixty, so
+    /// every reading about the feet had been taken at a sixth of the rate
+    /// the app actually runs at, and this was invisible.
+    static let footPlantProbe = 0.05
     /// How long the foot has to stay planted before it counts as placed.
     static let footSettleSeconds = 0.15
     /// A hop longer than this, in torso lengths, went to a new hold.
@@ -816,7 +863,7 @@ enum MetricsEngine {
     /// with a gap in the tracking through the middle, not a foot put down
     /// twice. On five real clips six of the sixteen counted repositions
     /// moved the foot less than this, four of them on one climb.
-    static let footAdjustLeast = footPlantRadius
+    static let footAdjustLeast = footSettleRadius
     /// And one that took longer than this was a considered move, not a fidget.
     static let footAdjustSeconds = 2.0
 
@@ -852,7 +899,34 @@ enum MetricsEngine {
     /// plant tests, so the split was not a split of one thing: on katie0676
     /// this test finds four steps to new holds and the technique engine's own
     /// test found none, which is why nothing keyed to a step had ever fired.
-    static func placements(of ankle: JointID, in frames: [PoseFrame], torso: Double)
+    /// The same, with the radius overridden, so it can be swept against the
+    /// repositionings that were checked against the footage.
+    static func placementsForTesting(of ankle: JointID, in frames: [PoseFrame],
+                                     torso: Double, radius: Double)
+        -> [(start: Double, end: Double, at: CGPoint)] {
+        placements(of: ankle, in: frames, torso: torso, radius: radius)
+    }
+
+    static func footAdjustmentTimesForTesting(frames: [PoseFrame], radius: Double) -> [Double] {
+        guard let torso = medianTorso(frames), torso > 0.01 else { return [] }
+        var out: [Double] = []
+        for ankle in [JointID.leftAnkle, JointID.rightAnkle] {
+            let places = placements(of: ankle, in: frames, torso: torso, radius: radius)
+            guard places.count > 1 else { continue }
+            for k in 1..<places.count {
+                let from = places[k - 1], to = places[k]
+                let moved = distance(from.at, to.at) / torso
+                // Coupled, the way the shipping pair is: the radius is what
+                // defines one spot, so it is also the shortest hop that counts.
+                if moved >= radius && moved < Self.footAdjustDistance
+                    && to.start - from.end < Self.footAdjustSeconds { out.append(to.start) }
+            }
+        }
+        return out.sorted()
+    }
+
+    static func placements(of ankle: JointID, in frames: [PoseFrame], torso: Double,
+                           radius: Double = Self.footSettleRadius)
         -> [(start: Double, end: Double, at: CGPoint)] {
         let series: [(t: Double, p: CGPoint)] = frames.compactMap {
             guard let p = $0.pt(ankle) else { return nil }
@@ -860,16 +934,27 @@ enum MetricsEngine {
         }
         guard series.count > 4, torso > 0.01 else { return [] }
 
+        // The probe offsets, fixed so the count does not depend on the rate.
+        let steps = max(1, Int((Self.footPlantWindow / Self.footPlantProbe).rounded()))
+        let offsets = (-steps...steps).map { Double($0) * Self.footPlantProbe }
+
         var planted = [Bool](repeating: false, count: series.count)
-        var lo = 0, hi = 0
+        var cursor = 0
         for i in series.indices {
-            while lo < i && series[i].t - series[lo].t > Self.footPlantWindow { lo += 1 }
-            while hi < series.count - 1 && series[hi + 1].t - series[i].t <= Self.footPlantWindow {
-                hi += 1
-            }
             var worst = 0.0
-            for k in lo...hi { worst = max(worst, distance(series[k].p, series[i].p)) }
-            planted[i] = worst / torso <= Self.footPlantRadius
+            for d in offsets {
+                let want = series[i].t + d
+                // Walk to the nearest sample to that moment. The series is in
+                // order, so the cursor only ever moves forward over a frame.
+                var k = min(max(cursor, 0), series.count - 1)
+                while k < series.count - 1, abs(series[k + 1].t - want) < abs(series[k].t - want) { k += 1 }
+                while k > 0, abs(series[k - 1].t - want) < abs(series[k].t - want) { k -= 1 }
+                if d <= 0 { cursor = k }
+                // A probe that lands outside the clip has nothing to say.
+                guard abs(series[k].t - want) <= Self.footPlantProbe else { continue }
+                worst = max(worst, distance(series[k].p, series[i].p))
+            }
+            planted[i] = worst / torso <= radius
         }
 
         var out: [(start: Double, end: Double, at: CGPoint)] = []
