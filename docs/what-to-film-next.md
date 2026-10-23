@@ -1,80 +1,115 @@
 # What to film next, and what each clip would settle
 
 Written 2026-10-23, after auditing every piece of feedback Trace gives against
-the footage behind it. Five detectors turned out to be measuring the wrong
-thing and are fixed. What is left is not work anybody can do at a desk: it is
-four questions that need a climb containing the thing being asked about.
+the footage behind it, and rewritten the same day once the audit had changed
+several of the answers. Nine detectors or sentences turned out to be measuring
+or saying the wrong thing and are fixed.
 
-Tracking a new clip is one command. The audit harness renders annotated frames
-from it so any claim can be looked at instead of believed.
+What is left is not work anybody can do at a desk. It is three questions that
+need a climb containing the thing being asked about, and one that needs a
+spread of them. Tracking a new clip is one command, and the audit harness
+renders annotated frames from it so any claim can be looked at instead of
+believed.
 
 ## 1. The climb that `realclimb.json` came from
 
-**Worth more than any new clip.** Its video is not in the repo and not on the
-machine; it was searched for by duration and nothing of 28.6 seconds exists.
-`climber.mp4` is a different three second recording that happens to sit in the
-same folder.
+**Worth more than any new clip.** It is not on this machine, and that is now
+settled rather than assumed, by three routes:
 
-`realclimb` is one of six fixtures and the only one producing a four second
-lock-off, 24 percent of travel in round trips, weight hanging off the arms,
-and the longest held elbow-out in the set at 0.57 seconds. None of it can be
-checked, and several tests pin those numbers.
+- Every video file on the machine, 260 of them, by duration. Nothing between
+  28 and 29 seconds except two screen recordings.
+- A fixture can be a track of part of a longer clip, so duration alone would
+  not settle it. No climbing video here is long enough to contain 28.6
+  seconds; the longest is IMG_0514 at 25.96.
+- A fixture can also be the same video tracked differently, which neither of
+  those would show. Camera distance survives a re-track, and realclimb's
+  median torso is 0.0929 of the frame against 0.0826 for climb0514 and 0.0398
+  to 0.0733 for the katie clips. Its centre of mass path sits 1.67 to 3.70
+  torsos from every other clip's.
 
-If the original is on a phone, a backup or an old export, it closes more than
-anything else on this list.
+It was filmed on a different occasion from much closer. `WHOIS=1 ./judge`
+reproduces all of that, so nobody needs to search again.
 
-## 2. A climb with a visible chicken wing
+It is the only fixture producing a four second lock-off, 24 percent of travel
+in round trips, weight hanging off the arms, and the longest held elbow-out in
+the set. None of it can be checked. If the original is on a phone, a backup or
+an old export, it closes more than anything else here.
+
+## 2. A climb with a chicken wing somebody *sits* in
 
 An elbow pushed out and **held** there for about a second while the hand stays
 on its hold.
 
-The detector fires end-to-end when the fault is injected into real tracked
-data, so it works. What has never happened is a real one. Across the six
-clips the elbow gets well past the bar, 0.46 to 0.66 of a torso off the line
-from shoulder to hand, but never for longer than 0.20 seconds in footage that
-can be looked at. So the threshold on *how far* is exercised and the threshold
-on *how long* is not.
+This is now one question rather than three. The geometry is verified: the most
+elbow-out moment on each clip runs 0.51 to 0.66 torsos off the line from
+shoulder to hand, every clip clears the 0.35 bar comfortably, and the two
+largest were filmed and are plainly chicken wings. The measurement reads what
+it claims to read.
 
-One clip of somebody chicken-winging a move settles whether a second is the
-right bar.
+What is unverified is `flareHeld`, the one second. These climbers pass through
+the position and never sit in it, so the longest real instance in viewable
+footage is 0.20 seconds. One clip of somebody hanging in a chicken wing
+settles whether a second is the right bar.
 
-## 3. A climb with a visible reset or a failed move
+## 3. Three or four climbs with obvious resets
 
 Somebody who commits to a move, does not get it, and comes back to where they
 started.
 
-Round trips currently reads two clips. The bar for how far the body has to go
-before coming back sits at half a torso length, and on climb0514 there is a
-real excursion at 0.46 that is therefore not reported: she leaves a position
-at 17.6 seconds, drops out and recovers by 21.3, travelling two torso lengths
-for nothing. Five excursions near the bar have been labelled by eye and the
-two ends are clear while the middle is not, which is not enough to move a line.
+**This section said something different and wrong until today.** It said the
+bar sat at half a torso and that climb0514's excursion at 0.46 was therefore
+missed. The bar is 0.45 and that excursion is reported.
 
-Three or four clips with obvious resets in them would be.
+Where it stands now: the bar is the only one of the two round trip bars doing
+any work, which was checked by walking all forty-two spans the search finds
+across the six clips, none of which is rejected by the travel bar alone. Above
+the bar are two excursions, both filmed and both real. Below it is an empty
+gap down to 0.37 and then a cluster, three of which were filmed and are a
+weight shift, a body swing during a real move, and plain upward progress.
 
-## 4. A spread of climbs, easy to desperate
+That is a decent position for five climbs to support. More resets would make
+it a strong one, and they are the easiest thing on this list to film.
 
-Six clips produce costs of 0.025, 0.091, 0.128, 0.243, 0.344 and 0.500 on a
-scale that runs to 1. The grades are in order, and each one has been held up
-against its own footage and is not contradicted by it. But nothing has ever
-produced a cost above 0.5, so the worst two bands have never been given to a
-real climb, and the cut points between them are inherited numbers that no
-footage has ever tested.
+## 4. A dozen climbs, easy to desperate
 
-What would test them: a dozen climbs across a range. Somebody flailing on
-something at their limit, somebody cruising a warm-up, and the ordinary ones
-in between. It does not need to be one climber.
+The five readable clips produce costs of 0.024, 0.079, 0.235, 0.276 and 0.319
+on a scale running to 1, with realclimb at 0.494. Nothing has produced a cost
+above 0.5, so the worst two bands have never been given to a real climb.
+
+The cut points between the bands are inherited numbers that no footage has
+tested. They decide every label on this footage: the finding cap never
+overrides them. They are, however, robust at the scale anyone would argue
+about, which was measured rather than assumed. Moving every cut together, no
+label changes until the shift exceeds about 0.02, and even at 0.06 only two of
+six move.
+
+So this is the largest open thing in the grading and it is not urgent. What
+would close it: a dozen climbs across a range, graded by somebody who watched
+them. Somebody flailing at their limit, somebody cruising a warm-up, and the
+ordinary ones between. It does not need to be one climber, and the grading
+matters more than the filming.
 
 ## What is not on this list
 
-**Grip.** It is not waiting on footage. A grip is told from another grip at the
-last knuckle of each finger, and counting the frames where those joints are
-confident enough to call one: 45 percent on one clip, 29 on another, and 5, 4
-and 3 on the rest. Three percent of a twenty second boulder is one frame. A
-hand on a hold has its fingers wrapped over it and behind it, which is the
-moment the grip matters and the moment it cannot be seen, and a better model
-does not move that. The guidance Trace shows is keyed to the hold types the
-climber tagged and says on screen that it is not a reading of their hands.
+**Grip.** It is not waiting on footage, and the reason has now been checked by
+eye rather than argued from confidence numbers.
 
-If Apple's hand pose improves, the numbers above are the ones to re-measure
+Counting the frames where every joint that separates one grip from another is
+confident enough to call it: 45 percent on katie0673, 29 on climb0514, then 5,
+3 and 4 on the rest. Those numbers were re-measured after four fixtures were
+re-tracked at full rate and are unchanged.
+
+Then the pictures themselves were cut out, a box about one torso across around
+each wrist, at eleven moments. In every crop where the hand is on a hold the
+fingers go over the lip and the fingertips and last knuckles sit on the far
+side. The thumb over the index finger that defines a full crimp is behind the
+hold in all of them. On climb0514 the crops are clear enough to count knuckles
+and still do not show the joint the advice turns on. The limit is the hold
+being in the way, not the camera and not the detector.
+
+One nuance the looking added: an open hand on a sloper is often legible, so
+the footage does carry open against closed even though it does not carry half
+crimp against full crimp. Nothing in the app attempts that distinction either.
+
+If Apple's hand pose improves, those percentages are the ones to re-measure
 before changing anything.
