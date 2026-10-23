@@ -49,6 +49,22 @@ up.
 
 If you have it, adding it is worth more than adding a new clip.
 
+## The figure on the wall was rendered and looked at
+
+`BetaFigure` is what the app draws over a scanned route, and it was changed on
+2026-10-23 to a flat silhouette with no skeleton over it. Rendered through
+SwiftUI's `ImageRenderer` against gymwall and looked at: a navy body, the
+accent on the contacts, a dashed ring where a foot smears, and the size the
+wall asks for. The geometry itself is held by ScanInvariantTests, which
+already requires hands and feet to be on their holds.
+
+One thing to know if you render it again. The first attempt called
+`BetaEngine.read(line:shape:)` without `wallHeight`, which the app always
+passes, and the span came from the hold gaps alone: the figure was drawn half
+the height of the wall and its hands looked to be nowhere near the holds. That
+was the harness, not the app. `spanOverWall` exists precisely to stop it and
+only applies when the wall has been read.
+
 ## The component ceilings are reachable
 
 Each part of the cost is divided by a ceiling, the reading at which that
