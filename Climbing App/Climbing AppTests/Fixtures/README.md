@@ -924,3 +924,27 @@ cost the page is explaining, and the caveat under it says the grade is a
 weighted summary rather than a measurement. But on a near tie the sentence a
 climber reads is decided by a number nobody has justified, and that is now
 recorded where the sentence is produced rather than left to be discovered.
+
+## RouteScanner does not adjudicate foot placements, which was worth finding out
+
+The clean-wall view settles whether a foot moved between holds by eye.
+`RouteScanner` finds holds already, so the obvious next step was to do it
+mechanically: pull a frame with the climber elsewhere, scan it, and ask which
+detected hold each foot was on at each end of a move.
+
+It does not work, for a reason that is about the tool's shape rather than its
+quality. `detectHolds` takes one colour sample and returns the blobs close to
+it, because what it is for is a climber tapping a hold to pick out a route of
+one colour. Feeding it a point derived from pose gives it the wrong colour:
+the ankle joint sits above the shoe, the shoe is what touches the hold, and
+sampling at the ankle lands on leg or wall. Offsetting a third of a torso down
+toward the shoe does not fix it either; both attempts sampled wall, #B5CACB
+and #AEC2C3, and returned holds one and a half to three and a half torsos
+away from the foot.
+
+To do this properly the scanner would need a contact point rather than a
+joint, and pose does not provide one. So the clean-wall view stays the method,
+and it is a looking method rather than a measuring one.
+
+Recorded because it is the kind of idea that looks obviously right and costs
+an hour to find out otherwise.
