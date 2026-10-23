@@ -107,13 +107,19 @@ measure is as bad as it gets. A ceiling nothing ever approaches is a component
 that can never carry its weight. Checked across the six clips, as the highest
 cost each component reached:
 
-| component | ceiling | worst seen | as a cost |
-|---|---|---|---|
-| Bent arms | 95 degrees | 84 degrees | 1.00 |
-| Round trips | 35% of travel | 24% | 0.68 |
-| Between moves | 45% of travel | 21% | 0.48 |
-| Hanging about | 50% of the climb | 11% | 0.23 |
-| Re-lifting | 60% re-climbed | 12% | 0.20 |
+| component | ceiling | worst seen | as a cost | on |
+|---|---|---|---|---|
+| Bent arms | 95 degrees | 84 degrees | 1.00 | katie0674 |
+| Round trips | 35% of travel | 24% | 0.68 | realclimb |
+| Between moves | 45% of travel | 20% | 0.45 | katie0676 |
+| Hanging about | 50% of the climb | 11% | 0.23 | katie0674 |
+| Re-lifting | 60% re-climbed | 12% | 0.20 | katie0676 |
+
+Re-measured on 2026-10-23 after the day's corrections, because a worst-seen
+table taken before the measures changed could hide a component that had
+become stranded. Only one entry moved: between moves from 0.48 to 0.45, which
+is the spurious charge for standing still coming out. `CEILINGS=1 ./judge`
+reproduces it.
 
 Nothing is stranded. Two reach or approach their ceiling and the rest are low
 because these climbers do not do much of those things, which is a fact about
