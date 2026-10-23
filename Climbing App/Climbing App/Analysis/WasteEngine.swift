@@ -15,6 +15,33 @@ import CoreGraphics
 /// for a hold and taking the hand back, dropping down to reset, swaying about
 /// while deciding, riding out a swing.
 ///
+/// ## What never reaches this at all
+///
+/// Round trips are read over `MetricsEngine.ascent`, which keeps the clip up
+/// to the first moment the body comes near its high point and drops the rest,
+/// on the reasoning that topping out, down-climbing and walking away are not
+/// climbing. That reasoning is right about the end of a clip and it cannot
+/// tell the end of a clip from the middle of an attempt.
+///
+/// Measured, by taking a real climb and splicing it into climb, down-climb,
+/// climb again:
+///
+/// - dips and returns to the same height: the trim keeps 32 percent of the
+///   clip and this reports 0 percent of travel wasted
+/// - dips and then climbs higher than before: the trim keeps 95 percent and
+///   this reports 17 percent
+///
+/// So a climber who gets high, comes down, and climbs back to where they had
+/// been has done the most expensive thing in bouldering and none of it is
+/// measured. It is seen only when the second attempt goes higher than the
+/// first.
+///
+/// That is worth more than the thresholds below when asking why round trips
+/// fire on one clip in six. The excursions that survive to be counted are the
+/// ones under the high point; the big ones are gone before this runs.
+/// Changing it means changing what `ascent` means for every other measure, so
+/// it is written down rather than reached for.
+///
 /// What it deliberately does not call waste: a pause. Standing still costs
 /// forearm strength and the hesitation finding already covers it, but it is not
 /// movement and it is not measured here. And nothing here is beta. A round trip
