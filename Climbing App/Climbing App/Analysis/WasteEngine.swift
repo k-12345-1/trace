@@ -51,68 +51,73 @@ enum WasteEngine {
     /// Without this, tracker jitter is waste: a still body wobbling by a
     /// fortieth of a torso length, thirty times a second, accumulates several
     /// torso lengths of "travel" over a few seconds and returns to where it
-    /// started every other frame. Requiring the excursion to reach half a torso
-    /// length from its start is what tells a round trip from a noise floor.
-    static let minimumAmplitude = 0.5
+    /// started every other frame. Requiring the excursion to reach some way
+    /// from the place it comes back to is what tells a round trip from a
+    /// noise floor.
+    static let minimumAmplitude = 0.45
     //
-    // Unlike the flare and the lock-off, which the clips miss by ten times
-    // over, this one decides a case. On climb0514 the climber leaves a
-    // position at 17.6 seconds, drops down and out, and is back in the same
-    // place by 21.3 having travelled 2.15 torso lengths for nothing. The
-    // frames were pulled and looked at: it is a real excursion, a try that
-    // did not work and a recovery. It reaches 0.46 of a torso from the point
-    // it returns to, and so is not reported.
+    // What this number is worth, measured rather than argued.
     //
-    // The next nearest misses on the other clips are 0.35, well clear, and
-    // katie0672 never departs and returns at all. So the line currently sits
-    // between one verified real excursion and everything else, which means it
-    // is the number that decides that clip rather than a formality.
+    // It used to sit inside the search as well as on the result, and that was
+    // a defect rather than an economy. The walk below finds an excursion by
+    // going forward until the body has left a point and come back to it, and
+    // the test for "has left" was this bar. So the bar decided where an
+    // excursion ended, the end decided where the next one began, and a
+    // constant meant to drop small trips was silently choosing which trips
+    // existed. Sweeping it across the six clips, it was not even monotone: on
+    // katie0676 raising it from 0.30 to 0.35 took the reading from three
+    // excursions and 28 percent of travel to four and 40 percent, and on
+    // katie0674 the single reported window moved from 5.4-7.0s to 7.3-9.0s to
+    // 7.1-8.8s as the bar went up. A climber would have been shown a
+    // different percentage of their climbing called wasted for no reason they
+    // could see.
     //
-    // Then every other departure and return between 0.30 and 0.75 of a torso
-    // was enumerated across all six clips and the renderable ones judged,
-    // which is as much calibration as this footage can carry. The labels, by
-    // amplitude:
+    // Departure is now tested against returnRadius, which is not a free
+    // parameter: to return to a neighbourhood you have to have left it. The
+    // walk consumes the span it found whether or not the span is worth
+    // reporting, so the bars filter and nothing more. Swept again, every clip
+    // is monotone, and the windows hold still: climb0514 reports 17.6-21.3s at
+    // every bar from 0.30 to 0.45, and katie0676 reports 4.5-6.1s at every bar
+    // from 0.30 to 0.60.
     //
-    //   0.55  climb0514 20.1-22.7s   she drops and recovers        real
-    //   0.51  climb0514 12.1-13.3s   ambiguous: the centre returns
-    //                                but the body ends in a
-    //                                different shape
-    //   0.46  climb0514 17.6-21.3s   a try that failed and a
-    //                                recovery                      real
-    //   0.40  climb0514  6.2-8.3s    ambiguous, same way as 0.51
-    //   0.31  katie0676  7.6-9.2s    shifting about on one hold    not real
+    // Then the value, against the events that have been looked at. Between
+    // 0.45 and 0.50 exactly one excursion changes across all six clips:
+    // climb0514 at 17.6-21.3s, where the climber leaves a position, drops down
+    // and out, and is back in the same place having travelled 2.15 torso
+    // lengths for nothing. Those frames were pulled and watched: a try that
+    // did not work and a recovery. It reaches 0.46 from the point it returns
+    // to. At 0.50 it is missed; at 0.45 it is reported and nothing else on any
+    // clip moves. Below 0.45 the next additions are unlabelled, so 0.45 is the
+    // highest value that keeps the one excursion in this footage that is both
+    // real and verified.
     //
-    // So the two ends are clear and the middle is not, and the bar at a half
-    // sits inside the unclear part with one event judged real underneath it.
-    // That is weak evidence the bar is a little high and not enough to move
-    // it on: two clear labels and two ambiguous ones cannot locate a line.
+    // Two rules were tried for how the walk carries on after a span it has
+    // rejected, because the first attempt lost a lap of a synthetic that is
+    // nothing but round trips. Restarting at the furthest point reported the
+    // same excursion thirty-five times on climb0514. Restarting a frame later,
+    // which is what the code used to do, is what breaks the bars: with it,
+    // climb0514 reports 16 percent of travel at a bar of 0.45 and 6 percent of
+    // a different window at 0.50, and realclimb wastes more as the bar goes
+    // up. So the walk consumes the span either way, and the cost is that an
+    // exactly periodic path can drop a lap whose return point lands mid-swing.
+    // That understates, which is the right direction for a number shown to a
+    // climber as a cost.
     //
-    // A guess about why the middle is unreadable, and its refutation, because
-    // the guess is the sort of thing that otherwise gets left in a comment
-    // and believed.
+    // The labels, by amplitude, from watching each candidate as eight frames
+    // under a crop held still across the excursion with the return
+    // neighbourhood drawn on it, rather than as three frames each cropped to
+    // the climber:
     //
-    // The guess: a centre of mass can return while the body arrives in a
-    // different shape, so "ended where it began" would be true of the point
-    // being tracked and not of the climber, and that would be what muddies
-    // the middle. It is measurable. Taking every joint relative to the hips,
-    // so the question is the shape the body is in rather than where it is on
-    // the wall, and comparing the start of each excursion with its end, in
-    // torso lengths averaged over twelve joints:
+    //   0.46  climb0514 17.6-21.3s  a try that failed and a recovery   real
+    //   ~0.4  climb0514  6.2-8.3s   a high right foot tried and
+    //                               abandoned, both hands fixed        real
+    //   0.31  katie0676  7.6-9.2s   hunting for a right foot, which
+    //                               ends placed                        not real
     //
-    //   0.55 real       0.74        0.51 ambiguous  0.63
-    //   0.46 real       0.81        0.40 ambiguous  0.42
-    //   0.31 not real   0.56
+    // The middle of this band was called unreadable once. It was not: the
+    // frames had each been cropped to the climber, so the body moving against
+    // the wall, which is the whole question, was the thing cropped out.
     //
-    // The two judged real changed shape more than the two judged ambiguous,
-    // which is the opposite of the guess. Body-shape return does not separate
-    // them, so it is not the explanation and adding it as a condition would
-    // be adding a term that carries no signal.
-    //
-    // What is left is likelier to be the labels. Deciding whether three
-    // frames show a climber coming back to where they were is hard, and the
-    // two called ambiguous are probably ambiguous to the eye rather than
-    // ambiguous in the climbing. That is a reason to want more clips and not
-    // a reason to change the measure.
     /// No excursion is allowed to run longer than this, so one long climb does
     /// not collapse into a single "round trip".
     static let maximumSeconds = 8.0
@@ -147,7 +152,9 @@ enum WasteEngine {
         var worst: Excursion? { excursions.max { $0.travel < $1.travel } }
     }
 
-    static func read(frames: [PoseFrame]) -> Reading? {
+    /// `amplitude` is the bar, which the tests vary so that its only job,
+    /// filtering, can be checked to be its only job.
+    static func read(frames: [PoseFrame], amplitude: Double = minimumAmplitude) -> Reading? {
         let usable = frames.filter { $0.com != nil }
         guard usable.count >= 8,
               let torso = MetricsEngine.medianTorso(usable), torso > 0.01
@@ -182,7 +189,7 @@ enum WasteEngine {
             while j < path.count, times[j] - times[i] <= maximumSeconds {
                 let d = away(i, j)
                 reached = max(reached, d)
-                if reached >= minimumAmplitude && d < returnRadius { end = j; break }
+                if reached >= returnRadius && d < returnRadius { end = j; break }
                 j += 1
             }
             guard let end else { i += 1; continue }
@@ -204,12 +211,14 @@ enum WasteEngine {
             // along the departure, which shrinks the very number that decides
             // whether the departure counted.
             let travel = cumulative[end] - cumulative[start]
-            if travel >= minimumTravel && away(peak, end) >= minimumAmplitude {
+            if travel >= minimumTravel && away(peak, end) >= amplitude {
                 out.append(Excursion(start: times[start], end: times[end], travel: travel))
-                i = end                     // carry on from where it got back to
-            } else {
-                i += 1
             }
+            // Carry on from where it got back to whether or not it was worth
+            // reporting. Advancing by one frame instead, on the excursions the
+            // filter rejects, is what let the bars reach back into the search
+            // and move the windows; see the note on minimumAmplitude.
+            i = end
         }
 
         let merged = merge(out)

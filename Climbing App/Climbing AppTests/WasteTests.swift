@@ -69,6 +69,24 @@ struct WasteTests {
     }
 
     /// The share is against everything traveled, so it cannot exceed one.
+    ///
+    /// Three identical laps out and back, which is nothing but waste. It reads
+    /// 0.45, not 1, and both reasons are the measure working as defined rather
+    /// than failing. The excursion is trimmed by the return radius at each
+    /// end, so a third of a torso off the front and the back of every lap is
+    /// not charged; and the walk consumes each span it finds, so on an exactly
+    /// periodic path one lap can land with its return point mid-swing, where
+    /// the body never gets `minimumAmplitude` away from it and the lap is
+    /// dropped. Here that costs the third lap, and the first two abut so they
+    /// merge into a single reported span.
+    ///
+    /// This used to read above a half, because a rejected span was retried a
+    /// frame later until the phase lined up. That retry is what let the bars
+    /// reach back into the search: with it, climb0514 reported 16 percent of
+    /// travel wasted at a bar of 0.45 and 6 percent of a different window at
+    /// 0.50, and realclimb wasted *more* as the bar went up. Understating a
+    /// cost shown to a climber is the right direction to err; a cost that
+    /// moves with a constant they cannot see is not.
     @Test func theShareIsAFraction() {
         var frames: [PoseFrame] = []
         for lap in 0..<3 {
@@ -80,7 +98,10 @@ struct WasteTests {
             Issue.record("no reading"); return
         }
         #expect(!r.isEmpty)
-        #expect(r.share > 0.5)
+        // Two laps are charged and they abut, so merge reports them as one
+        // span. The third is the one the phase drops.
+        #expect(r.excursions.count == 1)
+        #expect(r.share > 0.4)
         #expect(r.share <= 1.0)
     }
 

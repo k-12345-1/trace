@@ -30,18 +30,19 @@ struct RoundTripEdgeTests {
     /// climb0514 contains an excursion that was checked against the footage
     /// and is real: she leaves a position at 17.6 seconds, drops down and out,
     /// and is back by 21.3 having travelled a couple of torso lengths for
-    /// nothing. It reaches 0.46 of a torso from the point it returns to and
-    /// the bar is 0.50, so it is not reported.
+    /// nothing. It reaches 0.46 of a torso from the point it returns to.
     ///
-    /// The test does not assert that this is right. It asserts that it is
-    /// still the case, so that a change to the bar has to be deliberate: drop
-    /// it below 0.46 and this clip starts reporting a trip, and somebody
-    /// should mean that rather than discover it.
-    @Test func theNearMissIsStillANearMiss() throws {
+    /// It used to be missed, because the bar stood at 0.50. The bar is 0.45
+    /// and it is reported. This pins the one excursion in the footage that is
+    /// both real and verified, so a change to the bar has to be deliberate.
+    @Test func theVerifiedExcursionIsReported() throws {
         let r = try #require(WasteEngine.read(frames: try climbing("climb0514")))
-        #expect(r.isEmpty, "climb0514 now reports \(r.excursions.count); the bar moved under it")
-        #expect(WasteEngine.minimumAmplitude > 0.46,
-                "the bar is now under the excursion at 17.6s on climb0514")
+        let hit = r.excursions.first { $0.start > 17.0 && $0.start < 18.2 }
+        let e = try #require(hit, "climb0514 lost the excursion at 17.6s")
+        #expect(e.end > 21.0 && e.end < 21.6)
+        #expect(e.travel > 2.0)
+        #expect(WasteEngine.minimumAmplitude <= 0.46,
+                "the bar is back above the verified excursion at 17.6s")
     }
 
     /// And the clips that miss by a long way are not near the line, so no
@@ -51,7 +52,37 @@ struct RoundTripEdgeTests {
             let r = WasteEngine.read(frames: try climbing(name))
             #expect(r?.isEmpty ?? true, "\(name) reports \(r?.excursions.count ?? 0) round trips")
         }
-        // Measured at 0.35 and below on those three, against a bar of 0.50.
-        #expect(WasteEngine.minimumAmplitude - 0.35 > 0.1)
+        // Those three report nothing at 0.35 either, so the bar has room to
+        // come down before it starts finding anything on them.
+        #expect(WasteEngine.minimumAmplitude >= 0.35)
+    }
+
+    /// The bar filters excursions. It must not choose them.
+    ///
+    /// It used to do both: the search tested departure against this same
+    /// number, so raising it moved where an excursion ended, which moved where
+    /// the next one began. On katie0676 going from 0.30 to 0.35 took the
+    /// reading from three excursions to four and from 28 percent of travel to
+    /// 40. A climber saw a different share of their climbing called wasted for
+    /// a reason that had nothing to do with their climbing.
+    ///
+    /// Raising the bar may now only take excursions away.
+    @Test func raisingTheBarCannotAddAnExcursion() throws {
+        for name in ["climb0514", "katie0672", "katie0673", "katie0674", "katie0676", "realclimb"] {
+            let frames = try climbing(name)
+            var previous = Int.max
+            var previousShare = Double.infinity
+            for bar in stride(from: 0.30, through: 0.70, by: 0.05) {
+                let r = WasteEngine.read(frames: frames, amplitude: bar)
+                let count = r?.excursions.count ?? 0
+                let share = r?.share ?? 0
+                #expect(count <= previous,
+                        "\(name): bar \(bar) reports \(count) where \(previous) was reported lower down")
+                #expect(share <= previousShare + 1e-9,
+                        "\(name): bar \(bar) wastes \(share) where \(previousShare) was wasted lower down")
+                previous = count
+                previousShare = share
+            }
+        }
     }
 }

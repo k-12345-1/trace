@@ -103,6 +103,7 @@ of them was wrong at its new window.
 
 | clip | finding | at | checked |
 |---|---|---|---|
+| climb0514 | Round trips, 16% of travel | 17.6-21.3s | watched as eight frames under a held crop: she leaves the high position, drops down and out, hunts with the feet, and comes back with the same hands on the same holds |
 | climb0514 | Stepping too high | 6.99s | right foot lands at hip height, knee high: a high step |
 | climb0514 | Catching outside the deadpoint | 17.66s | centre of mass rising through both catches, so "early" |
 | katie0673 | Holding a lock-off | 2.11s | hands on the same pink hold, left arm bent, 1.55 to 4.00s |
@@ -113,9 +114,8 @@ Also checked, as readings rather than findings:
 
 | clip | reading | checked |
 |---|---|---|
-| katie0676 | round trip, 12% of travel | stands up at 4.81s, back in the same crouch at 5.91s |
+| katie0676 | round trip, 12% of travel | stands up at 4.81s, back in the same crouch at 5.91s; re-watched as film and it is the same reading |
 | katie0674 | still from 6.0 to 6.9s | motionless across three frames; now measurable at full rate |
-| climb0514 | the round trip it does *not* report | real excursion at 17.6 to 21.3s, 0.46 against a bar of 0.50 |
 | climb0514, katie0676 | steps to new holds | each one a foot moving between two settled placements |
 | climb0514, katie0674 | hips outside the feet, worst moment | real wide stances, one foot far out on a hold and the hips well to the other side; the reading is not inflated |
 
@@ -183,3 +183,34 @@ That also qualifies the table above: by limb lengths realclimb's high step is
 its weakest reading, and by joint coverage it is better than a verified-correct
 finding on another clip. Neither measure is verification, and neither is a
 good enough proxy to act on.
+
+## How a round trip is looked at, which was the thing that was wrong
+
+The band around the round trip bar was labelled once from three frames per
+candidate, a start, a peak and an end, and two of five came out "ambiguous".
+The instrument was the problem. Each frame was cropped to the climber, so the
+one thing the question turns on, a body moving against a wall, was the thing
+cropped away.
+
+They are now watched as eight frames with the crop held still across the whole
+excursion and the neighbourhood the body has to come back to drawn on every
+frame, which makes "did she come back" something to see rather than something
+to judge. `TRIPFILM=1 ./judge <clips>` in the audit harness, or
+`REPORTED=1 TRIPFILM=1` for the excursions the engine actually reports.
+
+Watched that way:
+
+| amplitude | clip | window | what it is | real? |
+|---|---|---|---|---|
+| 0.46 | climb0514 | 17.6-21.3s | leaves a high position, drops and hunts, returns to the same holds | yes |
+| ~0.4 | climb0514 | 6.2-8.3s | a high right foot tried and abandoned, both hands fixed | yes |
+| 0.31 | katie0676 | 7.6-9.2s | hunting for a right foot, which ends placed | no |
+
+Two things came out of watching them. The bar at 0.50 was missing a verified
+real excursion and is now 0.45, which adds that one excursion and changes
+nothing else on any of the six clips. And the bar was never only a bar: it was
+inside the search, so it decided where excursions ended and therefore where
+the next ones began. Raising it from 0.30 to 0.35 on katie0676 took the
+reading from three excursions and 28 percent of travel to four and 40 percent.
+`RoundTripEdgeTests.raisingTheBarCannotAddAnExcursion` pins that it can only
+subtract now.
