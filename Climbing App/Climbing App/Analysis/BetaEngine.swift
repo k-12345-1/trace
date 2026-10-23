@@ -183,15 +183,52 @@ enum BetaEngine {
     /// Consecutive hand holds on a gym boulder, as a fraction of a span.
     static let spansPerGap = 2.6
     /// How far past straight an arm is ever drawn, measured rather than
-    /// enforced. The hands are on their holds by construction and the body
-    /// is solved from them, so where a stance puts the shoulders further
-    /// from a hand than an arm reaches, the arm is drawn long. Across twelve
-    /// scanned routes the worst is three and a quarter times an arm, on a
-    /// route the search could only find four stances for; the common case is
-    /// within a fifth. Rejecting those positions in the search was tried and
-    /// made the plans worse, cutting one route from seventeen stances to
-    /// four, so the number is recorded and bounded instead of forced.
-    static let armStretchSeen = 3.3
+    /// enforced.
+    ///
+    /// It was 3.3, for one route: wall6's near-black line, which the search
+    /// solved with four stances for twelve holds and drew as a body stretched
+    /// diagonally across half the wall. `armMayStretch` below now throws that
+    /// plan away, and the route comes out with eleven stances and a worst arm
+    /// of 1.31, because the impossible plan had been crowding out a workable
+    /// one rather than being the only one available.
+    ///
+    /// Across eighteen routes on six walls the worst is now 1.91. This is the
+    /// bound the tests hold the figure to, so it sits just above that and well
+    /// under the limit at which a plan is discarded. If it ever needs raising
+    /// again, something has gone backwards.
+    static let armStretchSeen = 2.0
+
+    /// How far past straight an arm may be drawn before the plan is not shown
+    /// at all.
+    ///
+    /// `armStretchSeen` above records what happens; this decides what to do
+    /// about it. Rejecting over-stretched positions inside the search was
+    /// tried and made the plans worse, cutting one route from seventeen
+    /// stances to four, so the search is left alone and the finished plan is
+    /// judged instead.
+    ///
+    /// Measured over eighteen routes across six walls: seventeen of them draw
+    /// no arm past 2.18 times its length, and wall6's near-black route, which
+    /// the search solves with four stances for twelve holds, reaches 3.23.
+    /// Its third stance is a body stretched diagonally across half the wall
+    /// and its fourth is a vertical line with no body in it. Those are not
+    /// positions a climber can be in, and a drawing of one is worse than no
+    /// drawing: somebody looking at a route they cannot do is entitled to
+    /// assume the figure on it is possible.
+    ///
+    /// So the bar sits above every well-solved route and below that one. A
+    /// plan with an impossible arm in it is discarded, and the route shows no
+    /// suggested sequence, which is the honest answer for a route Trace could
+    /// not read.
+    static let armMayStretch = 2.4
+
+    /// How many positions a cut plan has to keep to be worth showing.
+    ///
+    /// Below this the plan is discarded rather than trimmed, which lets the
+    /// search offer a different one. Cutting wall6's near-black route leaves
+    /// two positions; discarding it gets eleven, because the impossible plan
+    /// was in the way of a workable one.
+    static let shortestKeptPlan = 4
     /// A foot will not come closer than this to hip height, in spans
     /// below the hips. On three real climbs, nine stances in ten kept
     /// every foot at least a quarter of a torso below the hips, and none
@@ -642,6 +679,36 @@ enum BetaEngine {
         }
         steps.reverse(); states.reverse()
         steps += tail; states += tailStates
+
+        // Stop at the first position a body cannot be in.
+        //
+        // A route whose top is out of reach should still be planned as high
+        // as it can be, and a reach that needs an arm two and a half times its
+        // length is not as high as it can be, it is a drawing of something
+        // that cannot happen. So the plan is cut before that stance rather
+        // than thrown away: what is kept is every position a climber could
+        // hold, and what is dropped is the part the search was guessing at.
+        let armLimit = arm * armMayStretch
+        func possible(_ p: Position) -> Bool {
+            let s = pose(p)
+            return max(hypot(s.leftShoulder.x - s.leftHand.x, s.leftShoulder.y - s.leftHand.y),
+                       hypot(s.rightShoulder.x - s.rightHand.x, s.rightShoulder.y - s.rightHand.y))
+                <= armLimit
+        }
+        //
+        // And if cutting leaves almost nothing, the plan is thrown away
+        // instead, so a different candidate can be tried. On wall6's
+        // near-black route cutting leaves two positions and discarding gets
+        // eleven, because the impossible plan was crowding out a workable one
+        // rather than being the only one there was.
+        if let bad = states.firstIndex(where: { !possible($0) }) {
+            guard bad >= Self.shortestKeptPlan else { return nil }
+            states = Array(states.prefix(bad))
+            // One fewer step than positions kept, so no sentence names a hold
+            // that no drawn stance has a hand or a foot on.
+            steps = Array(steps.prefix(max(0, min(steps.count, bad - 1))))
+        }
+
         var order: [Int] = []
         for p in states {
             for h in [p.leftHand, p.rightHand, p.leftFoot, p.rightFoot] where h >= 0 && !order.contains(h) { order.append(h) }

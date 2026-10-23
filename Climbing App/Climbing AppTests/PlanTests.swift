@@ -146,6 +146,17 @@ struct PlanEdgeTests {
 
     /// A top hold far out of reach of everything still leaves a plan, as
     /// high as the body can get. Before this the route page showed nothing.
+    ///
+    /// It used to assert that both hands finish on that top hold "as a throw
+    /// if nothing else", and that is what was drawn: on a real route, wall6's
+    /// near-black line, the figure came out as a body stretched diagonally
+    /// across half the wall with an arm three and a quarter times its length,
+    /// and the stance after it was a vertical line with no body in it.
+    ///
+    /// As high as the body can get is the right idea and a hand on a hold the
+    /// body cannot reach is not an instance of it. The plan now stops at the
+    /// last position a climber could hold, which is still a plan and still not
+    /// nothing.
     @Test func anUnreachableTopStillPlansAsHighAsItCan() throws {
         var holds: [CGRect] = []
         for i in 0..<5 { holds.append(hold(i % 2 == 0 ? 0.45 : 0.55, 0.85 - Double(i) * 0.09)) }
@@ -154,10 +165,29 @@ struct PlanEdgeTests {
         let plan = try #require(BetaEngine.read(line: line, shape: .average)?.plan)
         let all = line.holds.map { CGPoint(x: $0.midX, y: $0.midY) }
         let last = try #require(plan.states.last)
-        // Both hands finish on the finish, as a throw if nothing else.
-        let top = line.holds.firstIndex(of: holds.min { $0.midY < $1.midY }!)
-        #expect(last.leftHand == top && last.rightHand == top, "\(plan.states)")
+        let first = try #require(plan.states.first)
         #expect(plan.steps.count >= 2)
+
+        // It got somewhere: the hands are higher at the end than at the start.
+        func handHeight(_ p: BetaEngine.Position) -> Double {
+            min(p.leftHand >= 0 ? all[p.leftHand].y : 1, p.rightHand >= 0 ? all[p.rightHand].y : 1)
+        }
+        #expect(handHeight(last) < handHeight(first), "the plan made no upward progress")
+
+        // And every position in it is one a body can be in.
+        let seq = try #require(BetaEngine.read(line: line, shape: .average))
+        let armLimit = BetaEngine.Shape.average.arm * seq.span * BetaEngine.armMayStretch
+        for pose in seq.stances {
+            let l = hypot(pose.leftShoulder.x - pose.leftHand.x, pose.leftShoulder.y - pose.leftHand.y)
+            let r = hypot(pose.rightShoulder.x - pose.rightHand.x, pose.rightShoulder.y - pose.rightHand.y)
+            #expect(max(l, r) <= armLimit + 1e-9,
+                    "an arm drawn \(max(l, r) / (BetaEngine.Shape.average.arm * seq.span)) times its length")
+        }
+
+        // The speck on the ceiling is not reached, because it cannot be.
+        let top = line.holds.firstIndex(of: holds.min { $0.midY < $1.midY }!)
+        #expect(!(last.leftHand == top && last.rightHand == top),
+                "both hands were put on a hold the body cannot reach")
     }
 
     /// Standing on one foot is not worse than smearing both: on a ladder
