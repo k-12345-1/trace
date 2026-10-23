@@ -56,6 +56,48 @@ struct InjectedFaultTests {
         return out
     }
 
+    /// A lock-off needs the other hand to be doing something, and katie0673
+    /// has no stretch where a wrist is both tracked and moving for the two
+    /// and a half seconds the finding asks for. climb0514 does: its right
+    /// hand moves from 13.70s to 16.98s. So the lock-off is injected there,
+    /// into the other arm, and the moving hand is left exactly as recorded.
+    private func movingHandBase() throws -> [PoseFrame] {
+        let url = try #require(Bundle(for: BundleToken.self).url(forResource: "climb0514", withExtension: "json"))
+        let raw = try JSONDecoder().decode([PoseFrame].self, from: Data(contentsOf: url))
+        return MetricsEngine.ascent(PoseTracker.smooth(
+            PoseTracker.stabilizeIsolatedJoints(PoseTracker.rejectingImpossibleMoves(raw))))
+    }
+
+    /// Freeze the left hand on its hold and bend that elbow, which is what a
+    /// climber locking off looks like: one hand stays put with the arm bent
+    /// while the other hand goes somewhere.
+    ///
+    /// The elbow is placed on the perpendicular bisector of shoulder-to-wrist,
+    /// where the angle at the elbow is `degrees` by construction: with equal
+    /// legs, half that angle is the one subtended by half the span, so the
+    /// offset from the midpoint is half the span times cot of half the angle.
+    private func lockedOff(_ frames: [PoseFrame], from: Double, to: Double,
+                           degrees: Double) -> [PoseFrame] {
+        var out = frames
+        var anchor: Joint?
+        for i in out.indices where out[i].time >= from && out[i].time <= to {
+            guard let s = out[i].pt(.leftShoulder) else { continue }
+            if anchor == nil { anchor = out[i].joints[.leftWrist] }
+            out[i].joints[.leftWrist] = anchor
+            guard let w = out[i].pt(.leftWrist) else { continue }
+            let dx = w.x - s.x, dy = w.y - s.y
+            let c = max(hypot(dx, dy), 1e-9)
+            let n = CGPoint(x: -dy / c, y: dx / c)
+            let half = degrees / 2 * .pi / 180
+            let offset = Double(c) / 2 * (cos(half) / sin(half))
+            let mid = CGPoint(x: (s.x + w.x) / 2, y: (s.y + w.y) / 2)
+            out[i].joints[.leftElbow] = Joint(x: Double(mid.x) + Double(n.x) * offset,
+                                              y: Double(mid.y) + Double(n.y) * offset,
+                                              confidence: 0.9)
+        }
+        return out
+    }
+
     @Test func aWingedElbowOnARealClipIsFound() throws {
         let frames = try base()
         let torso = try #require(MetricsEngine.medianTorso(frames))
@@ -88,28 +130,42 @@ struct InjectedFaultTests {
                 "the message still describes the old condition: \(flare.message)")
     }
 
-    /// The lock-off needs no injection any more.
+    /// The lock-off is injected again, and why the clip stopped supplying one.
     ///
-    /// It did when this suite was written, and the attempt is what found the
-    /// reason it had never fired: the run tolerance in `spans` was three
-    /// frames rather than three tenths of a second, so at the rate the app
-    /// really tracks it was a twenty-fifth of a second and any scattered bad
-    /// frame ended a held position. With that corrected the finding fires on
-    /// the clip as recorded.
+    /// This test used to run on katie0673 as recorded, on the strength of
+    /// somebody watching 1.55-4.00s and writing down that her hands stay on
+    /// the same pink hold with the left arm bent while she walks her feet up
+    /// underneath. That description is accurate, and it is not a lock-off:
+    /// hands, plural, on one hold is a rest. A lock-off is one arm holding
+    /// while the other hand does something.
     ///
-    /// Checked against the footage: from 1.55 to 4.00 seconds her hands stay
-    /// on the same pink hold with the left arm bent while she walks her feet
-    /// up underneath, which is a bent arm held still on its hold, which is
-    /// what the finding says.
-    @Test func aRealLockOffIsFoundOnTheClipAsRecorded() throws {
-        let frames = try base()
-        let reading = TechniqueEngine.read(frames: frames)
-        let held = try #require(reading.longestLockOff)
-        #expect(held.duration >= TechniqueEngine.lockOffHeld,
-                "held for \(held.duration)s")
-        #expect(held.start > 1.0 && held.start < 2.5,
-                "the lock-off is at 1.5s on this clip; found \(held.start)s")
-        #expect(FindingEngine.techniqueFindings(frames: frames).contains { $0.kind == .lockOffHeld })
+    /// What made the app call it one was the other hand. The detector asks
+    /// whether the other hand is moving, and across that window katie0673's
+    /// left wrist is not tracked at all in 95 frames of 150. An untracked
+    /// hand read as not still, which read as moving, which was the whole of
+    /// the evidence that she was locking off rather than resting. With an
+    /// untracked hand treated as unknown the clip stops containing one, so
+    /// the fault goes back to being injected, which is what this suite is
+    /// for.
+    @Test func aLockOffIsFoundWhenTheFaultIsPutIn() throws {
+        let frames = try movingHandBase()
+
+        // Untouched, this clip says nothing about lock-offs either.
+        #expect(TechniqueEngine.read(frames: frames).longestLockOff == nil)
+
+        // Inside the stretch where the right hand is really moving.
+        let faulty = lockedOff(frames, from: 13.9, to: 16.9, degrees: 70)
+        let reading = TechniqueEngine.read(frames: faulty)
+        let held = try #require(reading.longestLockOff,
+                                "an arm held bent for three seconds with the hand still, with the other hand moving, was not read as a lock-off")
+        #expect(held.duration >= TechniqueEngine.lockOffHeld, "held for \(held.duration)s")
+        #expect(held.start >= 13.5 && held.start <= 16.9,
+                "the finding points at \(held.start)s, the fault is at 13.9s")
+
+        // And it reaches the climber, not just the engine.
+        let found = FindingEngine.techniqueFindings(frames: faulty)
+        #expect(found.contains { $0.kind == .lockOffHeld },
+                "the reading found it and no finding was made: \(found.map(\.kind))")
     }
 
     /// And the tolerance it turned on is a duration, so it means the same

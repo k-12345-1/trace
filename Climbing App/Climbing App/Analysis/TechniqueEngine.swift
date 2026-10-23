@@ -353,6 +353,16 @@ enum TechniqueEngine {
                       a >= MetricsEngine.plausibleElbow, a < lockOffAngle else { return false }
                 // A lock-off, not a rest: the other hand is moving, or the
                 // other arm is hanging long.
+                //
+                // An other hand that is not tracked is unknown, not moving.
+                // It used to fall straight through to the line below, which
+                // reads "not still" and so called every untracked frame a
+                // lock-off. On katie0673 the left wrist is missing in 95 of
+                // the 150 frames of the window this finding fired on, and
+                // that absence was the whole of the evidence that the hand
+                // was doing something. The answer there is that nobody
+                // knows, and an unknown is not a finding.
+                guard usable[i].pt(oWrist) != nil else { return false }
                 if !otherStill[i] { return true }
                 // An other arm that cannot be read, or reads as folded past
                 // what an arm can do, is unknown rather than bent.
@@ -490,17 +500,34 @@ enum TechniqueEngine {
         return Double(a.y - b.y) / torso
     }
 
-    /// Whether the hand was on something, frame by frame: moving slower than
-    /// the settle speed the reach detector uses.
+    /// Whether the hand was on something, measured the way the bar it is
+    /// compared against was set.
+    ///
+    /// This used to measure frame to frame, which `ReachEngine.settleSpeed`
+    /// is not a bar for, and ReachEngine says so where it is defined: at the
+    /// rate the app tracks, a hand that is genuinely sitting on a hold reads
+    /// over a torso per second of frame-to-frame jitter, nearly three times
+    /// that bar. So the test almost never passed, and over the one clip with
+    /// a chicken wing in it, katie0676 from 10.20s, it found 1 still frame
+    /// in 75 where a windowed reading finds 13.
+    ///
+    /// That mattered in both directions. It suppressed the two findings that
+    /// need a hand to be still, and it also manufactured the opposite
+    /// reading for the *other* hand: a lock-off is only a lock-off if the
+    /// other hand is doing something, and a noise-driven "moving" let rests
+    /// through as lock-offs.
+    ///
+    /// `windowedJointSpeeds` returns zero where the joint is not tracked, so
+    /// the presence check is what keeps an untracked hand from reading as a
+    /// perfectly still one.
     private static func stillHand(_ wrist: JointID, in frames: [PoseFrame],
                                   torso: Double) -> [Bool] {
-        var out = [Bool](repeating: false, count: frames.count)
-        for i in 1..<frames.count {
-            guard let a = frames[i - 1].pt(wrist), let b = frames[i].pt(wrist) else { continue }
-            let dt = max(frames[i].time - frames[i - 1].time, 0.0005)
-            out[i] = MetricsEngine.distance(a, b) / dt / torso < ReachEngine.settleSpeed
+        let speeds = ReachEngine.windowedJointSpeeds(of: wrist, in: frames,
+                                                     times: frames.map(\.time), torso: torso)
+        return frames.indices.map { i in
+            i < speeds.count && frames[i].pt(wrist) != nil
+                && speeds[i] < ReachEngine.settleSpeed
         }
-        return out
     }
 
     /// Runs of frames passing `holds`, each at least `minimum` seconds long,

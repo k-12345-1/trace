@@ -1555,3 +1555,74 @@ app reports a 2.5s and a 4.0s lock-off, because `spans` merges across 0.30s
 gaps. The reported spans are built out of sub-half-second fragments of a
 stillness test that is being read at the wrong timescale. That is still open,
 and it is still not a one-line fix, for the reasons in the section above.
+
+## The stillness defect, closed: an untracked hand was the missing piece
+
+The section above left the frame-to-frame stillness bug open because the
+one-line fix failed ten cases and could not be judged from one detector. It
+is closed now, and the reason the one-line fix failed is itself the second
+half of the defect.
+
+Swapping `stillHand` to a windowed reading made katie0673's lock-off vanish
+rather than lengthen, which made no sense until the predicate was read
+properly. A lock-off is only a lock-off if the other hand is doing
+something, and the detector tests that with the same stillness series. So
+the noise was working in both directions at once: it suppressed the hand
+that had to be still, and it manufactured movement in the hand that had to
+be moving.
+
+`BOTHHANDS=clip:start:end ./judge` prints both wrists over a window under
+both readings. Over katie0673 1.5-4.0s, the window the app called a 2.5
+second lock-off:
+
+    left wrist missing 95/150 frames, right missing 4/150
+    windowed:         left still 17/150, right still 82/150, both still 14/150
+    frame to frame:   left still  4/150, right still 59/150
+
+The left wrist is not tracked in 63 percent of the frames. The predicate fell
+straight through from "not still" to "moving", so an untracked hand was the
+entire evidence that she was locking off rather than resting. The code
+already names this exact distinction one line further down, for the other
+arm's angle: *unknown rather than bent*. The same was not done for the hand.
+
+So two changes, and both were needed to make either safe:
+
+  - `stillHand` measures over a window, which is what `ReachEngine.settleSpeed`
+    was set for, with a presence check because `windowedJointSpeeds` returns
+    zero for a joint it never saw and zero reads as perfectly still.
+  - the lock-off predicate returns false where the other wrist is untracked,
+    because an unknown is not a finding.
+
+**What changed for a climber.** Exactly two things, across the whole fixture
+set: both lock-off findings are gone, the two whose windows `LOCKMOVE` showed
+the climber travelling through. Every efficiency cost is unchanged to three
+decimals on all six clips, and every other finding is unchanged. katie0673
+now shows nothing at all, which agrees with its own efficiency reading of
+very efficient at 0.024.
+
+**The finding is silent, not dead.** `InjectedFaultTests` injects one again.
+It cannot be injected into katie0673, because no window there has a wrist
+both tracked and moving for the 2.5 seconds required, so it goes into
+climb0514 from 13.9s, inside the stretch where its right hand really is
+moving from 13.70 to 16.98s: the left hand is frozen on its hold and that
+elbow bent to 70 degrees, and nothing else is touched. The detector finds it.
+
+That test had previously been changed to run on katie0673 as recorded, on
+the strength of somebody watching 1.55-4.00s and writing *her hands stay on
+the same pink hold with the left arm bent while she walks her feet up
+underneath*. That description is accurate and it describes a rest: hands,
+plural, on one hold. `WINDOWFILM=katie0673:1.4:4.0:10` shows it.
+
+**The chicken wing still does not fire, and that is now the right answer.**
+katie0676 holds the geometry for 1.25s from 10.20s, past the 1.0s bar, but
+over those 75 frames the hand is still in 13 of them. It is an elbow that
+goes out while the hand is moving, which is not the held position the finding
+names. The finding is waiting on footage of somebody holding one, which is
+in `docs/what-to-film-next.md`.
+
+`HeldPositionTests.nobodyHoldsALockOff` is now
+`whatKeepsTheLockOffQuietIsTheOtherHand`, because its old claim was an
+artefact of the same bug: bent-and-still runs do occur once stillness is read
+properly, and three go past a second. What keeps the finding quiet is the
+other hand being still as well, or not tracked at all. It asserts both halves,
+so a change that makes this fire has to be a change to one of them.

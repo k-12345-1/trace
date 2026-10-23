@@ -76,38 +76,48 @@ struct HeldPositionTests {
         }
     }
 
-    /// The same for the lock-off: bent arms are everywhere and reach past the
-    /// bar, and a bent arm with the hand still never passes about half a
-    /// second on any clip.
-    @Test func nobodyHoldsALockOff() throws {
-        var longestBentAnywhere = 0.0
+    /// The same for the lock-off, but what keeps it quiet is not what this
+    /// test used to say.
+    ///
+    /// It used to assert that a bent arm with the hand still never passes
+    /// about half a second on any clip. That was measured with a stillness
+    /// test that read frame to frame against a bar set for a windowed
+    /// reading, so almost nothing was ever still and the half second was
+    /// easy to clear. Read the way the bar was set, bent-and-still runs do
+    /// occur, and three of them go past a second.
+    ///
+    /// So the silence comes from somewhere else, and it is worth pinning
+    /// where: a lock-off is one arm holding while the other hand does
+    /// something, and on this footage the other hand is either still as well,
+    /// which makes it a rest, or not tracked, which makes it unknown. Both
+    /// halves are asserted here, because a change that makes the finding fire
+    /// has to be a change to one of them.
+    @Test func whatKeepsTheLockOffQuietIsTheOtherHand() throws {
+        var longestBentAndStill = 0.0
         for name in Self.clips {
             let f = try frames(name)
             let torso = try #require(MetricsEngine.medianTorso(f))
             for (sh, el, wr) in arms {
                 let still = TechniqueEngine.handStillnessForTesting(wr, in: f, torso: torso)
-                var bentRun: Double?, heldRun: Double?
-                var bent = 0.0, held = 0.0
-                for (i, fr) in f.enumerated() {
-                    var isBent = false
-                    if let s = fr.pt(sh), let e = fr.pt(el), let w = fr.pt(wr) {
-                        let a = MetricsEngine.angle(at: e, from: s, to: w)
-                        isBent = a >= MetricsEngine.plausibleElbow && a < TechniqueEngine.lockOffAngle
-                    }
-                    if isBent { if bentRun == nil { bentRun = fr.time } }
-                    else if let r = bentRun { bent = max(bent, fr.time - r); bentRun = nil }
-                    let isHeld = isBent && i < still.count && still[i]
-                    if isHeld { if heldRun == nil { heldRun = fr.time } }
-                    else if let r = heldRun { held = max(held, fr.time - r); heldRun = nil }
+                let spans = TechniqueEngine.spans(in: f, minimum: 0) { i in
+                    guard i < still.count, still[i],
+                          let s = f[i].pt(sh), let e = f[i].pt(el), let w = f[i].pt(wr)
+                    else { return false }
+                    let a = MetricsEngine.angle(at: e, from: s, to: w)
+                    return a >= MetricsEngine.plausibleElbow && a < TechniqueEngine.lockOffAngle
                 }
-                longestBentAnywhere = max(longestBentAnywhere, bent)
-                #expect(held < 1.0, "\(name) holds a lock-off for \(held)s")
-                #expect(held < TechniqueEngine.lockOffHeld)
+                longestBentAndStill = max(longestBentAndStill, spans.map(\.duration).max() ?? 0)
             }
+            // And the detector, which also asks about the other hand, reports
+            // none of them. This is the climber-facing half: it fails if any
+            // clip starts being told it held a lock-off, which is the thing
+            // somebody should look at rather than accept.
+            #expect(TechniqueEngine.read(frames: f).longestLockOff == nil,
+                    "\(name) now reports a held lock-off")
         }
-        // The bend itself is not the rare part: somebody climbs with a bent
-        // arm for longer than the bar on this footage.
-        #expect(longestBentAnywhere > TechniqueEngine.lockOffHeld,
-                "no clip bends an arm for \(TechniqueEngine.lockOffHeld)s, so this proves nothing")
+        // The shape is not the rare part, so the silence above is about the
+        // other hand rather than about nobody ever bending an arm.
+        #expect(longestBentAndStill >= 1.0,
+                "no clip holds a bent arm still for even a second, so the test above proves nothing")
     }
 }

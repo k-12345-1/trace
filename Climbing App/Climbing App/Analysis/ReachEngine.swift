@@ -368,7 +368,7 @@ enum ReachEngine {
         return out
     }
 
-    private static func windowedJointSpeeds(of joint: JointID, in frames: [PoseFrame],
+    static func windowedJointSpeeds(of joint: JointID, in frames: [PoseFrame],
                                             times: [Double], torso: Double) -> [Double] {
         // Only the frames that have the joint, so a gap does not read as the
         // hand teleporting to the origin and back.

@@ -98,7 +98,12 @@ struct MessageNumbersTests {
                 checked += 1
             }
         }
-        #expect(checked >= 8, "only \(checked) findings were checked; the fixtures lost clips")
+        // Seven, not eight: the held lock-off went silent on every fixture
+        // when the stillness test it depends on was read at the timescale its
+        // bar was set for. It still says its own number, which the injected
+        // case in InjectedFaultTests covers, but no fixture produces one for
+        // this sweep to pick up.
+        #expect(checked >= 7, "only \(checked) findings were checked; the fixtures lost clips")
     }
 
     /// And no finding says nothing. A sentence with no figures in it has to be

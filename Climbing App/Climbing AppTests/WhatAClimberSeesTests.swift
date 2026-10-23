@@ -70,7 +70,6 @@ struct WhatAClimberSeesTests {
         "climb0514 | Minor | Stepping too high | 6.4-7.6s | 3 of 7 foot moves landed near hip height.",
         "katie0672 | Very efficient",
         "katie0673 | Very efficient",
-        "katie0673 | Minor | Holding a lock-off | 1.5-4.0s | Your arm stayed bent with the hand still on its hold for 2.5 seconds.",
         "katie0674 | Mixed",
         "katie0674 | Dominant | Bent arms while static | 7.5-8.5s | At 0:07 your arms sat at about 83 degrees while you were still, for 1.0 seconds.",
         "katie0675 | declined",
@@ -79,7 +78,6 @@ struct WhatAClimberSeesTests {
         "realclimb | Inefficient",
         "realclimb | Costly | Stepping too high | 7.7-8.9s | 2 of 3 foot moves landed near hip height.",
         "realclimb | Moderate | Bent arms while static | 12.2-13.4s | At 0:12 your arms sat at about 46 degrees while you were still, for 1.1 seconds.",
-        "realclimb | Moderate | Holding a lock-off | 10.3-14.3s | Your arm stayed bent with the hand still on its hold for 4.0 seconds.",
         "realclimb | Minor | Weight hanging off your arms | 8.0-9.2s | While you were still, your hips hung most of a hip width to the left of your feet instead of over them.",
     ]
 
