@@ -132,8 +132,23 @@ enum WasteEngine {
         ///
         /// Measured from the moment it left the return neighborhood, so the
         /// first fraction of a torso length of the departure is not counted.
-        /// That understates a trip slightly and never overstates one, which is
-        /// the right way round for a number being shown to someone as a cost.
+        ///
+        /// This used to say it understates slightly. It does not. Measured on
+        /// a body that does nothing but go out and come back, charged against
+        /// everything it travelled: four laps of one and a half torsos come
+        /// out at 53 percent, three laps of one torso at 44, and four laps of
+        /// differing sizes at 35. Three things take the rest. The trim itself
+        /// drops the travel inside the return radius at each end. The walk
+        /// consumes each span it finds, so the next search starts where the
+        /// last one came back rather than where the next departure begins,
+        /// which clips the front off the lap after it. And a lap whose
+        /// trimmed travel lands under minimumTravel is dropped whole.
+        ///
+        /// So a climber who went out and back all day would be told roughly
+        /// half of their travel was round trips, not all of it. It understates
+        /// and never overstates, which is the right way round for a number
+        /// shown to someone as a cost, but the size of it is worth knowing and
+        /// WasteTests.aBodyThatOnlyGoesOutAndBackIsChargedAboutHalf pins it.
         let travel: Double
 
         var id: Double { start }

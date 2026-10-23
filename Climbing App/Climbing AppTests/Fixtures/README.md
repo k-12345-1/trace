@@ -374,3 +374,41 @@ dominant component in both readings.
 
 This is one person watching, and not a climber. It checks the order, not the
 values. The values still need a spread of graded climbs.
+
+## How much a round trip is actually charged
+
+The note on `Excursion.travel` said the trim understates a trip slightly.
+Measured on a body that does nothing but go out and come back, charged
+against everything it travelled: four laps of one and a half torsos come out
+at 53 percent, three laps of one torso at 44, four laps of differing sizes at
+35. Not slight, and not a property of one synthetic, since laps of differing
+sizes cannot share a phase.
+
+Three things take the rest, and all three are deliberate on their own: the
+trim drops the travel inside the return radius at each end; the walk consumes
+each span it finds, so the next search begins where the last came back rather
+than where the next departure begins, which clips the front off the lap after
+it; and a lap whose trimmed travel lands under `minimumTravel` is dropped
+whole. A climber who went out and back all day would be told about half their
+travel was round trips.
+
+It understates and never overstates, which is the right way round for a cost.
+The size of it is now written down and pinned.
+
+## realclimb as a test anchor
+
+Its five readings cannot be checked and will not be. What was worth doing is
+making sure an unverifiable clip cannot quietly act as evidence.
+
+`RoundTripEdgeTests` asserted that katie0676 and realclimb both still report
+round trips, in one test, as though the two claims were the same kind. They
+are not: katie0676's excursion was watched and realclimb's cannot be. The two
+are now separate, the verified one covers climb0514 and katie0676, and the
+realclimb test says in its name and its comment that it pins today's reading
+rather than the truth of it, so a future correction that changes it is read as
+something to look at rather than a regression to undo.
+
+Everywhere else realclimb appears it is one clip in a sweep over all of them,
+checking an invariant rather than a value: that no clip reports an impossible
+limb, that raising a bar cannot add an excursion, that nobody holds an elbow
+out. Those do not depend on knowing what the climber did.

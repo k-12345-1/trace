@@ -19,12 +19,31 @@ struct RoundTripEdgeTests {
     }
 
     /// The clips that do contain round trips still do.
+    ///
+    /// katie0676's excursion was watched: she stands up at 4.81s and is back
+    /// in the same crouch at 5.91s. This is a claim about the climbing.
     @Test func theClipsWithExcursionsStillReportThem() throws {
-        for name in ["katie0676", "realclimb"] {
+        for name in ["climb0514", "katie0676"] {
             let r = try #require(WasteEngine.read(frames: try climbing(name)))
             #expect(!r.isEmpty, "\(name) lost its round trips")
             #expect(r.share > 0.05, "\(name) reports only \(r.share) of travel wasted")
         }
+    }
+
+    /// realclimb reports the most round trips of anything in the set, and its
+    /// video does not exist, so nobody can say whether that is true of the
+    /// climbing.
+    ///
+    /// Kept, because a clip that exercises a detector harder than any other is
+    /// worth having, and separated, because what it pins is that today's
+    /// reading has not moved by accident. It is not evidence that the reading
+    /// is right. If a correction ever changes it, that is a thing to look at
+    /// rather than a regression to undo, and this comment is the only warning
+    /// a future reader would get.
+    @Test func realclimbStillReadsTheSameAlthoughNobodyCanCheckIt() throws {
+        let r = try #require(WasteEngine.read(frames: try climbing("realclimb")))
+        #expect(!r.isEmpty)
+        #expect(r.share > 0.05)
     }
 
     /// climb0514 contains an excursion that was checked against the footage
