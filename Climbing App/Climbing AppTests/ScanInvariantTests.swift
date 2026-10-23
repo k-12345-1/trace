@@ -101,6 +101,19 @@ struct ScanInvariantTests {
                     let reach = hypot(pose.hips.x - foot.x, pose.hips.y - foot.y) / legLength
                     #expect(reach <= 2.0, "\(name) \(r.hex) stance \(i): \(side) leg drawn \(String(format: "%.1f", reach)) times a leg")
                 }
+                // Arms are bounded rather than enforced: the hands are on
+                // their holds by construction and the body is solved from
+                // them, so a stance that puts the shoulders too far from a
+                // hand draws the arm long. Rejecting those in the search
+                // made the plans worse. This holds the worst where it is so
+                // it cannot quietly get further.
+                let armLength = seq.shape.arm * seq.span
+                for (shoulder, hand, side) in [(pose.leftShoulder, pose.leftHand, "left"),
+                                               (pose.rightShoulder, pose.rightHand, "right")] {
+                    let reach = hypot(shoulder.x - hand.x, shoulder.y - hand.y) / armLength
+                    #expect(reach <= BetaEngine.armStretchSeen,
+                            "\(name) \(r.hex) stance \(i): \(side) arm drawn \(String(format: "%.1f", reach)) times an arm")
+                }
             }
             for (i, pose) in seq.stances.enumerated() {
                 #expect(onAHold(pose.leftHand), "\(name) \(r.hex) stance \(i): left hand off the route")

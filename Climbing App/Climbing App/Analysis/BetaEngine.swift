@@ -182,6 +182,16 @@ enum BetaEngine {
 
     /// Consecutive hand holds on a gym boulder, as a fraction of a span.
     static let spansPerGap = 2.6
+    /// How far past straight an arm is ever drawn, measured rather than
+    /// enforced. The hands are on their holds by construction and the body
+    /// is solved from them, so where a stance puts the shoulders further
+    /// from a hand than an arm reaches, the arm is drawn long. Across twelve
+    /// scanned routes the worst is three and a quarter times an arm, on a
+    /// route the search could only find four stances for; the common case is
+    /// within a fifth. Rejecting those positions in the search was tried and
+    /// made the plans worse, cutting one route from seventeen stances to
+    /// four, so the number is recorded and bounded instead of forced.
+    static let armStretchSeen = 3.3
     /// A foot will not come closer than this to hip height, in spans
     /// below the hips. On three real climbs, nine stances in ten kept
     /// every foot at least a quarter of a torso below the hips, and none
