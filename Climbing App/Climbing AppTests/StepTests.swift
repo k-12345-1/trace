@@ -42,6 +42,16 @@ struct StepTests {
     /// with no evidence under it that happens to be dormant, which is the
     /// same position minimumTravel is in.
     ///
+    /// It is dormant, but not by a wide margin, which was found by accident
+    /// while checking that the snapshot test could fail. Raising
+    /// `highStepNearHips` from 0.35 to 0.50 produces no change at all in what
+    /// any climber is shown, because the one step that newly qualifies is
+    /// climb0514 at 16.58s, 0.46 torsos below the hips, and `beforeThrow`
+    /// hides it. So at the current bar this rule hides nothing, and a tenth
+    /// of a torso higher it would hide a finding. Worth knowing before
+    /// anybody moves that bar and reads the lack of change as the bar not
+    /// mattering.
+    ///
     /// Pinned so that the day it starts hiding a finding somebody hears about
     /// it, rather than a climber quietly stopping being told something.
     @Test func theThrowRuleHidesNothing() throws {

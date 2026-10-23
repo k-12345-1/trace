@@ -1,0 +1,83 @@
+import Testing
+import Foundation
+@testable import ClimbingApp
+
+/// Everything a climber is shown for every fixture, pinned word for word.
+///
+/// Twice in one day a change moved a number a climber reads and nobody
+/// noticed until later. The bent-arm finding's window moved from 2.71-3.90s
+/// to 7.51-8.49s when its scorer was corrected, which was intended. Lowering
+/// `footAdjustDistance` to stop two real moves between holds being called
+/// repositioning also added those moves to the step count, which was not: it
+/// took climb0514's high step message from "3 of 5 foot moves" to "3 of 7"
+/// and its severity from costly to minor, and that was found two commits
+/// afterwards by re-running a film.
+///
+/// Both changes were right. Neither was visible at the time it was made.
+/// Every engine here is well covered, and the thing that was not covered is
+/// the only thing a climber actually reads.
+///
+/// So this holds the grade, the severity, the title and the sentence for
+/// every finding on every fixture. It is deliberately brittle. When it fails,
+/// the diff is the change in what somebody is being told, and the question to
+/// ask is whether that change was meant. Updating the list is the right fix
+/// once the answer is yes.
+@Suite("What a climber is shown")
+struct WhatAClimberSeesTests {
+
+    private final class BundleToken {}
+
+    private static let clips = ["climb0514", "katie0672", "katie0673", "katie0674",
+                                "katie0675", "katie0676", "realclimb"]
+
+    /// One line per thing shown: the grade, then each finding.
+    private func shown(_ name: String) throws -> [String] {
+        let bundle = Bundle(for: BundleToken.self)
+        guard let url = bundle.url(forResource: name, withExtension: "json") else { return [] }
+        let raw = try JSONDecoder().decode([PoseFrame].self, from: Data(contentsOf: url))
+        let frames = PoseTracker.smooth(PoseTracker.stabilizeIsolatedJoints(
+            PoseTracker.rejectingImpossibleMoves(raw)))
+        let m = MetricsEngine.compute(frames: frames)
+        guard m.isTrustworthy else { return ["\(name) | declined"] }
+        let climbing = MetricsEngine.ascent(frames)
+        let findings = FindingEngine.findings(from: m, frames: climbing)
+        let climb = Climb(recordedAt: Date(timeIntervalSince1970: 0), videoFilename: "x",
+                          label: name, metrics: m, findings: findings, frames: frames)
+        var out = ["\(name) | \(EfficiencyEngine.read(climb)?.grade.label ?? "none")"]
+        for f in findings {
+            out.append("\(name) | \(f.severity.label) | \(f.kind.title) | \(f.message)")
+        }
+        return out
+    }
+
+    private static let expected: [String] = [
+        "climb0514 | Efficient",
+        "climb0514 | Moderate | Catching outside the deadpoint | On 2 of 2 dynamic moves your hand arrived early, still driving upward into the hold. Wait for the top of the arc, where you are weightless, and take it there.",
+        "climb0514 | Minor | Stepping too high | 3 of 7 foot moves landed near hip height.",
+        "katie0672 | Very efficient",
+        "katie0673 | Very efficient",
+        "katie0673 | Minor | Holding a lock-off | You held a bent arm still on its hold for 2.5 seconds.",
+        "katie0674 | Mixed",
+        "katie0674 | Dominant | Bent arms while static | At 0:07 your arms sat at about 83 degrees while you were still, for 1.0 seconds.",
+        "katie0675 | declined",
+        "katie0676 | Efficient",
+        "katie0676 | Minor | Imprecise feet | You repositioned a foot after placing it 3 times across 3 moves.",
+        "realclimb | Inefficient",
+        "realclimb | Costly | Stepping too high | 2 of 3 foot moves landed near hip height.",
+        "realclimb | Moderate | Bent arms while static | At 0:12 your arms sat at about 46 degrees while you were still, for 1.1 seconds.",
+        "realclimb | Moderate | Holding a lock-off | You held a bent arm still on its hold for 4.0 seconds.",
+        "realclimb | Minor | Weight hanging off your arms | While you were still, your hips hung most of a hip width to the left of your feet instead of over them.",
+    ]
+
+    @Test func nothingAClimberReadsHasChanged() throws {
+        var actual: [String] = []
+        for name in Self.clips { actual += try shown(name) }
+
+        let gone = Self.expected.filter { !actual.contains($0) }
+        let fresh = actual.filter { !Self.expected.contains($0) }
+        for line in gone { Issue.record("no longer shown: \(line)") }
+        for line in fresh { Issue.record("now shown: \(line)") }
+        #expect(gone.isEmpty && fresh.isEmpty,
+                "what a climber is told has changed; check each line above was meant")
+    }
+}
