@@ -533,3 +533,32 @@ because no clip here contains a held one to set it against. One number, not
 three.
 
 `FLAREPEAK=1 ./judge <clips>` reproduces the table.
+
+## Grip: the reason for not measuring it, checked by eye
+
+`GripEngine` says Trace does not read fingers because a hand on a hold has
+them wrapped over it and behind it. That was argued from hand-pose confidence
+numbers and never checked against a picture, which is the same gap the flare
+had.
+
+So the pictures were cut out: a box about one torso across around each wrist,
+which on these clips is a hand and the hold it is on, at eleven moments across
+katie0673 and climb0514.
+
+It holds. In every crop where the hand is on a hold, the fingers go over the
+lip and the fingertips and last knuckles are on the far side. The thumb over
+the index finger that defines a full crimp is behind the hold in all of them.
+On climb0514 the crops are clear enough to count knuckles and still do not
+show the joint the advice turns on. The limit is the hold being in the way,
+not the camera and not the detector.
+
+One thing the looking adds. An open hand is often legible: on a sloper with
+the palm laid flat nothing is hidden and it reads as an open hand at a glance.
+So the footage does carry open against closed some of the time, even though it
+does not carry half crimp against full crimp. The caveat on screen says Trace
+cannot tell one grip from another, which is slightly broader than the pictures
+support. Nothing in the app attempts open against closed either, so narrowing
+that sentence would be proposing a feature rather than fixing an error, and it
+is left alone.
+
+`HANDLOOK=clip:t1,t2 ./judge` renders the crops.

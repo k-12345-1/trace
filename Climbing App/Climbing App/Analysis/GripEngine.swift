@@ -40,6 +40,29 @@ import Foundation
 /// matters and the moment it cannot be seen. A better model does not move
 /// that.
 ///
+/// That sentence was reasoned from confidence numbers and never checked by
+/// eye, which is how a claim about what a picture contains gets settled
+/// without looking at the picture. So the pictures were cut out and looked
+/// at: a box about one torso across around each wrist, which on these clips
+/// is a hand and the hold it is on, at eleven moments across katie0673 and
+/// climb0514. `HANDLOOK=clip:t1,t2 ./judge` renders them.
+///
+/// It holds. In every crop where the hand is on a hold, the fingers go over
+/// the lip and the fingertips and last knuckles are on the far side of it.
+/// The thumb-over-index that defines a full crimp is behind the hold in all
+/// of them. On climb0514 the crops are clear enough to count knuckles and
+/// still do not show the joint the advice turns on.
+///
+/// One thing the looking adds rather than confirms. An open hand is often
+/// legible: on a sloper with the palm laid flat there is nothing hidden and
+/// it reads as an open hand at a glance. So the footage does carry
+/// open-against-closed some of the time, even though it does not carry half
+/// crimp against full crimp. The caveat below says Trace cannot tell one grip
+/// from another, which is a little broader than what the pictures show.
+/// Nothing in the app attempts open-against-closed either, so narrowing that
+/// sentence would be proposing a feature rather than correcting an error, and
+/// it is left for whoever owns the words.
+///
 /// So the honest statement is narrower than the old one and the design stays
 /// as it is. Trace does not read your fingers, and could not read them often
 /// enough to name your grip on the hold you were actually pulling on. It is
