@@ -89,23 +89,28 @@ them. Somebody flailing at their limit, somebody cruising a warm-up, and the
 ordinary ones between. It does not need to be one climber, and the grading
 matters more than the filming.
 
-## 5. A photograph of the wall, which is not a climb at all
+## 5. Nothing. This was an ask and it should not have been
 
-The cheapest thing on this list and the only one that is not footage.
+This section asked for a photograph of each route, on the grounds that two of
+katie0676's foot repositionings could not be told apart from steps because the
+holds under her shoes could not be individuated.
 
-Two of katie0676's three counted foot repositionings cannot be settled by
-looking. They are small adjustments inside a cluster of adjacent footholds,
-and cropping to the ankles, which resolved two larger cases outright, does not
-resolve these: the holds are small and partly under her shoes. Whether a foot
-shuffled on one hold or stepped between two touching ones is not in the
-picture at any magnification, because the pose data carries no hold positions.
+The clip already contains that photograph. Crop the same patch of wall at a
+moment when the climber is somewhere else on it and the holds are plainly
+visible, because she is not standing on them. Both labels resolved in minutes:
 
-`RouteScanner` already reads holds off a photograph of a wall. A still of the
-route a clip was filmed on, taken from roughly where the phone stood, would
-let the holds be located and a foot move be told from a foot shuffle outright
-instead of judged. It would also give every future clip the same.
+- At 8.66s her right foot is on blank wall between holds at 8.20 and on the
+  grey hold beside her left foot by 8.66. She smeared, then corrected onto the
+  hold, which is what "repositioned a foot after placing it" means.
+- At 12.40s her left foot shifts along one small grey hold without leaving it.
 
-One photograph per route, taken at the same time as the clip.
+So there is no fifth thing to film. The method is `HOLDVIEW=clip:anchor:times`
+in the audit harness, and it should be the first thing tried whenever a
+question is about holds rather than about bodies.
+
+A dedicated route photograph would still be more convenient, since it would
+show the whole wall unoccluded at once. It is not needed, and asking for it
+here was me not noticing that the footage already answers the question.
 
 ## What is not on this list
 

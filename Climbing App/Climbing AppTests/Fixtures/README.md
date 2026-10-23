@@ -849,18 +849,22 @@ adjacent footholds, and at that zoom the holds are small and partly under her
 shoes. Whether each foot shuffled on one hold or stepped between two touching
 ones cannot be read off the picture at any magnification.
 
-That is worth stating as a limit of a different kind from the rest. The 0.66
-and 0.57 cases were limited by how the footage had been cropped, and a better
-crop fixed them. This one is limited by the pose data carrying no hold
-positions and the holds being too small and too occluded to individuate by
-eye. More pixels will not help.
+That was then written up as a limit of a different kind: the pose data
+carrying no hold positions, the holds too occluded to individuate, more pixels
+not helping. That was wrong, and wrong in the usual way.
 
-What would help is something Trace already has. `RouteScanner` reads holds off
-a photograph of a wall, and the fixtures contain wall photos, but none of them
-is the wall in these climbing clips. A still of the route a clip was filmed on
-would let the holds be located and a foot move be told from a foot shuffle
-outright, rather than judged. That is a fifth thing worth filming and it is a
-photograph rather than a climb.
+The holds are occluded because her foot is on them. Crop the same patch of
+wall at a moment when she is somewhere else on the climb and they are plainly
+visible. The clip is its own photograph of the route.
 
-Until then both stay as they are: within the bar, counted, and labelled as
-small adjustments among adjacent footholds rather than as verified.
+Both labels then resolve. At 8.20s her right foot is on blank wall between
+holds; by 8.66s it is on the grey hold beside her left foot. She smeared and
+then corrected onto the hold, which is exactly what "repositioned a foot after
+placing it" means. At 12.40s her left foot shifts along one small grey hold
+without leaving it. Both are real repositionings, so all three on katie0676
+are verified.
+
+`HOLDVIEW=clip:anchor:times` renders it. It should be the first thing tried
+whenever a question is about holds rather than about bodies, and the ask for
+route photographs that was briefly added to what-to-film-next has been taken
+out again: the footage already answers it.
