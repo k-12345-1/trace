@@ -105,11 +105,11 @@ of them was wrong at its new window.
 |---|---|---|---|
 | climb0514 | Round trips, 16% of travel | 17.6-21.3s | watched as eight frames under a held crop: she leaves the high position, drops down and out, hunts with the feet, and comes back with the same hands on the same holds |
 | climb0514 | Stepping too high | 6.99s | right foot lands at hip height, knee high: a high step |
-| climb0514 | Catching outside the deadpoint | 17.66s | centre of mass rising through both catches, so "early" |
-| katie0673 | Holding a lock-off | 2.11s | hands on the same pink hold, left arm bent, 1.55 to 4.00s |
+| climb0514 | Catching outside the deadpoint | 17.66s | filmed with the centre of mass rate printed per frame: her hand reaches the purple hold at 17.66 with the body still rising at 0.130 a second, and it does not level off until 17.98. The hand arrives about three tenths of a second before the top of the arc |
+| katie0673 | Holding a lock-off | 2.11s | filmed: both hands stay on the pink hold while the right elbow sits between 44 and 60 degrees and the feet step up underneath. A bent arm held on its hold, which is what a lock-off is |
 | climb0514 | Stepping too high, all 3 | 6.99, 10.38, 15.05s | filmed under a held crop with the hip line and the band drawn: the foot lands 0.41 torsos above the hips, then at hip height twice. The two it calls ordinary land 0.86 and 0.46 below |
 | katie0674 | Bent arms while static | 7.51-8.49s | filmed: both arms bent, feet unmoved across the window, holding arm averaging 83 degrees. The window moved here from 2.71-3.90s when the scorer was corrected, and the old one was partly tracker error: forearm segments reading 1.3 torsos, and only 6 of its 72 frames were both still and rigid |
-| katie0676 | Imprecise feet | 12.70s | eleven repositionings pulled and judged, ten plainly real |
+| katie0676 | Imprecise feet | 12.70s | all three counted repositionings filmed. At 12.97 the feet swap left for right on the same grey hold and at 12.40 the left shifts on it; the one at 4.61, 0.66 torsos, moves between two adjacent holds and is ambiguous |
 
 Also checked, as readings rather than findings:
 
@@ -249,3 +249,42 @@ while you were still, for 1.0 seconds."
 `MessageNumbersTests` used to assert the sentence quoted the whole-climb
 average, which pinned the defect. It now asserts the sentence quotes the
 window it points at.
+
+## Every finding on every clip that has footage has now been filmed
+
+Not sampled: all of them, as of 2026-10-23, each under a crop held still with
+the geometry the finding rests on drawn on every frame.
+
+| clip | finding | verdict |
+|---|---|---|
+| climb0514 | Round trips, 16% | correct |
+| climb0514 | Stepping too high, 3 of 5 | correct, all three filmed |
+| climb0514 | Catching outside the deadpoint | correct |
+| katie0672 | none | nothing to check |
+| katie0673 | Holding a lock-off, 2.5s | correct |
+| katie0674 | Bent arms while static | correct, after the window was fixed |
+| katie0676 | Round trips, 12% | correct |
+| katie0676 | Imprecise feet, 3 | two correct, one ambiguous |
+
+The ambiguous one is a foot moving 0.66 torsos between two adjacent holds.
+Whether that is repositioning or stepping is a question about the holds, which
+the pose data does not contain, and three frames or eight will not settle it.
+
+## What the foot-move footage says about footAdjustDistance
+
+`footAdjustLeast` carried a measurement and `footAdjustDistance` carried none,
+so it was measured. All fifty settled-to-settled foot moves across the five
+clips, sorted: the twenty-five under the line run 0.21 to 0.79 torsos, the
+twenty-five over it start at 0.96, so the line sits in the widest gap in the
+contested range.
+
+Filming the two nearest it says it is too high. At 0.79 on katie0676 the right
+foot leaves the start hold for a different one; at 0.68 on climb0514 it leaves
+the pink hold for the grey one the other foot is on. Both are moves to a new
+hold being called repositioning.
+
+Neither reaches a climber. The anchor merge removes both. Of the moves
+actually counted across the five clips the largest is 0.66, so nothing in this
+footage comes within a quarter of a torso of the line and lowering it to 0.7
+would change no reading on any clip. It stays, and the note on it now says it
+is not the constant doing the work.

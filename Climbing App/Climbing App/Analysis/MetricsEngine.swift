@@ -941,6 +941,30 @@ enum MetricsEngine {
     /// How long the foot has to stay planted before it counts as placed.
     static let footSettleSeconds = 0.15
     /// A hop longer than this, in torso lengths, went to a new hold.
+    ///
+    /// Unlike the line below it, this one carried no measurement, so it was
+    /// measured. Every foot move between two settled placements across the
+    /// five clips with footage, fifty of them, sorted by distance: the
+    /// twenty-five under this line run from 0.21 to 0.79 torsos and the
+    /// twenty-five over it start at 0.96, so the line sits in the widest gap
+    /// in the contested part of the range.
+    ///
+    /// Then the moves nearest it were filmed. At 0.79 on katie0676 the right
+    /// foot leaves the start hold and goes up to a different one, and at 0.68
+    /// on climb0514 it leaves the pink hold and comes in to the grey one the
+    /// other foot is on. Both are moves to a new hold called repositioning,
+    /// which would mean this line is too high.
+    ///
+    /// It is not, because neither of them reaches a climber. The anchor merge
+    /// below removes both. Of the moves that are actually counted across the
+    /// five clips the largest is 0.66, so nothing in this footage comes within
+    /// a quarter of a torso of this line and it decides no case here. Lowering
+    /// it to 0.7 would change no reading on any clip.
+    ///
+    /// So it stays, and what the footage says about it is that it is not the
+    /// constant doing the work: `footAdjustLeast` and the anchor merge are.
+    /// If a clip ever does turn up a counted reposition near 0.9, the two
+    /// filmed moves above are the evidence for bringing it down to about 0.7.
     static let footAdjustDistance = 0.9
     /// And a hop shorter than this did not go anywhere. `footPlantRadius` is
     /// the distance that defines one spot, so a foot that lifts and lands
