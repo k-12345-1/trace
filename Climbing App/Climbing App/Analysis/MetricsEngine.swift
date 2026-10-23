@@ -840,44 +840,58 @@ enum MetricsEngine {
     /// second it always does. Runs of planted frames are placements, and two
     /// placements close together in both space and time are a foot put down
     /// twice.
+    /// Where a foot settled, in order.
+    ///
+    /// Runs of planted frames long enough to be a placement, each named by
+    /// where the foot actually sat rather than by where it happened to arrive.
+    ///
+    /// One definition, because a placement has to mean the same thing to the
+    /// engine that counts repositionings and the engine that counts steps.
+    /// Those two are the same pairs of placements split at
+    /// `footAdjustDistance`, and they used to be built from two different
+    /// plant tests, so the split was not a split of one thing: on katie0676
+    /// this test finds four steps to new holds and the technique engine's own
+    /// test found none, which is why nothing keyed to a step had ever fired.
+    static func placements(of ankle: JointID, in frames: [PoseFrame], torso: Double)
+        -> [(start: Double, end: Double, at: CGPoint)] {
+        let series: [(t: Double, p: CGPoint)] = frames.compactMap {
+            guard let p = $0.pt(ankle) else { return nil }
+            return (t: $0.time, p: p)
+        }
+        guard series.count > 4, torso > 0.01 else { return [] }
+
+        var planted = [Bool](repeating: false, count: series.count)
+        var lo = 0, hi = 0
+        for i in series.indices {
+            while lo < i && series[i].t - series[lo].t > Self.footPlantWindow { lo += 1 }
+            while hi < series.count - 1 && series[hi + 1].t - series[i].t <= Self.footPlantWindow {
+                hi += 1
+            }
+            var worst = 0.0
+            for k in lo...hi { worst = max(worst, distance(series[k].p, series[i].p)) }
+            planted[i] = worst / torso <= Self.footPlantRadius
+        }
+
+        var out: [(start: Double, end: Double, at: CGPoint)] = []
+        var runStart: Int?
+        for i in series.indices {
+            if planted[i] {
+                if runStart == nil { runStart = i }
+            } else if let from = runStart {
+                appendPlacement(series, from, i - 1, &out)
+                runStart = nil
+            }
+        }
+        if let from = runStart { appendPlacement(series, from, series.count - 1, &out) }
+        return out
+    }
+
     static func footAdjustmentTimes(frames: [PoseFrame]) -> [Double] {
         guard let torso = medianTorso(frames), torso > 0.01 else { return [] }
         var out: [Double] = []
 
         for ankle in [JointID.leftAnkle, JointID.rightAnkle] {
-            // Time has to stay attached to the point. Compacting the series away
-            // from its timestamps was the other half of the original bug.
-            let series: [(t: Double, p: CGPoint)] = frames.compactMap {
-                guard let p = $0.pt(ankle) else { return nil }
-                return (t: $0.time, p: p)
-            }
-            guard series.count > 4 else { continue }
-
-            var planted = [Bool](repeating: false, count: series.count)
-            var lo = 0, hi = 0
-            for i in series.indices {
-                while lo < i && series[i].t - series[lo].t > Self.footPlantWindow { lo += 1 }
-                while hi < series.count - 1 && series[hi + 1].t - series[i].t <= Self.footPlantWindow {
-                    hi += 1
-                }
-                var worst = 0.0
-                for k in lo...hi { worst = max(worst, distance(series[k].p, series[i].p)) }
-                planted[i] = worst / torso <= Self.footPlantRadius
-            }
-
-            // Runs of planted frames, each long enough to be a placement.
-            var placements: [(start: Double, end: Double, at: CGPoint)] = []
-            var runStart: Int?
-            for i in series.indices {
-                if planted[i] {
-                    if runStart == nil { runStart = i }
-                } else if let from = runStart {
-                    appendPlacement(series, from, i - 1, &placements)
-                    runStart = nil
-                }
-            }
-            if let from = runStart { appendPlacement(series, from, series.count - 1, &placements) }
-
+            let placements = placements(of: ankle, in: frames, torso: torso)
             guard placements.count > 1 else { continue }
             for k in 1..<placements.count {
                 let from = placements[k - 1], to = placements[k]

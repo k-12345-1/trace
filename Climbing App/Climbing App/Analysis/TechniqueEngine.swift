@@ -289,38 +289,36 @@ enum TechniqueEngine {
     // MARK: Feet
 
     /// Every time a foot landed somewhere new: a planted run, a gap, and a
-    /// planted run far enough from the last one to be a different hold. The
-    /// same plant test the foot-precision finding uses, so a placement means
-    /// one thing across the app; a landing close to the last one is that
-    /// finding's business, not this one's.
+    /// planted run far enough from the last one to be a different hold. A
+    /// landing close to the last one is the foot-precision finding's business,
+    /// not this one's, and the two share `MetricsEngine.placements` so that the
+    /// split between them is a split of one thing.
+    ///
+    /// It did not used to. This built its own runs from `plantedFeet` while the
+    /// precision finding built its own, and the two disagreed badly: on
+    /// katie0676 the precision test sees four steps to new holds and this saw
+    /// none, on the real clip six against one. Nothing keyed to a step had ever
+    /// fired on any clip because of it, and over-reaching was biased toward
+    /// firing, since a reach with a step in it that this engine could not see
+    /// reads as a reach the feet sat out.
     static func steps(in frames: [PoseFrame], torso: Double) -> [Step] {
-        let planted = MetricsEngine.plantedFeet(frames: frames)
         let apexes = MetricsEngine.verticalApexes(path: frames.compactMap(\.com),
                                                   times: frames.map(\.time))
+        func frame(at t: Double) -> PoseFrame? {
+            frames.min { abs($0.time - t) < abs($1.time - t) }
+        }
         var out: [Step] = []
         for ankle in [JointID.leftAnkle, JointID.rightAnkle] {
             let other: JointID = ankle == .leftAnkle ? .rightAnkle : .leftAnkle
-            var runs: [(from: Int, to: Int)] = []
-            var start: Int?
-            for i in frames.indices {
-                let on = planted[i].contains(ankle)
-                if on, start == nil { start = i }
-                if !on, let s = start { runs.append((s, i - 1)); start = nil }
-            }
-            if let s = start { runs.append((s, frames.count - 1)) }
-            let runsWithTime = runs.filter {
-                frames[$0.to].time - frames[$0.from].time >= MetricsEngine.footSettleSeconds
-            }
-            guard runsWithTime.count > 1 else { continue }
-            for k in 1..<runsWithTime.count {
-                let prev = runsWithTime[k - 1], next = runsWithTime[k]
-                guard let a = frames[(prev.from + prev.to) / 2].pt(ankle),
-                      let b = frames[(next.from + next.to) / 2].pt(ankle) else { continue }
-                let moved = MetricsEngine.distance(a, b) / torso
+            let places = MetricsEngine.placements(of: ankle, in: frames, torso: torso)
+            guard places.count > 1 else { continue }
+            for k in 1..<places.count {
+                let prev = places[k - 1], next = places[k]
+                let moved = MetricsEngine.distance(prev.at, next.at) / torso
                 guard moved >= MetricsEngine.footAdjustDistance, moved <= longestStep,
-                      frames[next.to].time - frames[next.from].time >= stepSettle
-                else { continue }
-                let f = frames[next.from]
+                      next.end - next.start >= stepSettle,
+                      let f = frame(at: next.start) else { continue }
+                let b = next.at
                 let above = f.pt(other).map { Double($0.y - b.y) / torso }
                 let hips: Double? = {
                     guard let l = f.pt(.leftHip), let r = f.pt(.rightHip) else { return nil }
