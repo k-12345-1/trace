@@ -45,6 +45,25 @@ enum WasteEngine {
     static let returnRadius = 0.35
     /// Below this much travel it is tracker noise and small adjustments, not a
     /// trip worth naming.
+    ///
+    /// It has never decided anything. Walking every departure-and-return the
+    /// search finds across the six clips, forty-two of them: five are kept,
+    /// twenty-eight fail both bars, nine fail the amplitude bar alone, and
+    /// none fails this one alone. The nine it would have caught had already
+    /// travelled 0.8 to 1.3 torsos and were thrown out for not having gone
+    /// anywhere. Every call on this footage is made by `minimumAmplitude`.
+    ///
+    /// It is not redundant in principle. An excursion is trimmed to start
+    /// within `returnRadius` of where it ends, so its travel is at least
+    /// twice its amplitude less that radius, which at the current bar is 0.55
+    /// and leaves room between there and 0.8 for this to bite. It simply
+    /// never does here, which is worth knowing in both directions: the
+    /// scrutiny belongs on the amplitude bar, and this one is a constant with
+    /// no evidence under it that happens to be dormant.
+    ///
+    /// RoundTripEdgeTests.theTravelBarDecidesNothing pins the dormancy, so if
+    /// a clip ever arrives where it does decide, that is a thing somebody is
+    /// told about rather than a number quietly starting to matter.
     static let minimumTravel = 0.8
     /// And it has to have actually gone somewhere first.
     ///
@@ -192,7 +211,8 @@ enum WasteEngine {
 
     /// `amplitude` is the bar, which the tests vary so that its only job,
     /// filtering, can be checked to be its only job.
-    static func read(frames: [PoseFrame], amplitude: Double = minimumAmplitude) -> Reading? {
+    static func read(frames: [PoseFrame], amplitude: Double = minimumAmplitude,
+                     travel minTravel: Double = minimumTravel) -> Reading? {
         let usable = frames.filter { $0.com != nil }
         guard usable.count >= 8,
               let torso = MetricsEngine.medianTorso(usable), torso > 0.01
@@ -249,7 +269,7 @@ enum WasteEngine {
             // along the departure, which shrinks the very number that decides
             // whether the departure counted.
             let travel = cumulative[end] - cumulative[start]
-            if travel >= minimumTravel && away(peak, end) >= amplitude {
+            if travel >= minTravel && away(peak, end) >= amplitude {
                 out.append(Excursion(start: times[start], end: times[end], travel: travel))
             }
             // Carry on from where it got back to whether or not it was worth

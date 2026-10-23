@@ -562,3 +562,37 @@ that sentence would be proposing a feature rather than fixing an error, and it
 is left alone.
 
 `HANDLOOK=clip:t1,t2 ./judge` renders the crops.
+
+## Which round trip bar actually decides anything
+
+Two bars stand between a departure-and-return and being reported: how far it
+got from the point it comes back to, and how far it travelled. Only the first
+had been measured.
+
+Walking every span the search finds across the six clips, forty-two of them:
+
+| | |
+|---|---|
+| kept | 5 |
+| thrown out by both bars | 28 |
+| thrown out by the amplitude bar alone | 9 |
+| thrown out by the travel bar alone | **0** |
+
+So `minimumTravel` has never decided anything here. The nine it would have
+caught had already travelled 0.8 to 1.3 torsos and were thrown out for not
+having gone anywhere. Every call on this footage is made by
+`minimumAmplitude`, which is where the watching has been spent, so that was
+the right place to spend it.
+
+This is arithmetic over every span rather than a sample, so unlike the foot
+bar it is not a conclusion that a closer look could overturn. What a closer
+look could change is whether the kept ones are right, and those are the five
+that have been filmed.
+
+`minimumTravel` is not redundant in principle: the trim leaves travel at
+least twice the amplitude less the return radius, which is 0.55 at the
+current bar, so there is room between there and 0.8 for it to bite. It is
+simply dormant, and `RoundTripEdgeTests.theTravelBarDecidesNothing` pins the
+dormancy so that the day it wakes up is a day somebody hears about.
+
+`WHICHBAR=1 ./judge <clips>` reproduces the table.

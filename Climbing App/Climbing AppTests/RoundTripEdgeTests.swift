@@ -76,6 +76,27 @@ struct RoundTripEdgeTests {
         #expect(WasteEngine.minimumAmplitude >= 0.35)
     }
 
+    /// The travel bar decides nothing on this footage, and that is pinned so
+    /// that the day it starts deciding is a day somebody hears about.
+    ///
+    /// Walking every departure-and-return the search finds across the six
+    /// clips, forty-two of them: five kept, twenty-eight failing both bars,
+    /// nine failing the amplitude bar alone, none failing this one alone. So
+    /// dropping it to nothing changes no reading anywhere, and every call is
+    /// made by minimumAmplitude. That is where the scrutiny belongs.
+    @Test func theTravelBarDecidesNothing() throws {
+        for name in ["climb0514", "katie0672", "katie0673", "katie0674",
+                     "katie0676", "realclimb"] {
+            let frames = try climbing(name)
+            let asItIs = WasteEngine.read(frames: frames)
+            let withoutIt = WasteEngine.read(frames: frames, travel: 0)
+            #expect(asItIs?.excursions.count == withoutIt?.excursions.count,
+                    "\(name): the travel bar is now deciding cases")
+            #expect(abs((asItIs?.share ?? 0) - (withoutIt?.share ?? 0)) < 1e-9,
+                    "\(name): the travel bar now changes the share")
+        }
+    }
+
     /// The bar filters excursions. It must not choose them.
     ///
     /// It used to do both: the search tested departure against this same
