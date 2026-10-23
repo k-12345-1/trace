@@ -29,4 +29,38 @@ struct StepTests {
         #expect(left.count == 1, "\(left.map(\.time))")
         #expect(left.first.map { abs($0.time - 1.1) < 0.2 } == true)
     }
+
+    private final class StepToken {}
+
+    /// `beforeThrow` hides a high step on the grounds that a high foot ahead
+    /// of a dynamic move is where the move comes from rather than a fault.
+    ///
+    /// It can only ever hide a finding, never produce one, so nothing fails
+    /// if it is wrong and nobody would notice. Across the six clips it hides
+    /// nothing at all: five steps are called high and none of the ones it
+    /// could have suppressed was near hip height to begin with. It is a rule
+    /// with no evidence under it that happens to be dormant, which is the
+    /// same position minimumTravel is in.
+    ///
+    /// Pinned so that the day it starts hiding a finding somebody hears about
+    /// it, rather than a climber quietly stopping being told something.
+    @Test func theThrowRuleHidesNothing() throws {
+        let bundle = Bundle(for: StepToken.self)
+        for name in ["climb0514", "katie0672", "katie0673", "katie0674",
+                     "katie0676", "realclimb"] {
+            guard let url = bundle.url(forResource: name, withExtension: "json"),
+                  let raw = try? JSONDecoder().decode([PoseFrame].self,
+                                                      from: Data(contentsOf: url))
+            else { continue }
+            let frames = MetricsEngine.ascent(PoseTracker.smooth(
+                PoseTracker.stabilizeIsolatedJoints(PoseTracker.rejectingImpossibleMoves(raw))))
+            guard let torso = MetricsEngine.medianTorso(frames), torso > 0.01 else { continue }
+            for step in TechniqueEngine.steps(in: frames, torso: torso) {
+                guard let below = step.belowHips else { continue }
+                let nearHips = below <= TechniqueEngine.highStepNearHips
+                #expect(!(nearHips && step.beforeThrow),
+                        "\(name) at \(step.time)s: a step near hip height is now being hidden by the throw rule")
+            }
+        }
+    }
 }

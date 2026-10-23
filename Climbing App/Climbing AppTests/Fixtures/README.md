@@ -649,3 +649,44 @@ not an emergency, and saying it was one was wrong.
 
 `WHOGRADES=1 ./judge <clips>` reproduces the table, and
 `GradeAgreesTests.theCapIsNotCurrentlyDeciding` pins the first half.
+
+## What lowering the foot bar did to the high step message
+
+Not noticed when it was made, and found by re-running the step films
+afterwards. `TechniqueEngine.steps` and `MetricsEngine.footAdjustmentTimes`
+share `footAdjustDistance`: below it a foot move is repositioning, above it is
+a step. So moving it from 0.9 to 0.55 did not only remove two false
+repositionings, it added those same moves to the step count.
+
+On climb0514 the message went from "3 of 5 foot moves landed near hip height"
+to "3 of 7", and the severity from costly to minor, because the share fell
+from 60 percent to 43.
+
+That is the right direction. The numerator is unchanged and all three high
+steps are filmed. The two moves added to the denominator are real steps: the
+one at 17.78s was cropped to the feet and is her right foot leaving the pink
+hold for the grey one, and both land well clear of the band, 0.96 and 1.23
+torsos below her hips. The old denominator was missing two real steps and the
+share was correspondingly inflated.
+
+The two the detector calls ordinary were filmed as negative controls, which
+had not been done: at 12.31s her foot lands 0.86 torsos below the hips, plainly
+under the band on the picture. A detector that called everything high would
+have looked the same as this one until that was checked.
+
+## Two dormant rules, pinned
+
+`minimumTravel` on round trips and `beforeThrow` on high steps are both
+constants with no footage behind them that currently decide nothing.
+
+- Of the forty-two round trip spans across the six clips, none is rejected by
+  the travel bar alone.
+- Of the steps across the six clips, none near hip height is hidden by
+  `beforeThrow`. Five are called high and none was suppressed.
+
+`beforeThrow` is the more easily missed of the two, because it can only ever
+hide a finding and never produce one, so nothing fails if it is wrong.
+`RoundTripEdgeTests.theTravelBarDecidesNothing` and
+`StepTests.theThrowRuleHidesNothing` pin both, so the day either starts
+deciding is a day somebody hears about rather than a climber quietly being
+told something different.
