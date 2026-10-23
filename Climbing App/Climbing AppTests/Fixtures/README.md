@@ -723,3 +723,50 @@ did not.
 it excellent hips, and the deadpoint readout two lines below has always
 distinguished nothing-measured from a zero. This line now does too: "Stops"
 decides the wording, the offset only decides the number.
+
+## The eight findings that never speak
+
+Six of the fourteen findings fire somewhere in this set. The other eight never
+do on any clip, and only one of them, the flared elbow, had ever had its
+silence examined. A detector that cannot fire looks exactly like one that
+correctly never does, so the remaining seven were measured.
+
+| finding | needs | what the clips read |
+|---|---|---|
+| Hesitation | 35% of the climb still, 2+ stops | the most is 10% on a single stop |
+| Wandering | > 0.28 of travel off-line | 0.04 to 0.20, katie0676 closest |
+| Over-reaching | > 0.50 of reaches | 2/7, 0/3, 2/6, 1/2, 1/4 |
+| Square hips | > 0.40 of reaches | 1/8, 0/3, 1/6, 0/2, 0/5 |
+| Hips behind | > 0.50 of reaches | 0/7, 0/2, 0/5, 0/3, and 1/5 on realclimb |
+| Flared elbow | 1.5s held | 0.00 everywhere; geometry verified separately |
+| Lurchy | jerk against this climber's history | needs a history the fixtures do not have |
+| Unopposed | swing total > 1.0 | bracketed and compression both live |
+
+None is broken. Every share-based one produces real non-zero counts somewhere,
+so the arithmetic runs; these climbers simply do not do those things often
+enough. The zeros under Hips behind are genuine zeros out of seven, two, five
+and three judged reaches, not missing data, and realclimb finds one in five, so
+the detector can count.
+
+Two things worth knowing that fell out of it.
+
+The share bars run on very small denominators. climb0514 has seven judged
+reaches, so over-reaching at 2/7 is 0.29 and two more reaches would carry it
+past 0.50. These findings turn on one or two moves, which is not wrong but is
+coarser than a share suggests.
+
+katie0674 yields 0/0 on all three. It has no judged reaches at all, so those
+findings cannot speak on it whatever she did. It is also the clip with 23
+percent of frames carrying no body.
+
+### A mistake made inside this audit
+
+The first version of the hesitation row divided stops by moves, which is a
+different detector's arithmetic, and made katie0672 read 0.37 against a bar of
+0.33: a detector apparently above its threshold and refusing to fire. The real
+condition is a third of the climb spent still across two stops or more, and
+katie0672 is at 10 percent on one stop. The app was right and the instrument
+was wrong, which is the fourth time that has happened today and the reason
+every number here is printed with the quantity it came from.
+
+`SILENT=1 ./judge <clips>` reproduces the table.
