@@ -1889,3 +1889,52 @@ Until then the foot rate's severity is an empirical pairing of a rate and a
 bar that were tuned together, which is written down rather than implied, and
 the sentence a climber reads gives the duration, which is measured, instead
 of the move count, which is not.
+
+## The rest of the efficiency components, filmed
+
+Every component carrying material weight on a clip whose video is in the
+repo has now been watched. `WANDER=1 ./judge <clips>` prints the
+between-moves figures per move, and `RELIFT` the height given back.
+
+**Re-lifting, katie0676, 12 percent, 0.050 of her 0.238.** The largest drop
+is 0.46 torsos from 4.82s to 6.08s, giving back 0.36 and climbing it again.
+That is the same window as her round trip, already filmed: she reaches up the
+blue volume, comes back down to about where she left, and goes again. Height
+gained twice, which is what it says.
+
+**Between moves, katie0676, 20 percent, 0.079.** The worst move is
+9.16-10.35s, 1.53 torsos travelled to cover 0.87 directly, a detour of 0.66.
+`WINDOWFILM=katie0676:9.1:10.4:10` shows her working up and across the blue
+volume on a curve rather than a line, with the centre of mass dipping at
+9.68s in the middle of an otherwise rising move. The measurement is of that
+curve and that dip, not of tremor. Whether a curve over a volume was
+avoidable is a coaching judgement and `MoveEngine`'s own comment already says
+the route can force the shape; what is verified here is that the number
+describes something that happened.
+
+On climb0514 the worst move is 17.11-18.41s with a detour of 0.83, which is
+the finish throw and the swing after it, already filmed.
+
+**Hanging about, katie0674, 11 percent, 0.027.** One pause of 1.1 seconds in
+12.2. It is the same stretch as the bent-arms finding, and the strip for that
+shows her motionless: centre of mass between -0.016 and +0.006 torsos a
+second across ten tiles, her position on the wall almost identical from first
+tile to last.
+
+Two numbers whose units are worth stating, because they cost a wrong reading
+here first: `MoveEngine.pathLength` and `Move.direct` are in image units, not
+torsos, so a move reading 0.06 is about one and a half torsos on these clips.
+Divided out they are ordinary climbing distances. The share the climber is
+shown is a ratio and is unaffected either way.
+
+**Also confirmed still in place**, both from earlier work and neither
+disturbed since: the deadpoint readout is `%.1f` seconds with the unit "s
+off", rather than the millisecond figure that read as more precise than the
+measurement; and the efficiency bars are drawn from each part's contribution
+against the largest contribution, which is the order the rows are sorted in.
+
+What is left is what cannot be filmed from this repo: grip, which is not
+measured and says so on the screen; the chicken wing, which needs footage of
+somebody holding one; realclimb's three findings, whose video is not here;
+and the landing undercount above, which is measured, mechanised and left for
+a pass of its own.
