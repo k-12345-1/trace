@@ -956,10 +956,25 @@ struct ResultsScreen: View {
                             : climb.metrics.pauseCount > 0 ? "rest too faint to read" : "no rests")
                 // No dynamic moves is not the same as perfect timing, so it reads
                 // as nothing measured rather than as a zero.
+                //
+                // Shown in tenths of a second rather than milliseconds,
+                // because milliseconds is a precision this does not have.
+                // When a hand landed is read off the wrist slowing down, and
+                // three defensible ways of asking that question disagree by
+                // about a tenth of a second on a clean contact and by more
+                // than three tenths on a noisy one: climb0514's two come out
+                // at 417 and 167 milliseconds by the detector in use, 50 and
+                // 83 by the spread of the wrist about its own median, and 317
+                // and 50 by walking back from where it comes to rest. One of
+                // realclimb's crosses zero between methods.
+                //
+                // So "292 ms" asserted three digits of a number good to about
+                // one. The figure itself is unchanged and the detector is
+                // unchanged; only the number of digits claimed is.
                 Readout(label: "Deadpoint",
                         value: climb.metrics.hasDynamicMoves
-                            ? "\(Int(climb.metrics.meanDeadpointError.rounded()))" : "—",
-                        unit: climb.metrics.hasDynamicMoves ? "ms off" : "no dynos")
+                            ? String(format: "%.1f", climb.metrics.meanDeadpointError / 1000) : "—",
+                        unit: climb.metrics.hasDynamicMoves ? "s off" : "no dynos")
                 // Friction is bought with normal force, and normal force comes
                 // either from gravity or from a pair of contacts loaded toward
                 // each other. These two say how much of the climb had a pair.

@@ -1202,7 +1202,12 @@ Nothing was changed. Swapping one defensible definition for another would move
 every number without making any of them more true, and the resting-place
 version flips that sign.
 
-What it bears on: the results screen shows this to the nearest millisecond.
-It is not that precise. The question worth asking is whether to show the
-number at all, not which detector to compute it with, and that is a product
-decision rather than a measurement one.
+What it bears on: the results screen showed this to the nearest millisecond,
+which asserted three digits of a number good to about one. That is corrected.
+It now reads in tenths of a second, 0.3 s off rather than 292 ms off.
+
+That was first set aside as a product decision, which was wrong. Choosing
+whether to show a number at all is a product decision; showing one to more
+digits than it has is overclaiming accuracy, and this is an audit of whether
+the feedback is accurate. The figure and the detector are both unchanged, and
+only the number of digits claimed is.
