@@ -211,6 +211,28 @@ enum TechniqueEngine {
     /// A caution about pictures, too: a single frame from climb0514 at 17.53
     /// seconds looks exactly like a chicken wing, and the run either side of
     /// it is eight hundredths of a second. Stills lie about held positions.
+    ///
+    /// Two different things were being treated as one unverified lump here,
+    /// and they have now been separated. The geometry below is verified; the
+    /// hold above it is not.
+    ///
+    /// The most elbow-out moment on each of the six clips, by this geometry:
+    /// climb0514 0.66 torsos off the line at 17.53s, katie0673 0.55,
+    /// katie0676 0.54, realclimb 0.56, katie0672 0.52, katie0674 0.51. Every
+    /// clip clears 0.35 comfortably, so this is not a dead threshold that
+    /// nothing reaches; it is cleared in passing on every climb in the set.
+    ///
+    /// The two largest were filmed. On katie0676 at 10.25s her left elbow is
+    /// plainly displaced out from the line between her shoulder and her hand
+    /// while that hand is on a hold, and on climb0514 at 17.53s both elbows
+    /// are winged out before she pulls through to the purple hold. The
+    /// measurement reads what it says it reads.
+    ///
+    /// So the silence is `flareHeld` doing its job rather than the geometry
+    /// failing to see anything: these climbers pass through the position and
+    /// never sit in it. What is still unverified is the one second itself,
+    /// because no clip here contains a held one to set it against. That is
+    /// one number now, not three.
     static let flareAbove = 0.35
     /// And the arm has to be bent for an elbow to be out rather than reaching.
     static let flareBentBelow = 150.0

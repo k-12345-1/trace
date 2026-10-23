@@ -508,3 +508,28 @@ incomplete: none of them explains the only clip in these fixtures that the
 screen actually appears for.
 
 `BLUR=katie0675 ./judge` and `POSTURE=1 ./judge <clips>` reproduce both.
+
+## The flare: the geometry is checked, the hold is not
+
+The flared-elbow finding never fires on this footage, and that was recorded as
+one unverified thing. It is two, and they are now separated.
+
+The geometry asks for the elbow to sit at least 0.35 torsos off the line from
+shoulder to hand with the arm bent. The most elbow-out moment on each clip, by
+that geometry: climb0514 0.66 at 17.53s, realclimb 0.56, katie0673 0.55,
+katie0676 0.54, katie0672 0.52, katie0674 0.51. Every clip clears the bar
+comfortably, so it is not a threshold nothing reaches.
+
+The two largest were filmed. On katie0676 at 10.25s her left elbow is plainly
+displaced out from the line between her shoulder and her hand while that hand
+is on a hold. On climb0514 at 17.53s both elbows are winged out in the moment
+before she pulls through to the purple hold. The measurement reads what it
+says it reads.
+
+So the silence comes from `flareHeld`, the one second the position has to be
+held for, doing exactly what it is there for: these climbers pass through a
+chicken wing and never sit in one. What remains unverified is that one second,
+because no clip here contains a held one to set it against. One number, not
+three.
+
+`FLAREPEAK=1 ./judge <clips>` reproduces the table.
