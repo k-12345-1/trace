@@ -59,10 +59,10 @@ extension GripPlate {
             Mark("M12 4 V96", stroke: .ink3, width: 1.6),
             Mark("M12 12 L5 19 M12 26 L5 33 M12 40 L5 47 M12 54 L5 61 M12 68 L5 75 M12 82 L5 89", stroke: .ink3, width: 1.6),
             Mark("M12 16 L62 50 L12 84 Z", fill: .surface2, stroke: .ink, width: 2),
-            Mark("M17.2 22 L52.8 45.9 L67.7 52.4 L63.2 59 L14.4 26.1 Z", fill: .ground, stroke: .ink, width: 2),
-            Mark("M19.5 22 L12 17.5 M23 27 L15.5 22.5 M26.5 32 L19 27.5", stroke: .ink, width: 2.6),
-            Mark("M62 25 L55.6 33.8", stroke: .accent, width: 2.6),
-            Mark("M51.5 39.5 L58.4 35.8 L52.8 31.8 Z", fill: .accent),
+            Mark("M18 30.6 L53.8 54.6 L68.7 61.1 L64.2 67.7 L12.9 38 Z", fill: .ground, stroke: .ink, width: 2),
+            Mark("M18.9 39.9 L21.9 35.6 M22.2 42.1 L25.2 37.8 M25.5 44.4 L28.5 40.1", stroke: .ink, width: 2.6),
+            Mark("M47 27.5 L42.5 34.1", stroke: .accent, width: 2.6),
+            Mark("M38 41.5 L44 38.3 L38.8 34.7 Z", fill: .accent),
         ]
         }
     }
