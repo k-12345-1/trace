@@ -69,13 +69,32 @@ enum WasteEngine {
     // That is weak evidence the bar is a little high and not enough to move
     // it on: two clear labels and two ambiguous ones cannot locate a line.
     //
-    // The ambiguity is worth more than the threshold. A centre of mass can
-    // come back to where it started while the body arrives in a different
-    // shape, and then "ended where it began" is true of the point being
-    // tracked and not of the climber. Nothing here distinguishes those, and
-    // on this footage it is what makes the middle of the range unreadable.
-    // That is the thing to fix if this measure is revisited, before the
-    // number is.
+    // A guess about why the middle is unreadable, and its refutation, because
+    // the guess is the sort of thing that otherwise gets left in a comment
+    // and believed.
+    //
+    // The guess: a centre of mass can return while the body arrives in a
+    // different shape, so "ended where it began" would be true of the point
+    // being tracked and not of the climber, and that would be what muddies
+    // the middle. It is measurable. Taking every joint relative to the hips,
+    // so the question is the shape the body is in rather than where it is on
+    // the wall, and comparing the start of each excursion with its end, in
+    // torso lengths averaged over twelve joints:
+    //
+    //   0.55 real       0.74        0.51 ambiguous  0.63
+    //   0.46 real       0.81        0.40 ambiguous  0.42
+    //   0.31 not real   0.56
+    //
+    // The two judged real changed shape more than the two judged ambiguous,
+    // which is the opposite of the guess. Body-shape return does not separate
+    // them, so it is not the explanation and adding it as a condition would
+    // be adding a term that carries no signal.
+    //
+    // What is left is likelier to be the labels. Deciding whether three
+    // frames show a climber coming back to where they were is hard, and the
+    // two called ambiguous are probably ambiguous to the eye rather than
+    // ambiguous in the climbing. That is a reason to want more clips and not
+    // a reason to change the measure.
     /// No excursion is allowed to run longer than this, so one long climb does
     /// not collapse into a single "round trip".
     static let maximumSeconds = 8.0
