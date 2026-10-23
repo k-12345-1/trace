@@ -989,14 +989,19 @@ enum MetricsEngine {
         for ankle in [JointID.leftAnkle, JointID.rightAnkle] {
             let placements = placements(of: ankle, in: frames, torso: torso)
             guard placements.count > 1 else { continue }
+            // Where the current piece of fidgeting started. While the foot
+            // keeps landing within a hold's distance of it, it has not gone
+            // anywhere new and this is all still the one episode.
+            var anchor: CGPoint?
             for k in 1..<placements.count {
                 let from = placements[k - 1], to = placements[k]
                 let moved = distance(from.at, to.at) / torso
                 let gap = to.start - from.end
-                if moved >= Self.footAdjustLeast && moved < Self.footAdjustDistance
-                    && gap < Self.footAdjustSeconds {
-                    out.append(to.start)
-                }
+                guard moved >= Self.footAdjustLeast && moved < Self.footAdjustDistance
+                        && gap < Self.footAdjustSeconds else { continue }
+                if let a = anchor, distance(a, to.at) / torso < Self.footAdjustDistance { continue }
+                out.append(to.start)
+                anchor = to.at
             }
         }
         return out.sorted()
