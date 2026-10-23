@@ -70,6 +70,14 @@ enum PatternEngine {
         Dimension(kind: .wandering, higherIsBetter: false,
                   strong: 0.15, flag: 0.28, weak: 0.45,
                   unit: { "\(Int(($0 * 100).rounded()))%" }),
+        // A reset is an episode of fidgeting on one hold, not a shuffle.
+        // That changed on 2026-10-23: a foot that keeps landing within a
+        // hold's distance of where the fidgeting started is counted once,
+        // because eleven on one climb turned out to be six shuffles on one
+        // volume inside four seconds and a climber reading eleven is being
+        // told about eleven faults. The six clips now give 1, 1, 2, 2, 3 and
+        // 4 against these marks, where before they gave up to eleven, so a
+        // threshold read in the old units would be three times too loose.
         Dimension(kind: .impreciseFeet, higherIsBetter: false,
                   strong: 1, flag: 3, weak: 5,
                   unit: { String(format: "%.1f resets", $0) }),
@@ -93,9 +101,16 @@ enum PatternEngine {
         Dimension(kind: .squareHips, higherIsBetter: false,
                   strong: 0.15, flag: 0.4, weak: 0.7,
                   unit: { "\(Int(($0 * 100).rounded()))% square" }),
+        // These marks were never exercised until 2026-10-23, because the run
+        // tolerance in TechniqueEngine.spans counted frames where it meant to
+        // measure time and no held position survived it. The clips now give
+        // 2.5 seconds on one and 4.0 on another, so the marks are live and
+        // have still never been checked against a climber anybody watched.
         Dimension(kind: .lockOffHeld, higherIsBetter: false,
                   strong: 1.0, flag: 2.5, weak: 4.5,
                   unit: { String(format: "%.1f s held", $0) }),
+        // Still never exercised: no clip holds an elbow out for longer than
+        // 0.57 seconds and that one has no footage. Treat these as untested.
         Dimension(kind: .elbowsFlared, higherIsBetter: false,
                   strong: 0.5, flag: 1.5, weak: 4.0,
                   unit: { String(format: "%.1f s flared", $0) }),
