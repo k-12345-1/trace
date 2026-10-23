@@ -132,6 +132,23 @@ enum EfficiencyEngine {
     static let pauseWeight  = 0.12
 
     /// Cut points on the weighted cost. Below the first is the best grade.
+    ///
+    /// Inherited numbers. Where they belong cannot be settled without a spread
+    /// of real climbs graded by somebody who watched them, and six clips are
+    /// not a spread. What has been settled, in GradeLadderTests, is the part
+    /// that does not need one.
+    ///
+    /// Taking a real climb and adding one fault on a dial, the cost goes
+    /// 0.024, 0.114, 0.189, 0.367, 0.461, 0.540, and the grades come in order
+    /// with no band skipped: very efficient, efficient, mixed, inefficient.
+    /// One fault at full tilt tops out around 0.62, so the worst band asks for
+    /// more than one thing done badly; a climb with wandering, round trips and
+    /// folded arms together reaches 0.849.
+    ///
+    /// So the bands are ordered, each is reachable, a climb getting worse
+    /// passes through them rather than jumping, and the top of the scale is
+    /// not a dead zone. None of that says the cuts are in the right places.
+    /// It says they are not in absurd ones.
     static let cuts: [Double] = [0.15, 0.30, 0.48, 0.68]
 
     // MARK: Reading one climb
