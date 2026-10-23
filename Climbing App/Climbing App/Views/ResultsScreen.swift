@@ -1212,6 +1212,23 @@ struct ResultsScreen: View {
             : "\(String(format: "%.0f", travel)) times the height of the picture"
     }
 
+    /// The reasons offered here were guesses until katie0675 was looked at.
+    ///
+    /// That clip tracks 44 percent of its frames and is declined. None of the
+    /// three reasons this used to give applied to it: it was filmed in the
+    /// same gym at the same distance as a clip that tracks at 94 percent, the
+    /// climber faces the wall in the frames that track as well as the ones
+    /// that do not, and nobody else is in shot. The picture is equally sharp
+    /// throughout, so motion blur was measured and ruled out too.
+    ///
+    /// What does separate them is how tucked up she is. Across the six clips
+    /// the frames beside a tracking gap are consistently less spread than the
+    /// frames well clear of one, and katie0675 is the most compressed climb in
+    /// the set by that measure in both columns, 3.14 and 3.18 torsos against
+    /// 3.66 to 4.09 everywhere else. A body pose model has far more upright
+    /// open people in it than balled-up ones. So that is offered as a fourth
+    /// reason, measured rather than assumed, and the other three are kept
+    /// because this is one clip and they remain plausible.
     private var untrustworthy: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle("I could not see that one clearly")
@@ -1221,7 +1238,7 @@ struct ResultsScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 7) {
                 MicroLabel(text: "Usually one of these")
-                Text("The phone was too far away, you were facing into the wall for most of the climb, or another climber crossed the frame.")
+                Text("The phone was too far away, you were facing into the wall for most of the climb, another climber crossed the frame, or you stayed tucked up small rather than stretched out.")
                     .font(Theme.body(13.5))
                     .foregroundStyle(Theme.ink3)
                     .fixedSize(horizontal: false, vertical: true)

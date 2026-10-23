@@ -18,16 +18,18 @@ frames where they meant to measure time.
 | `katie0672.json` | 790 | 13.2 | `~/Downloads/IMG_0672.mov` | |
 | `katie0673.json` | 1266 | 21.1 | `~/Downloads/IMG_0673.mov` | |
 | `katie0674.json` | 937 | 15.6 | `~/Downloads/IMG_0674.mov` | |
-| `katie0675.json` | 172 | 17.1 | `~/Downloads/IMG_0675.mov` | |
+| `katie0675.json` | 1031 | 17.2 | `~/Downloads/IMG_0675.mov` | |
 | `realclimb.json` | 1718 | 28.6 | **none, see below** | |
 
 The videos are not in the repo because they are a hundred megabytes each. The
 paths above are where they were on the machine this was written on, which is
 the only record of the pairing that exists.
 
-`katie0675` tracks at 0.42 confidence and is below `isTrustworthy`. It
-re-tracks at the same, so it is genuinely unusable rather than badly stored.
-It is kept because a clip the app declines to grade is worth having.
+`katie0675` is below `isTrustworthy` and the app declines to grade it. It
+was still the decimated ten-a-second version until 2026-10-23, the only one
+of the five left that way, which is the exact condition that hid three
+frame-rate bugs. The full-rate re-track is now installed and the verdict is
+the same, so the decline is about the footage and not about the fixture.
 
 ## realclimb has no footage, and that is now settled rather than assumed
 
@@ -445,3 +447,36 @@ Everywhere else realclimb appears it is one clip in a sweep over all of them,
 checking an invariant rather than a value: that no clip reports an impossible
 limb, that raising a bar cannot add an excursion, that nobody holds an elbow
 out. Those do not depend on knowing what the climber did.
+
+## Why katie0675 is declined, which was being guessed at
+
+The results screen tells a climber it could not see them and offers reasons.
+Until now those reasons were guesses, and on the one clip in the set that is
+actually declined, none of them was true.
+
+katie0675 tracks 44 percent of its frames. It was filmed in the same gym, at
+the same distance, with the same clutter in shot, as katie0676, which tracks
+at 94. The climber faces the wall in the frames that track as well as in the
+ones that do not. Nobody else is in shot. So "the phone was too far away",
+"you were facing into the wall" and "another climber crossed the frame" all
+fail to explain it.
+
+Motion blur was the obvious next candidate and it is measurable, so it was
+measured rather than assumed: mean neighbouring-pixel difference over the
+climber, second by second. It is flat across the clip, 77 to 95, and if
+anything runs the wrong way. The sharpest second, 4.0s, has 52 of 60 frames
+with no body; 6.0s is blurrier and has none. Refuted.
+
+What does separate them is how tucked up she is. Taking the bounding box of
+the joints in torso lengths, the frames beside a tracking gap are less spread
+than the frames well clear of one on every clip that has gaps: 3.21 against
+3.95 on katie0673, 3.46 against 3.66 on katie0674, 3.80 against 4.09 on
+katie0676, 3.58 against 3.79 on realclimb. And katie0675 is the most
+compressed climb in the set in both columns, 3.14 and 3.18, against 3.66 to
+4.09 everywhere else. A body pose model has far more upright open people in
+it than balled-up ones.
+
+So a fourth reason is offered on that screen, and it is measured. The other
+three are kept, because this is one clip and they remain plausible.
+
+`BLUR=katie0675 ./judge` and `POSTURE=1 ./judge <clips>` reproduce both.
