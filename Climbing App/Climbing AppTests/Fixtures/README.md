@@ -1369,3 +1369,39 @@ straighter arm, averaged while still".
 That settles both at once. On katie0673 it says why 150 sits beside a bent
 arm, because they are different arms. On realclimb it says why 120 sits
 beside 46, because one is an average and the other a moment.
+
+## Round trips and between moves share travel, which nothing said
+
+The card shows "12% of your travel ended where it began" and "20% of your
+travel was not toward the next hold" on adjacent rows. Whether those two
+numbers can be compared had never been asked.
+
+They cannot. Weighting each counted move's detour by how much of it falls
+inside a reported excursion:
+
+| clip | round trips | between moves | of the between-moves detour, inside an excursion |
+|---|---|---|---|
+| climb0514 | 16% | 17% | **35%** |
+| realclimb | 24% | 18% | 21%, 1%, 1% across its three |
+| katie0676 | 12% | 20% | 7% |
+
+So the two percentages are not disjoint shares of travel. They count some of
+the same movement, cannot be added, and are not a ranked series. That is a
+time overlap weighted by detour rather than proof that the same inches are
+charged twice, so it is a signal and not a settled figure.
+
+Two things follow.
+
+It defuses the bar oddity on katie0676. The bars need not follow those two
+labels, because the labels were never comparable; the bars follow the
+contribution, which is what the rows are ordered by and what the sentence
+names.
+
+And it is a gap in the family mechanism. The caveat names round trips and
+re-lifting as two readings of one movement and charges only the worse. Round
+trips and between moves are in different families, both are charged, and on
+climb0514 a third of the between-moves detour sits inside the round trip.
+Whether they should be one family is a real question: merging them would take
+climb0514 from 0.276 to about 0.21 with the grade unchanged, but a detour on
+the way somewhere is genuinely not the same fault as going nowhere, which is
+why they were split. Recorded, not changed.

@@ -217,6 +217,33 @@ enum EfficiencyEngine {
     /// given. That does not make an unstable word harmless, since they read
     /// it, but it bounds what is at risk and it is worth knowing before
     /// anybody treats this as the most urgent thing in the grading.
+    /// One thing the families do not cover, measured rather than assumed.
+    ///
+    /// The caveat names round trips and re-lifting as two readings of one
+    /// movement, and the family mechanism charges only the worse of them.
+    /// Round trips and between moves are in different families and both are
+    /// charged, and they also share travel: weighting each counted move's
+    /// detour by how much of it falls inside a reported excursion, 35 percent
+    /// of climb0514's whole between-moves detour lies inside its round trip,
+    /// 21 percent of realclimb's inside one of its three, and 7 percent of
+    /// katie0676's.
+    ///
+    /// That is a time overlap weighted by detour rather than a proof that the
+    /// same inches are counted twice, so it is a signal and not a settled
+    /// figure. What it does settle is that the two percentages the card shows
+    /// are not disjoint shares of travel. "12% of your travel ended where it
+    /// began" and "20% of your travel was not toward the next hold" count
+    /// some of the same travel, cannot be added, and are not a ranked series.
+    ///
+    /// Which is also why the bar lengths need not follow those two numbers.
+    /// They follow the contribution, which is what the rows are ordered by
+    /// and what the sentence names.
+    ///
+    /// If anybody does want to pursue the double charge, the question is
+    /// whether `.waste` and `.wander` should be one family. On climb0514 that
+    /// would drop the cost from 0.276 to about 0.21 and the grade would stay
+    /// efficient. It is not obviously right: a detour on the way somewhere is
+    /// not the same fault as going nowhere, which is why they were split.
     static let wasteWeight  = 0.28
     static let liftWeight   = 0.24
     static let wanderWeight = 0.18
