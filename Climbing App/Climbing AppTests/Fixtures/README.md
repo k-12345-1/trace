@@ -1211,3 +1211,33 @@ whether to show a number at all is a product decision; showing one to more
 digits than it has is overclaiming accuracy, and this is an audit of whether
 the feedback is accurate. The figure and the detector are both unchanged, and
 only the number of digits claimed is.
+
+## The card said one thing and drew another
+
+The efficiency card names the largest part of the cost in a sentence and
+draws a bar for each part. The sentence used the contribution, cost times
+weight. The bars used the cost alone. On two clips they disagreed, visibly.
+
+| clip | sentence names | its bar | longest bar |
+|---|---|---|---|
+| climb0514 | Round trips | 0.454 | Round trips 0.454 |
+| katie0674 | Bent arms | 1.000 | Bent arms 1.000 |
+| realclimb | Round trips | 0.684 | Round trips 0.684 |
+| katie0672 | Between moves | 0.198 | **Hanging about 0.203** |
+| katie0676 | Round trips | 0.332 | **Between moves 0.447** |
+
+katie0676 is the plain case: "Most of it was round trips" sitting above a
+chart whose longest bar belongs to between moves, by a third again. A climber
+reading that page sees a claim contradicted by the picture under it. The
+sentence is true of the cost; it is not true of what was drawn.
+
+The bars now draw the contribution, scaled to the largest, so the chart shows
+the quantity the sentence and the grade are both built from. Nothing is lost:
+how bad each measure is on its own is already the line of text beside every
+bar, "9% of your travel was not toward the next hold" and the rest, which
+says it more plainly than a bar length.
+
+This is the same shape as "Stops 1" sitting above "no rests" earlier: not an
+unverified number but two parts of one screen disagreeing, which is findable
+without any footage at all by reading what the page actually puts next to
+what.
