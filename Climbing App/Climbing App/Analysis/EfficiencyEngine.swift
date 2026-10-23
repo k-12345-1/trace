@@ -149,6 +149,30 @@ enum EfficiencyEngine {
     /// passes through them rather than jumping, and the top of the scale is
     /// not a dead zone. None of that says the cuts are in the right places.
     /// It says they are not in absurd ones.
+    ///
+    /// How much that matters was then measured, and it matters more than it
+    /// looked. The grade a climber sees is this, capped by the findings, so
+    /// the hope was that the cap carries the weight and these numbers decide
+    /// less than they appear to. It does not. On all six clips the grade shown
+    /// is the grade these cuts give, and the cap never lowers one: the only
+    /// clip where it binds is katie0674, where it says mixed and the cuts
+    /// already said mixed.
+    ///
+    /// And the costs sit close to the lines. climb0514 at 0.276 is 0.024
+    /// under the 0.30 cut, katie0674 at 0.319 is 0.019 over it, and realclimb
+    /// at 0.494 is 0.014 over the 0.48. Half the set is within a twentieth of
+    /// a band boundary, and climb0514 and katie0674 straddle one cut with
+    /// 0.043 between them.
+    ///
+    /// So these are not decorative numbers awaiting a better dataset. They
+    /// decide every label on this footage, several of them by a hair, and
+    /// they remain inherited and unjustified. That is the largest open thing
+    /// in the grading, and it needs a spread of climbs graded by somebody who
+    /// watched them. Nothing else closes it.
+    ///
+    /// GradeAgreesTests.theCapIsNotCurrentlyDeciding pins the first half, so
+    /// if the cap ever does start changing a grade, that is a change somebody
+    /// hears about.
     static let cuts: [Double] = [0.15, 0.30, 0.48, 0.68]
 
     // MARK: Reading one climb

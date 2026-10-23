@@ -113,4 +113,25 @@ struct GradeAgreesTests {
         let last = try! #require(EfficiencyEngine.cuts.last)
         #expect(1 - last > 0.2, "the worst grade only covers \(1 - last) of the scale")
     }
+
+    /// The cap never changes a grade on this footage, so the cut points decide
+    /// every label a climber is shown.
+    ///
+    /// Worth pinning both ways. If the cap starts binding, the grades stop
+    /// being purely a function of numbers nobody has justified, which is an
+    /// improvement somebody should notice. If it stops being tested because
+    /// the fixtures changed, that is worth noticing too.
+    @Test func theCapIsNotCurrentlyDeciding() throws {
+        for name in Self.names {
+            guard let frames = try clip(name) else { continue }
+            let m = MetricsEngine.compute(frames: frames)
+            guard m.isTrustworthy else { continue }
+            let findings = FindingEngine.findings(from: m, frames: MetricsEngine.ascent(frames))
+            let climb = Climb(recordedAt: Date(timeIntervalSince1970: 0), videoFilename: "x",
+                              label: name, metrics: m, findings: findings, frames: frames)
+            guard let eff = EfficiencyEngine.read(climb) else { continue }
+            #expect(eff.grade == EfficiencyEngine.grade(for: eff.cost),
+                    "\(name): the cap now lowers the grade; the cut points are no longer deciding alone")
+        }
+    }
 }

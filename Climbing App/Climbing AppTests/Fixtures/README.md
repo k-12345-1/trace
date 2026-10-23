@@ -596,3 +596,39 @@ simply dormant, and `RoundTripEdgeTests.theTravelBarDecidesNothing` pins the
 dormancy so that the day it wakes up is a day somebody hears about.
 
 `WHICHBAR=1 ./judge <clips>` reproduces the table.
+
+## How exposed the grades are to the cut points
+
+The grade a climber sees is the cost put through the cut points and then
+capped by the findings. The cut point values are the one part that cannot be
+placed without a spread of graded climbs, so the hope was that the cap carries
+most of the weight and the values decide less than they look like they do.
+
+They decide more. Measured on all six clips, the grade shown is the grade the
+cut points give, every time. The cap never lowers one. The only clip where it
+binds at all is katie0674, where it says mixed and the cut points had already
+said mixed.
+
+And the costs sit close to the lines:
+
+| clip | cost | grade | distance to the nearest cut |
+|---|---|---|---|
+| katie0673 | 0.024 | Very efficient | 0.126 |
+| katie0672 | 0.079 | Very efficient | 0.071 |
+| katie0676 | 0.235 | Efficient | 0.065 |
+| climb0514 | 0.276 | Efficient | **0.024** |
+| katie0674 | 0.319 | Mixed | **0.019** |
+| realclimb | 0.494 | Inefficient | **0.014** |
+
+Half the set is within a twentieth of a band boundary, and climb0514 and
+katie0674 straddle the 0.30 cut with 0.043 between them.
+
+So the cut points are not decorative numbers awaiting a better dataset. They
+decide every label on this footage, three of them by a hair, and they are
+still inherited and unjustified. This is the largest open thing in the
+grading. Checking the ordering, which is what the five clips could support,
+does not touch it. A spread of climbs graded by somebody who watched them is
+the only thing that does.
+
+`WHOGRADES=1 ./judge <clips>` reproduces the table, and
+`GradeAgreesTests.theCapIsNotCurrentlyDeciding` pins the first half.
