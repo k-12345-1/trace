@@ -22,10 +22,29 @@ import Foundation
 /// the hold and behind it, which is exactly the moment the grip matters and
 /// exactly the moment they cannot be seen.
 ///
-/// So the honest statement is narrower than the old one. Trace does not read
-/// your fingers, and could not read them reliably enough to name your grip on
-/// the hold you were actually pulling on. It is not that no camera could ever
-/// see them.
+/// Then the question that matters was asked rather than argued: would a
+/// reading that only spoke when it had the evidence ever have the evidence?
+///
+/// A grip is told from another grip at the last knuckle of each finger and
+/// the fingertip past it. Counting the wrist samples where every one of those
+/// joints clears half confidence, across five clips sampled twice a second:
+/// 45 percent on katie0673, 29 on climb0514, and then 5, 4 and 3 on the rest.
+/// On a boulder of twenty seconds, three percent is one usable frame. A
+/// climber's grip cannot be characterised from one frame, and a feature that
+/// says nothing on three climbs in five and speaks from a handful of frames
+/// on the others is not a measurement of how somebody gripped: it is an
+/// occasional guess wearing a confidence gate.
+///
+/// The reason is not the detector. It is that a hand on a hold has its
+/// fingers wrapped over the hold and behind it, which is the moment the grip
+/// matters and the moment it cannot be seen. A better model does not move
+/// that.
+///
+/// So the honest statement is narrower than the old one and the design stays
+/// as it is. Trace does not read your fingers, and could not read them often
+/// enough to name your grip on the hold you were actually pulling on. It is
+/// not that no camera could ever see them, and if Apple's hand pose improves
+/// the numbers above are the ones to re-measure.
 ///
 /// So it is keyed to the hold types the climber tagged on the climb, and it is
 /// shown as what those holds ask for rather than as what their hands did. That
