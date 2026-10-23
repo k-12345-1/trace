@@ -64,15 +64,25 @@ enum FindingEngine {
             // Where and for how long, the way a coach says it: the angle,
             // then the longest stretch and its length.
             let held = worst.end - worst.start
-            let stretch = held >= 0.4
-                ? String(format: " The longest stretch was %.1f seconds, at %@.", held, timecode(worst.start))
-                : ""
+            // One moment, one number. The sentence used to quote the average
+            // over every still frame of the climb and then name the worst
+            // window, so on katie0673 it would have said a hundred and fifty
+            // degrees, nearly straight, about a stretch where the arm holding
+            // her up was at eighty.
+            let local = staticElbowAngle(in: worst, frames: frames)
+            let message: String
+            if let local, held >= 0.4 {
+                message = String(format: "At %@ your arms sat at about %d degrees while you were still, for %.1f seconds.",
+                                 timecode(worst.start), Int(local.rounded()), held)
+            } else {
+                message = "Your arms sat at about \(Int(m.staticElbowAngle.rounded())) degrees while you were still."
+            }
             out.append(Finding(
                 kind: .bentArms,
                 severity: severity,
                 start: worst.start,
                 end: worst.end,
-                message: "Your arms sat at about \(Int(m.staticElbowAngle.rounded())) degrees while you were still.\(stretch)"
+                message: message
             ))
         }
 
@@ -430,19 +440,42 @@ enum FindingEngine {
         var speedAt: [Double: Double] = [:]
         for (i, f) in usable.enumerated() { speedAt[f.time] = speeds[i] }
 
+        // The same quantity the metric reports, against the same stillness,
+        // so the stretch the climber is sent to look at is the worst stretch
+        // of the thing the sentence is about. It used to be the mean of both
+        // arms with nothing filtered, measured against a hardcoded speed, and
+        // the two disagreed by as much as seventy degrees.
+        let lengths = MetricsEngine.limbLengths(usable)
+        let still = MetricsEngine.stillSpeed(of: usable)
         return bestWindow(frames: usable) { f in
-            guard let speed = speedAt[f.time], speed < 0.035 else { return nil }
-            var angles: [Double] = []
-            for side in [(JointID.leftShoulder, JointID.leftElbow, JointID.leftWrist),
-                         (JointID.rightShoulder, JointID.rightElbow, JointID.rightWrist)] {
-                guard let sh = f.pt(side.0), let e = f.pt(side.1), let w = f.pt(side.2)
-                else { continue }
-                angles.append(MetricsEngine.angle(at: e, from: sh, to: w))
-            }
-            guard !angles.isEmpty else { return nil }
+            guard let speed = speedAt[f.time], speed < still,
+                  let holding = MetricsEngine.holdingElbow(f, lengths: lengths) else { return nil }
             // A bent arm should score high, so the angle is inverted.
-            return 180 - angles.reduce(0, +) / Double(angles.count)
+            return 180 - holding
         }
+    }
+
+    /// The angle in the window being pointed at, which is what the sentence
+    /// quotes. Quoting the whole-climb average instead was telling a climber
+    /// a number about one part of their climb and a timecode about another.
+    static func staticElbowAngle(in window: Window, frames: [PoseFrame]) -> Double? {
+        // Over the still frames only, because the sentence says "while you
+        // were still" and a number that included the moving ones would not be
+        // the number it claims to be.
+        let usable = frames.filter { $0.com != nil }
+        let speeds = MetricsEngine.speedSeries(path: usable.compactMap { $0.com },
+                                               times: usable.map(\.time))
+        guard speeds.count == usable.count else { return nil }
+        let still = MetricsEngine.stillSpeed(of: usable)
+        let lengths = MetricsEngine.limbLengths(usable)
+        var angles: [Double] = []
+        for (i, f) in usable.enumerated() where f.time >= window.start && f.time <= window.end {
+            guard speeds[i] < still, let holding = MetricsEngine.holdingElbow(f, lengths: lengths)
+            else { continue }
+            angles.append(holding)
+        }
+        guard !angles.isEmpty else { return nil }
+        return angles.reduce(0, +) / Double(angles.count)
     }
 
     /// A clip time as the scrubber shows it.

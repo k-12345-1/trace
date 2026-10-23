@@ -55,8 +55,18 @@ struct MessageNumbersTests {
                 let where_ = "\(name) \(f.kind)"
                 switch f.kind {
                 case .bentArms:
-                    #expect(said.contains(Int(m.staticElbowAngle.rounded())),
-                            "\(where_) says \(said), the angle is \(m.staticElbowAngle)")
+                    // The angle the sentence quotes is the angle over the
+                    // window the sentence sends you to, not the average over
+                    // the whole climb. Quoting the climb-wide average while
+                    // naming one moment is what this used to pin: on
+                    // katie0673 it would have said a hundred and fifty
+                    // degrees about a stretch where the holding arm was at
+                    // eighty.
+                    let window: FindingEngine.Window = (start: f.start, end: f.end)
+                    let local = FindingEngine.staticElbowAngle(in: window, frames: climbing)
+                    let expected = Int((local ?? m.staticElbowAngle).rounded())
+                    #expect(said.contains(expected),
+                            "\(where_) says \(said), the angle over \(f.start)-\(f.end) is \(expected)")
                 case .impreciseFeet:
                     #expect(said.contains(m.footAdjustments),
                             "\(where_) says \(said), the count is \(m.footAdjustments)")

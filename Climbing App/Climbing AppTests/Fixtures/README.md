@@ -107,7 +107,8 @@ of them was wrong at its new window.
 | climb0514 | Stepping too high | 6.99s | right foot lands at hip height, knee high: a high step |
 | climb0514 | Catching outside the deadpoint | 17.66s | centre of mass rising through both catches, so "early" |
 | katie0673 | Holding a lock-off | 2.11s | hands on the same pink hold, left arm bent, 1.55 to 4.00s |
-| katie0674 | Bent arms while static | 3.31s | arms at about 84 degrees while still |
+| climb0514 | Stepping too high, all 3 | 6.99, 10.38, 15.05s | filmed under a held crop with the hip line and the band drawn: the foot lands 0.41 torsos above the hips, then at hip height twice. The two it calls ordinary land 0.86 and 0.46 below |
+| katie0674 | Bent arms while static | 7.51-8.49s | filmed: both arms bent, feet unmoved across the window, holding arm averaging 83 degrees. The window moved here from 2.71-3.90s when the scorer was corrected, and the old one was partly tracker error: forearm segments reading 1.3 torsos, and only 6 of its 72 frames were both still and rigid |
 | katie0676 | Imprecise feet | 12.70s | eleven repositionings pulled and judged, ten plainly real |
 
 Also checked, as readings rather than findings:
@@ -214,3 +215,37 @@ the next ones began. Raising it from 0.30 to 0.35 on katie0676 took the
 reading from three excursions and 28 percent of travel to four and 40 percent.
 `RoundTripEdgeTests.raisingTheBarCannotAddAnExcursion` pins that it can only
 subtract now.
+
+## The bent-arm sentence named one moment and quoted another
+
+`staticElbow` reports the straighter of the two arms, rigidity-checked,
+averaged over the frames where the climber was still. Its own doc comment
+says why the mean of both arms is wrong: the readings are bimodal and the
+mean "is not a position anybody was in".
+
+`worstStaticElbowWindow` scored the mean of both arms, with no rigidity
+filter, against a hardcoded speed instead of `stillSpeed`. So the stretch a
+climber was sent to look at was the worst stretch of a different measurement
+from the one the sentence quoted, and the sentence quoted the whole-climb
+average while naming that stretch. Measured across the six clips, as the
+number the sentence would have said against the number in the window it
+pointed at:
+
+| clip | said | in the window it pointed at |
+|---|---|---|
+| climb0514 | 145 | 146 |
+| katie0672 | 168 | 156 |
+| katie0673 | 150 | **80** |
+| katie0674 | 84 | 110 |
+| katie0676 | 148 | 154 |
+| realclimb | 120 | **73** |
+
+A hundred and fifty degrees is a nearly straight arm. Eighty is a right
+angle. Both engines now use one shared `MetricsEngine.holdingElbow`, the
+window is scored on the quantity the sentence is about, and the sentence
+quotes the window and names it: "At 0:07 your arms sat at about 83 degrees
+while you were still, for 1.0 seconds."
+
+`MessageNumbersTests` used to assert the sentence quoted the whole-climb
+average, which pinned the defect. It now asserts the sentence quotes the
+window it points at.

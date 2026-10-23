@@ -758,6 +758,31 @@ enum MetricsEngine {
     /// bimodal exactly as that predicts, a quarter of them below 51 degrees and
     /// a quarter above 145, averaging to 101, which is not a position anybody
     /// was in.
+    /// The angle of the arm that is holding the climber up, in one frame: the
+    /// straighter of the two, read only from arms whose segments came out the
+    /// length they are elsewhere in the clip, and only when the reading is
+    /// physically possible.
+    ///
+    /// Shared, because it was not. `staticElbow` averaged this and
+    /// `FindingEngine.worstStaticElbowWindow` scored the mean of both arms
+    /// with no rigidity filter, so the window a climber was told to look at
+    /// was the worst moment of a different measurement from the one the
+    /// sentence quoted. On katie0673 that sentence would have said a hundred
+    /// and fifty degrees, which is nearly straight, while pointing at a
+    /// stretch where this reads eighty.
+    static func holdingElbow(_ f: PoseFrame, lengths: [JointID: Double]) -> Double? {
+        var arms: [Double] = []
+        for side in [(JointID.leftShoulder, JointID.leftElbow, JointID.leftWrist),
+                     (JointID.rightShoulder, JointID.rightElbow, JointID.rightWrist)] {
+            guard let s = f.pt(side.0), let e = f.pt(side.1), let w = f.pt(side.2),
+                  armIsRigid(f, shoulder: side.0, elbow: side.1, wrist: side.2, lengths: lengths)
+            else { continue }
+            let a = angle(at: e, from: s, to: w)
+            if a >= plausibleElbow { arms.append(a) }
+        }
+        return arms.max()
+    }
+
     static func staticElbow(frames all: [PoseFrame], times: [Double]) -> Double {
         // Filtered here rather than trusted from the caller. The speed series is
         // built from the frames that have a centre of mass, so indexing it
@@ -773,16 +798,7 @@ enum MetricsEngine {
 
         for (i, frame) in frames.enumerated() {
             guard i < speeds.count, speeds[i] < still else { continue }
-            var arms: [Double] = []
-            for side in [(JointID.leftShoulder, JointID.leftElbow, JointID.leftWrist),
-                         (JointID.rightShoulder, JointID.rightElbow, JointID.rightWrist)] {
-                guard let s = frame.pt(side.0), let e = frame.pt(side.1), let w = frame.pt(side.2),
-                      armIsRigid(frame, shoulder: side.0, elbow: side.1, wrist: side.2, lengths: lengths)
-                else { continue }
-                let a = angle(at: e, from: s, to: w)
-                if a >= plausibleElbow { arms.append(a) }
-            }
-            if let holding = arms.max() { angles.append(holding) }
+            if let holding = holdingElbow(frame, lengths: lengths) { angles.append(holding) }
         }
         guard !angles.isEmpty else { return 180 }
         return angles.reduce(0, +) / Double(angles.count)
