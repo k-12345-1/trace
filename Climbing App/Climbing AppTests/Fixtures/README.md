@@ -49,6 +49,26 @@ up.
 
 If you have it, adding it is worth more than adding a new clip.
 
+## The component ceilings are reachable
+
+Each part of the cost is divided by a ceiling, the reading at which that
+measure is as bad as it gets. A ceiling nothing ever approaches is a component
+that can never carry its weight. Checked across the six clips, as the highest
+cost each component reached:
+
+| component | ceiling | worst seen | as a cost |
+|---|---|---|---|
+| Bent arms | 95 degrees | 84 degrees | 1.00 |
+| Round trips | 35% of travel | 24% | 0.68 |
+| Between moves | 45% of travel | 21% | 0.48 |
+| Hanging about | 50% of the climb | 11% | 0.23 |
+| Re-lifting | 60% re-climbed | 12% | 0.20 |
+
+Nothing is stranded. Two reach or approach their ceiling and the rest are low
+because these climbers do not do much of those things, which is a fact about
+the clips and not about the constants. Another check that found nothing, kept
+so it is not run again.
+
 ## What footage is for
 
 Every threshold in the analysis should carry the measurement that justifies it,
