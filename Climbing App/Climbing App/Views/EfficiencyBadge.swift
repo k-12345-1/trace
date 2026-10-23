@@ -92,9 +92,26 @@ struct EfficiencyCard: View {
             // disagrees, because the row is showing two quantities and the
             // bar can only be one of them.
             //
-            // Left as it was, which is the state this screen was designed in.
-            // What would settle it is a decision about what the bar is for,
-            // and that is not a measurement question.
+            // One fact that both earlier passes over this missed, and that
+            // tilts the case: the rows are already ordered by contribution.
+            // `EfficiencyEngine.read` ends with
+            // `parts.sorted { $0.contribution > $1.contribution }`. So the
+            // list is ranked by one quantity and drawn by another, and on
+            // katie0676 the first row's bar is visibly shorter than the
+            // second's. A bar chart contradicting its own sort order is a
+            // plainer fault than two rows that happen to share units showing
+            // a smaller percentage with a longer bar, which is what the
+            // contribution version produces.
+            //
+            // So contribution bars are probably the right answer: order, bar
+            // and sentence would all agree, and the labels would stay what
+            // they are, facts in mixed units rather than a ranked series.
+            //
+            // Left as it was anyway. This was changed once today on a
+            // judgement that rendering then refuted, and changing it back on
+            // a second judgement without anybody seeing both is how a screen
+            // ends up oscillating. Both versions have been rendered and are
+            // with whoever owns this screen. It is one line either way.
             VStack(spacing: 7) {
                 ForEach(reading.components) { part in
                     HStack(spacing: 10) {

@@ -1245,10 +1245,22 @@ the bar can only be one of them. The change was reverted: the card is back to
 cost bars, which is the state the screen was designed in, and both options are
 written down beside the code.
 
-What settles it is a decision about what the bar is for, which is not a
-measurement question. It is the one thing found today that is genuinely a
-design call rather than a correction, and rendering the card is what showed
-that, after two passes of reasoning about it had not.
+Then a third look found the fact both earlier passes had missed. The rows are
+already ordered by contribution: `EfficiencyEngine.read` ends with
+`parts.sorted { $0.contribution > $1.contribution }`. So the list is ranked by
+one quantity and drawn by another, and on katie0676 the first row's bar is
+visibly shorter than the second's.
+
+That tilts it. A bar chart contradicting its own sort order is a plainer fault
+than two rows that happen to share units showing a smaller percentage with a
+longer bar. With contribution bars the order, the bars and the sentence would
+all agree, and the labels would stay what they are: facts in mixed units,
+degrees and percentages of different things, rather than a ranked series.
+
+It is still left as it was. This was changed once today on a judgement that
+rendering refuted, and changing it back on a second judgement without anybody
+seeing both is how a screen starts oscillating. Both versions are rendered and
+the recommendation is written down. It is one line either way.
 
 ## A sweep of the results page for things that disagree with each other
 
