@@ -109,6 +109,16 @@ enum MetricsEngine {
     /// there and the rest is settling.
     static let ascentTop = 0.10
     static let topPercentile = 0.02
+    /// How far below the high point the body has to drop, and come back from,
+    /// before the trim treats it as having gone down mid-attempt rather than
+    /// topped out, in torso lengths.
+    ///
+    /// Measured on six clips: between the first moment the body is near its
+    /// peak and the last, the deepest it ever dips is 0.10, 0.10, 0.11, 0.10,
+    /// 0.20 and 0.21 torsos. That is matching hands and sitting on the top.
+    /// A climber who down-climbs mid-route drops most of the route. This sits
+    /// between the two with room on both sides.
+    static let reattemptDepth = 0.5
 
     /// How far the hips have to rise, in torso lengths, before the clip counts
     /// as climbing. A foot stepping onto the first hold lifts them about a
@@ -132,11 +142,30 @@ enum MetricsEngine {
         let peak = heights[min(heights.count - 1,
                                Int(Double(heights.count) * topPercentile))]
 
-        var kept: [PoseFrame] = []
-        for f in frames {
-            kept.append(f)
-            if let com = f.com, (com.y - peak) / torso <= ascentTop { break }
+        // Where the body is near the top of the climb.
+        let nearPeak = frames.indices.filter { i in
+            frames[i].com.map { ($0.y - peak) / torso <= ascentTop } ?? false
         }
+        guard var cut = nearPeak.first else { return frames }
+
+        // Coming back near the top after dropping well below it is a climber
+        // who came down mid-attempt and went again, not one who topped out,
+        // so the cut moves past it. Milling about at the top does not count:
+        // across six clips the deepest the body ever dips between its first
+        // and last moment near the peak is a fifth of a torso, while a real
+        // down-climb drops most of the route. Without this, a climber who
+        // gets high, comes down and climbs back to where they were has the
+        // most expensive thing in bouldering cut out of their clip before
+        // anything measures it.
+        for next in nearPeak.dropFirst() where next > cut {
+            var dip = 0.0
+            for i in cut...next {
+                if let com = frames[i].com { dip = max(dip, (com.y - peak) / torso) }
+            }
+            if dip > reattemptDepth { cut = next }
+        }
+
+        let kept = Array(frames[...cut])
         // Never trim away so much that there is nothing left to read.
         return kept.count >= 4 ? kept : frames
     }
