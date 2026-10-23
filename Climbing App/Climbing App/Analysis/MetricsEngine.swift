@@ -440,6 +440,28 @@ enum MetricsEngine {
     /// a climber is shown is likelier to be high than low. Worth knowing
     /// before anybody tightens `deadpointWindow` or reads the millisecond
     /// figure as precise.
+    ///
+    /// The obvious fix was then tried and does not work, which is worth
+    /// recording so it is not tried again. A hand thrown to a hold crosses a
+    /// distance and a hand re-settling where it already is does not, so a
+    /// floor on how far the hand came should separate them.
+    ///
+    /// It does not. Measuring every hand settle on climb0514, the suspect one
+    /// at 18.08 came 1.52 torsos with a peak of 10.0 a second and the clean
+    /// one at 8.74 came 1.54 torsos with a peak of 10.7. They are the same
+    /// event by both measures. The existing floor of 0.25 is nowhere near
+    /// either, and no floor separates 1.52 from 1.54.
+    ///
+    /// Which says the likelier explanation is the one the footage already
+    /// suggested: the left wrist's tracked position wanders between 17.9 and
+    /// 18.07 while the arm is visibly extended on the hold, so the settle is
+    /// detected late. That is tracking quality, not a classification error,
+    /// and nothing in this file can fix it.
+    ///
+    /// One figure from that sweep is worth keeping for when realclimb's
+    /// footage turns up: its second dynamic move came 0.31 torsos, just over
+    /// the floor, against 0.95 for the first and 1.5 for both of
+    /// climb0514's. That is the one to watch first.
     static func deadpointOffsets(frames: [PoseFrame], times: [Double]) -> [Double] {
         let path = frames.compactMap { $0.com }
         guard path.count > 6, times.count == path.count else { return [] }

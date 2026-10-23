@@ -1145,3 +1145,33 @@ watched.
 
 The point generalises past this finding: filming one member of a count checks
 the finding fires, and filming all of them checks the number.
+
+## The fix for the deadpoint bias, tried and refuted
+
+A hand thrown to a hold crosses a distance; a hand re-settling where it
+already is does not. So a floor on how far the hand came should separate the
+clean catch at 8.74s from the suspect one at 18.08s.
+
+It does not. Every hand settle on climb0514, by how far the hand came:
+
+| at | came | peak speed | counted as dynamic |
+|---|---|---|---|
+| L 18.08s | **1.52 torsos** | 10.0/s | yes, the suspect one |
+| R 8.74s | **1.54 torsos** | 10.7/s | yes, the clean one |
+| L 3.84s | 2.27 | 12.4/s | no |
+| L 11.48s | 2.49 | 15.7/s | no |
+| R 14.23s | 0.35 | 13.5/s | no |
+| R 20.50s | 0.27 | 2.8/s | no |
+
+1.52 against 1.54. They are the same event by both measures, and no floor
+separates them. The existing floor of 0.25 is nowhere near either.
+
+So the likelier explanation is the one the footage suggested: the left wrist's
+tracked position wanders between 17.9 and 18.07 while the arm is visibly
+extended on the hold, and the settle is detected late because of it. That is
+tracking quality rather than a classification error, and no threshold in the
+analysis fixes it.
+
+One figure worth keeping for when realclimb's footage turns up: its second
+dynamic move came 0.31 torsos, just over the floor, against 0.95 for its first
+and 1.5 for both of climb0514's. That is the contact to watch first.
