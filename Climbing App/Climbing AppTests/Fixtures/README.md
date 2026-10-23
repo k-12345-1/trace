@@ -2073,10 +2073,18 @@ than two rows whose units differ, so the choice stands.
 
 ## katie0675, the seventh clip, and what "tracking" means on the screen
 
-There are seven fixtures, not six. Every list in this file and every suite
-that sweeps the set uses the six in `HeldPositionTests.clips`, and
-katie0675 is in neither. Its video is in Downloads like the others, so it
-can be checked, and it had never been.
+There are seven fixtures, not six, and katie0675 is the one every list in
+this file leaves out.
+
+It is not, as first written here, outside every sweep in the suite: both
+`WhatAClimberSeesTests` and `GradeAgreesTests` already ran all seven, and the
+snapshot of what a climber reads has pinned `katie0675 | declined` the whole
+time. What it sat outside was the six-clip engine sweeps, the ones in
+`HeldPositionTests`, `FlaredElbowTests`, `RoundTripEdgeTests`,
+`AscentScopeTests`, `PlacementTests`, `StepTests` and `MessageNumbersTests`,
+where the six names were typed out by hand each time. So its climber-facing
+output was pinned and its engines were never swept. Its video is in Downloads
+like the others, so the clip itself could be checked, and it had not been.
 
 The app declines to rate it. `CONF=1 ./judge <clips>` prints the figure the
 decline sentence quotes:
@@ -2111,6 +2119,11 @@ as the landing undercount seen from the climber's side: the confidence shown
 is about finding a person, and several findings depend on finding a
 particular hand.
 
-Also worth fixing when somebody next touches the suites: the six-clip list is
-hardcoded in `HeldPositionTests` and copied by eye elsewhere, which is why a
-whole clip sat outside every sweep.
+The copying is fixed rather than noted. `Fixtures` in `KatieClimbsTests`
+names the clips once: `all` is the seven, `rated` is the six the app will
+give a reading for, and `declined` is katie0675, which tracks at 42 percent.
+A sweep that asserts something about a reading now says so by using `rated`
+rather than by leaving a name out of a hand-typed list, and
+`everyFixtureIsInAList` reads the fixtures out of the bundle and fails if any
+of them is missing from `all`. Adding a clip and forgetting to list it is now
+a failing test rather than something nobody notices.

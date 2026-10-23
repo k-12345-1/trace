@@ -85,8 +85,7 @@ struct RoundTripEdgeTests {
     /// dropping it to nothing changes no reading anywhere, and every call is
     /// made by minimumAmplitude. That is where the scrutiny belongs.
     @Test func theTravelBarDecidesNothing() throws {
-        for name in ["climb0514", "katie0672", "katie0673", "katie0674",
-                     "katie0676", "realclimb"] {
+        for name in Fixtures.rated {
             let frames = try climbing(name)
             let asItIs = WasteEngine.read(frames: frames)
             let withoutIt = WasteEngine.read(frames: frames, travel: 0)
@@ -108,7 +107,7 @@ struct RoundTripEdgeTests {
     ///
     /// Raising the bar may now only take excursions away.
     @Test func raisingTheBarCannotAddAnExcursion() throws {
-        for name in ["climb0514", "katie0672", "katie0673", "katie0674", "katie0676", "realclimb"] {
+        for name in Fixtures.rated {
             let frames = try climbing(name)
             var previous = Int.max
             var previousShare = Double.infinity

@@ -86,7 +86,7 @@ extension AscentScopeTests {
     /// the peak, so none of them should keep their top-out.
     @Test func toppingOutIsStillTrimmed() throws {
         final class Token {}
-        for name in ["climb0514", "katie0672", "katie0673", "katie0674", "katie0676", "realclimb"] {
+        for name in Fixtures.rated {
             guard let url = Bundle(for: Token.self).url(forResource: name, withExtension: "json")
             else { continue }
             let raw = try JSONDecoder().decode([PoseFrame].self, from: Data(contentsOf: url))

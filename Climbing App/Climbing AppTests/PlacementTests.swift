@@ -40,7 +40,7 @@ struct PlacementTests {
     /// precision finding about where a foot had settled.
     @Test func theClipsContainStepsToNewHolds() throws {
         var total = 0
-        for name in ["climb0514", "katie0672", "katie0673", "katie0674", "katie0676", "realclimb"] {
+        for name in Fixtures.rated {
             let frames = MetricsEngine.ascent(try clip(name))
             let torso = try #require(MetricsEngine.medianTorso(frames))
             let steps = TechniqueEngine.steps(in: frames, torso: torso)

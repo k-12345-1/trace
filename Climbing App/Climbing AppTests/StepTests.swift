@@ -56,8 +56,7 @@ struct StepTests {
     /// it, rather than a climber quietly stopping being told something.
     @Test func theThrowRuleHidesNothing() throws {
         let bundle = Bundle(for: StepToken.self)
-        for name in ["climb0514", "katie0672", "katie0673", "katie0674",
-                     "katie0676", "realclimb"] {
+        for name in Fixtures.rated {
             guard let url = bundle.url(forResource: name, withExtension: "json"),
                   let raw = try? JSONDecoder().decode([PoseFrame].self,
                                                       from: Data(contentsOf: url))

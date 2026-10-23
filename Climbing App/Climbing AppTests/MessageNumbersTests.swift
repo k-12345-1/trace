@@ -20,8 +20,7 @@ import Foundation
 struct MessageNumbersTests {
 
     private final class BundleToken {}
-    private static let clips = ["climb0514", "katie0672", "katie0673",
-                                "katie0674", "katie0676", "realclimb"]
+    private static let clips = Fixtures.rated
 
     private func clip(_ name: String) throws -> [PoseFrame] {
         let url = try #require(Bundle(for: BundleToken.self).url(forResource: name, withExtension: "json"))

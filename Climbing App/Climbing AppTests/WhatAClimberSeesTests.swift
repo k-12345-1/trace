@@ -32,8 +32,7 @@ struct WhatAClimberSeesTests {
 
     private final class BundleToken {}
 
-    private static let clips = ["climb0514", "katie0672", "katie0673", "katie0674",
-                                "katie0675", "katie0676", "realclimb"]
+    private static let clips = Fixtures.all
 
     /// One line per thing shown: the grade, then each finding.
     private func shown(_ name: String) throws -> [String] {

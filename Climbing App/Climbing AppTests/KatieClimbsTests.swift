@@ -4,6 +4,32 @@ import Foundation
 
 private final class KatieToken {}
 
+/// The fixture clips, named once.
+///
+/// This list used to be typed out in ten places, six names at a time, and
+/// copied by eye. katie0675 was in none of them: it sat outside every sweep
+/// in the suite, and the omission was invisible because there was nothing to
+/// compare the lists against. `everyFixtureIsInALIst` below is that
+/// something.
+enum Fixtures {
+    /// Every clip in the Fixtures folder.
+    static let all = ["climb0514", "katie0672", "katie0673", "katie0674",
+                      "katie0675", "katie0676", "realclimb"]
+
+    /// The ones the app will give a reading for.
+    ///
+    /// katie0675 tracks at 42 percent, which is under the bar, so the app
+    /// says it could not see the clip clearly and offers no rating and no
+    /// findings. A sweep that asserts something about a reading has nothing
+    /// to assert on it, so those sweeps use this list and say why by using
+    /// it rather than by leaving a name out.
+    static let rated = all.filter { $0 != "katie0675" }
+
+    /// And the ones it declines, so the decline has a sweep of its own.
+    static let declined = all.filter { !rated.contains($0) }
+}
+
+
 /// What the app says about the app's own climber.
 ///
 /// Five clips of her, filmed from the floor the way the app asks, tracked
@@ -12,7 +38,7 @@ private final class KatieToken {}
 /// against real climbing rather than against synthetic fixtures alone.
 @Suite("Her own climbs", .serialized)
 struct KatieClimbsTests {
-    static let clips = ["katie0672", "katie0673", "katie0674", "katie0675", "katie0676"]
+    static let clips = Fixtures.all.filter { $0.hasPrefix("katie") }
 
     static func frames(_ name: String) throws -> [PoseFrame] {
         let url = try #require(Bundle(for: KatieToken.self).url(forResource: name, withExtension: "json"))
@@ -44,5 +70,28 @@ struct KatieClimbsTests {
             for f in findings { print("KATIE \(name)   \(f.severity.label) · \(f.kind.title) @\(FindingEngine.timecode(f.start)): \(f.message)") }
             if findings.isEmpty { print("KATIE \(name)   clean") }
         }
+    }
+
+    /// No clip sits outside every list again.
+    ///
+    /// Reads the fixtures out of the bundle rather than trusting the names
+    /// above, so adding a clip and forgetting to list it fails here instead
+    /// of going unnoticed for however long katie0675 did.
+    @Test func everyFixtureIsInAList() throws {
+        let bundle = Bundle(for: KatieToken.self)
+        let urls = bundle.urls(forResourcesWithExtension: "json", subdirectory: nil) ?? []
+        var found: Set<String> = []
+        for url in urls {
+            guard let data = try? Data(contentsOf: url),
+                  let frames = try? JSONDecoder().decode([PoseFrame].self, from: data),
+                  frames.count > 50
+            else { continue }
+            found.insert(url.deletingPathExtension().lastPathComponent)
+        }
+        #expect(!found.isEmpty, "no pose fixtures were found in the bundle at all")
+        #expect(found == Set(Fixtures.all),
+                "the fixtures on disk are \(found.sorted()) and Fixtures.all says \(Fixtures.all.sorted())")
+        #expect(Set(Fixtures.rated).isSubset(of: Set(Fixtures.all)))
+        #expect(Set(Fixtures.rated).isDisjoint(with: Set(Fixtures.declined)))
     }
 }

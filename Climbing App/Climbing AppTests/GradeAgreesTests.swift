@@ -24,8 +24,7 @@ struct GradeAgreesTests {
             PoseTracker.rejectingImpossibleMoves(frames)))
     }
 
-    private static let names = ["climb0514", "katie0672", "katie0673", "katie0674",
-                                "katie0675", "katie0676", "realclimb"]
+    private static let names = Fixtures.all
 
     /// The cap only ever takes a grade away, and only for a leak the cost is
     /// made of.
