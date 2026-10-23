@@ -1727,3 +1727,92 @@ found it a fourth reach and the rate fell just under its bar, which is the
 right direction for a climb whose true rate is nearer three in eleven, but it
 is a threshold crossing rather than a measurement, and it is recorded that
 way rather than claimed as a verification.
+
+## The cues on the clips that have footage, checked one at a time
+
+The efficiency ratings and the remaining findings had never been looked at,
+only confirmed to be unchanged by other work. Everything on a clip whose
+video is in the repo has now been filmed. Nothing below changed any code.
+
+**katie0674, bent arms while static, DOMINANT.** "At 0:07 your arms sat at
+about 83 degrees while you were still, for 1.0 seconds."
+`WINDOWFILM=katie0674:7.4:8.8:10` shows both arms folded through the whole
+strip, hands at shoulder height, elbows out. The per-tile angles run 51-62 on
+the left and 77-85 on the right, and `holdingElbow` reports the straighter
+arm, which is where 83 comes from. Her body barely moves: the centre of mass
+runs between -0.016 and +0.006 torsos a second across ten tiles, and her
+position on the wall is almost identical in the first tile and the last.
+Accurate, including the word still, which is the word the lock-off finding
+got wrong.
+
+That also verifies the efficiency component behind it, bent arms at 1.00,
+which is 0.180 of katie0674's 0.319 and the reason the climb reads Mixed.
+
+**climb0514, stepping too high, 3 of 6.** `STEPFILM` writes a strip per step.
+All three flagged steps are real: at 6.99s her right foot comes off low and
+lands with the knee tucked and the foot level with or above the hip line
+(reported 0.41 torsos above the hips); at 10.38s and 15.05s a foot comes from
+low to a hold just under hip height (0.13 and 0.15 below, against a bar of
+0.35). The four not flagged sit at 0.46, 0.86, 0.96 and 1.23, nowhere near
+the line.
+
+The denominator was spot-checked rather than established: over
+`climb0514:11.8:17.8` the engine reports four steps and about four is what
+can be counted by eye, so there is no sign here of the kind of undercount
+the reach detector has. That is one six-second window, not the whole clip.
+
+**katie0676, round trips, 12 percent of travel.** The single excursion is
+4.49-6.03s, 1.23 torsos, and it is 0.096 of her 0.238, the largest part of
+her rating. `WINDOWFILM=katie0676:4.3:6.3:10` shows her reach up the blue
+volume with her left hand while the centre of mass rises through three tiles,
+then come back down through five, ending at about the height she left, then
+go again. Travel that ended where it began, which is what the component says.
+
+## The round trip on climb0514 is real, and the ascent must keep it
+
+This one was nearly deleted, and the test that stopped it was doing its job.
+
+`ascentTop` decides where the climb is cut, and everything downstream can
+only charge for what is inside that cut. It stood at a tenth of a torso below
+the peak height. Widening it to a fifth looked well founded: the comment on
+`reattemptDepth` records that across these six clips the deepest the body
+dips between its first and last moment near the peak is a fifth of a torso,
+so a tenth is narrower than the settling band and finds whichever moment of
+the settling is highest rather than the first arrival. On climb0514 it moved
+the cut from 22.73s to 18.32s, and `TOPS` shows that is the only clip it
+moves by more than 0.7 seconds.
+
+It also took climb0514's round trip with it: 16 percent of her travel and 46
+percent of her whole efficiency cost, and the rating went from Efficient at
+0.276 to Very efficient at 0.118. The story fitted. She catches the hold
+tagged Finish at 17.65s, and from 18.3s she is hanging off it with her feet
+cut loose, swinging inside a band a fifth of a torso wide for four seconds,
+with her highest instant at 23.28s in the middle of the swing. Being charged
+for swinging on a finished route is exactly the kind of thing this file is
+for.
+
+`RoundTripEdgeTests.theVerifiedExcursionIsReported` failed, and its comment
+said somebody had already watched that window and called it real. So it was
+filmed to the end of the clip rather than argued about, which needed the
+harness run with the cut disabled because the filmstrip trims to the ascent
+too.
+
+She had not finished. `WINDOWFILM=climb0514:21.3:25.9:10` shows her still
+hanging off the purple hold with one hand at 21.3s, bringing her right hand
+up over the next second and a half, matching the hold at about 22.8s, then
+downclimbing and dropping to the mat at 25.4s. A crop of her hands at 19.5s
+and 21.0s shows the right hand on a pink hold, not on the finish. The four
+seconds the widened cut would have thrown away are the hardest part of the
+climb, and the swinging in them is the most wasted travel in it.
+
+So the tolerance is back at a tenth and the reasoning is written beside it.
+The settling-band argument is sound and does not apply to a climber who is
+still working, and nothing in the geometry told the two apart: only watching
+the rest of the clip did.
+
+Two things worth keeping from it. `TOPS=1 ./judge <clips>` prints where each
+ascent is cut against the first arrival at the top at several tolerances, and
+`TAIL=clip:from:to` prints height above the lowest point, which is how the
+four-second plateau was found. And the rule the near miss suggests: when a
+change deletes a finding that a comment says somebody watched, watch it again
+before believing the change.

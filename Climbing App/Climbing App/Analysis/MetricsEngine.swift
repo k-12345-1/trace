@@ -107,6 +107,23 @@ enum MetricsEngine {
     /// spiked frames cannot move it. The cut is then the first frame within a
     /// tenth of a torso length of that, because anything that close has got
     /// there and the rest is settling.
+    ///
+    /// A tenth and not a fifth, and the difference is four and a half seconds
+    /// of climb0514. Widening it to a fifth was tried, on the argument that
+    /// the comment on `reattemptDepth` below measures the settling band at a
+    /// fifth of a torso, so a narrower tolerance finds the highest moment of
+    /// the milling rather than the first arrival. On climb0514 that moved the
+    /// cut from 22.73s to 18.32s and took the round trip at 17.6s with it,
+    /// which looked like a fix: she catches the hold tagged Finish at 17.65s
+    /// and hangs there.
+    ///
+    /// She had not finished. Filmed to the end of the clip, she hangs off
+    /// that hold with one hand from 17.6s, swinging with her feet cut, brings
+    /// her right hand up and matches it at about 22.8s, then downclimbs and
+    /// drops to the mat at 25.4s. The four seconds in between are the hardest
+    /// part of the climb and the most wasted travel in it, and cutting there
+    /// would have thrown away both. The settling band argument is sound and
+    /// does not apply to a climber who is still working.
     static let ascentTop = 0.10
     static let topPercentile = 0.02
     /// How far below the high point the body has to drop, and come back from,
