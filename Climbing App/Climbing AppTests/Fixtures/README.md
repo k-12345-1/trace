@@ -770,3 +770,36 @@ was wrong, which is the fourth time that has happened today and the reason
 every number here is printed with the quantity it came from.
 
 `SILENT=1 ./judge <clips>` reproduces the table.
+
+## Re-lifting, the last climber-facing number on footage that was unchecked
+
+"12 percent of your height was gained twice" appears on katie0676 and had
+never been traced. It comes from exactly one descent: 0.36 torsos given back
+from 4.82s, regained by 6.08s.
+
+That is the same physical event as its round trip at 4.47-6.06s, which was
+filmed and confirmed: she stands up tall, reaches, and comes back down into
+the same crouch. So the re-lifting number is verified by the same footage. The
+engine already knows they are one movement, charges only the worse of the two,
+and the caveat on the card says so.
+
+The five zeros are real zeros, not silent ones. The largest drop in height
+anywhere on each clip:
+
+| clip | largest drop | reported |
+|---|---|---|
+| katie0672 | 0.07 | 0% |
+| katie0673 | 0.11 | 0% |
+| climb0514 | 0.22 | 0% |
+| katie0674 | 0.28 | 0% |
+| realclimb | 0.29 | 0% |
+| katie0676 | **0.46** | 12% |
+
+The band is 0.35, so one descent in six clips clears it. That is exactly what
+the note on `reversalDeadband` says it is for: the ordinary dip of a rock-over
+is not re-climbing.
+
+One thing worth knowing about climb0514. Its round trip at 17.6-21.3s looks
+like a big drop on film, and the re-lifting reading is zero. Both are right:
+the excursion reaches 0.46 torsos from the point it returns to, but only 0.22
+of that is height. She goes out as much as she goes down.
