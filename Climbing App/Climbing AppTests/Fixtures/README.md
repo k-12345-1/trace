@@ -983,3 +983,28 @@ what is being passed over is worth knowing before anybody decides the second
 is the right bar.
 
 `FLARESPAN=1 ./judge <clips>` reproduces it.
+
+## Which grades actually move with the weights
+
+The ranking moving matters to a climber only if the word on their screen moves
+with it. It does, for half the set.
+
+| clip | grade | under other weightings |
+|---|---|---|
+| climb0514 | Efficient | the same under every one |
+| katie0672 | Very efficient | the same under every one |
+| katie0673 | Very efficient | the same under every one |
+| katie0676 | Efficient | or Very efficient |
+| realclimb | Inefficient | or Mixed |
+| katie0674 | Mixed | **or Efficient, or Inefficient** |
+
+katie0674 spans three bands. The reason generalises and is the most useful
+thing here: her cost is almost entirely one component, bent arms, sitting at
+its ceiling of 1.00. A climb whose cost is concentrated in one measure is
+maximally sensitive to that measure's weight; a climb with its cost spread
+across several is not.
+
+So the climbers most likely to be told something unstable are the ones with a
+single dominant fault, which is also the group whose coaching is otherwise the
+most clear-cut. That is worth knowing when the graded climbs arrive: they
+should include climbs with one obvious fault and not only mixed ones.

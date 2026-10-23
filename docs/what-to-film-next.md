@@ -108,11 +108,24 @@ inefficient to mixed, so it is not a free change; and the present weights at
 least encode a view that round trips cost more than pausing, which equal
 weights discard. Without graded climbs there is no basis to prefer either.
 
+How much this reaches a climber was then measured, and it is half of them.
+Under those same weightings climb0514, katie0672 and katie0673 keep their
+grade every time; katie0676 moves between efficient and very efficient,
+realclimb between inefficient and mixed, and katie0674 spans three bands,
+efficient to inefficient.
+
+The reason generalises and should shape what gets filmed. katie0674's cost is
+almost entirely one component at its ceiling, and a climb whose cost sits in
+one measure is maximally sensitive to that measure's weight. So the climbers
+most likely to be told something unstable are the ones with a single obvious
+fault.
+
 So what would close it: a dozen climbs across a range, graded by whoever
 watched them. Somebody flailing at their limit, somebody cruising a warm-up,
-and the ordinary ones between. It does not need to be one climber. That one
-set settles the weights and the cut points together, and the weights are the
-half that also changes what sentence a climber reads.
+and the ordinary ones between. **Include climbs with one obvious fault**, not
+only mixed ones, because those are the sensitive case. It does not need to be
+one climber. That set settles the weights and the cut points together, and
+the weights are the half that also changes what sentence a climber reads.
 
 ## 5. Nothing. This was an ask and it should not have been
 

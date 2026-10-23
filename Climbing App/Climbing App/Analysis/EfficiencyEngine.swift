@@ -174,7 +174,29 @@ enum EfficiencyEngine {
     /// what order the climbs arrive in before the lines are applied.
     ///
     /// The ordering check against footage therefore supports the ends of the
-    /// scale and not the middle of it. `WEIGHTS=1 ./judge` reproduces this.
+    /// scale and not the middle of it.
+    ///
+    /// Then the question a climber is actually affected by, which is not the
+    /// ranking but the word on their screen. The grade each clip gets under
+    /// those same weightings:
+    ///
+    ///   climb0514  Efficient       under every one
+    ///   katie0672  Very efficient  under every one
+    ///   katie0673  Very efficient  under every one
+    ///   katie0676  Efficient       or very efficient
+    ///   realclimb  Inefficient     or mixed
+    ///   katie0674  Mixed           or efficient, or inefficient
+    ///
+    /// Half the set is robust and half is not, and katie0674 spans three
+    /// bands. The reason is worth keeping, because it generalises: her cost
+    /// is almost entirely one component, bent arms, sitting at its ceiling of
+    /// 1.00. A climb whose cost is concentrated in one measure is maximally
+    /// sensitive to that measure's weight, and a climb with its cost spread
+    /// across several is not. So the climbers most likely to be told
+    /// something unstable are the ones with a single dominant fault, which is
+    /// also the group the coaching is most confident about.
+    ///
+    /// `WEIGHTS=1 ./judge` reproduces this.
     static let wasteWeight  = 0.28
     static let liftWeight   = 0.24
     static let wanderWeight = 0.18
