@@ -462,6 +462,35 @@ enum MetricsEngine {
     /// footage turns up: its second dynamic move came 0.31 torsos, just over
     /// the floor, against 0.95 for the first and 1.5 for both of
     /// climb0514's. That is the one to watch first.
+    ///
+    /// Then a second attempt, which found something better than a fix.
+    ///
+    /// Speed is not the only way to ask when a hand landed, and it has two
+    /// opposite faults: late when the tracked point jitters, early when the
+    /// hand decelerates into the hold. Two alternatives were measured. One
+    /// asks when the wrist stops spreading about its own short-window median,
+    /// which a jittering but stationary point passes and a travelling one
+    /// does not. The other takes where the wrist comes to rest and walks back
+    /// to the first frame within a tenth of a torso of it.
+    ///
+    /// On climb0514's suspect contact the three give 18.08, about 17.71, and
+    /// 17.98, against an apex at 17.66. That is 417ms, 50ms and 317ms for one
+    /// event: a spread about as wide as the measurement. On its clean contact
+    /// they give 167ms and 50ms, and on realclimb's second 33ms becomes
+    /// -83ms, which crosses zero.
+    ///
+    /// So the honest statement is not that the figure is biased high. It is
+    /// that the landing time of a hand is not determinable from this data to
+    /// better than about a hundred milliseconds, and on a noisy contact not
+    /// to better than its own size. Nothing was changed, because swapping one
+    /// defensible definition for another would move every number without
+    /// making any of them more true, and the resting-place version flips a
+    /// sign on realclimb.
+    ///
+    /// What that bears on: the millisecond figure on the results screen is
+    /// shown to the nearest whole millisecond and is not that precise. If
+    /// anybody wants to act on this, the question is whether to show it at
+    /// all rather than which detector to use.
     static func deadpointOffsets(frames: [PoseFrame], times: [Double]) -> [Double] {
         let path = frames.compactMap { $0.com }
         guard path.count > 6, times.count == path.count else { return [] }

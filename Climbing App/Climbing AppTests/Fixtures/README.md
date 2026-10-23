@@ -1175,3 +1175,34 @@ analysis fixes it.
 One figure worth keeping for when realclimb's footage turns up: its second
 dynamic move came 0.31 torsos, just over the floor, against 0.95 for its first
 and 1.5 for both of climb0514's. That is the contact to watch first.
+
+## How precise the deadpoint millisecond figure is, which is not very
+
+Speed is not the only way to ask when a hand landed, and it has two opposite
+faults: late when the tracked point jitters, early when the hand decelerates
+into the hold. Two alternatives were measured against it. One asks when the
+wrist stops spreading about its own short-window median, which a jittering but
+stationary point passes and a travelling one does not. The other takes where
+the wrist comes to rest and walks back to the first frame within a tenth of a
+torso of it.
+
+| contact | apex | by speed | by spread | by resting place |
+|---|---|---|---|---|
+| climb0514 L, the suspect one | 17.66 | **+417ms** | **+50ms** | **+317ms** |
+| climb0514 R, the clean one | 8.58 | +167ms | +83ms | +50ms |
+| realclimb L | 16.44 | +200ms | | +117ms |
+| realclimb R | 16.44 | +33ms | | **-83ms** |
+
+So the honest statement is not that the figure is biased high. It is that the
+landing time of a hand is not determinable from this data to better than about
+a hundred milliseconds, and on a noisy contact not to better than its own
+size. One of realclimb's even crosses zero.
+
+Nothing was changed. Swapping one defensible definition for another would move
+every number without making any of them more true, and the resting-place
+version flips that sign.
+
+What it bears on: the results screen shows this to the nearest millisecond.
+It is not that precise. The question worth asking is whether to show the
+number at all, not which detector to compute it with, and that is a product
+decision rather than a measurement one.
