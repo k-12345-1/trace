@@ -63,7 +63,12 @@ enum LeakKind: String, Codable {
         case .wandering:
             return "Go straight to the next hold instead of setting off and correcting."
         case .mistimedDynamics:
-            return "Catch the hold at the top of the arc, not on the way up to it."
+            // Both ways, because the finding reports both. It used to say
+            // only "not on the way up to it", which is the correction for
+            // catching early and the opposite of the one a climber catching
+            // late needs, and the message beside it would be telling them to
+            // let go sooner while this told them to wait.
+            return "Catch the hold at the top of the arc, where you are weightless, rather than on the way up to it or on the way back down."
         case .unopposed:
             return "Put a foot or a hand out on the other side before you reach."
         case .overReaching:

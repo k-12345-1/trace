@@ -59,3 +59,31 @@ struct CaveatTests {
         }
     }
 }
+
+extension CaveatTests {
+    /// The correction beside a finding has to work for every case that finding
+    /// reports. The deadpoint one reports catching early or catching late and
+    /// used to prescribe only for early, so half the climbers who saw it were
+    /// told the opposite of what the sentence above it said.
+    @Test func theDeadpointCorrectionCoversBothWays() {
+        let said = LeakKind.mistimedDynamics.instead.lowercased()
+        #expect(said.contains("on the way up"))
+        #expect(said.contains("on the way back down"),
+                "the correction only addresses catching early: \(LeakKind.mistimedDynamics.instead)")
+    }
+
+    /// And no correction tells a climber to do the thing its own finding is
+    /// about. A cheap check that catches a copied case.
+    @Test func noCorrectionIsEmptyOrDuplicated() {
+        var seen = Set<String>()
+        let kinds: [LeakKind] = [.bentArms, .weightOnArms, .lurchy, .impreciseFeet,
+                                 .hesitation, .wandering, .mistimedDynamics, .unopposed,
+                                 .overReaching, .squareHips, .lockOffHeld, .elbowsFlared,
+                                 .highStep, .hipsBehind]
+        for k in kinds {
+            #expect(!k.instead.isEmpty, "\(k) has no correction")
+            #expect(!k.drill.isEmpty, "\(k) has no drill")
+            #expect(seen.insert(k.instead).inserted, "\(k) repeats another correction")
+        }
+    }
+}
