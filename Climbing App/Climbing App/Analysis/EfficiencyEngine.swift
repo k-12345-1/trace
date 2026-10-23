@@ -125,6 +125,37 @@ enum EfficiencyEngine {
     static let elbowCeiling   = 95.0
     static let pauseCeiling   = 0.50     // share of the climb spent not moving
 
+    /// Five more inherited numbers, and unlike the cut points these had never
+    /// been looked at at all. They decide the cost before it reaches a cut, so
+    /// the ordering check the footage did support is only worth something if
+    /// the ordering survives them.
+    ///
+    /// Re-ranking the six clips with the weights replaced:
+    ///
+    ///   as they are         0673 0672 0676 0514 0674 realclimb
+    ///   all five equal      0673 0672 0676 0514 0674 realclimb
+    ///   round trips heavy   0673 0672 0676 0674 0514 realclimb
+    ///   between moves heavy 0673 0672 0514 0676 0674 realclimb
+    ///   bent arms heavy     0673 0672 0676 0514 realclimb 0674
+    ///   re-lifting heavy    0673 0672 0514 0676 0674 realclimb
+    ///   hanging about heavy 0673 0672 0676 0514 0674 realclimb
+    ///
+    /// Two things fall out. The ends are solid: katie0673 and katie0672 are
+    /// the two cleanest climbs under every weighting, in that order, and
+    /// realclimb is the worst under all but one. And the weights do no
+    /// ordering work that equal weights would not do, since the neutral
+    /// ranking is identical to the current one.
+    ///
+    /// The middle three are not solid. katie0676, climb0514 and katie0674 sit
+    /// within 0.08 of each other and adjacent pairs swap under single weight
+    /// changes. climb0514 and katie0674 straddle the 0.30 cut, so the
+    /// difference between efficient and mixed on those two clips depends on
+    /// weights nobody has justified. That is a sharper statement of the gap
+    /// than the cut points alone: it is not only where the lines are, it is
+    /// what order the climbs arrive in before the lines are applied.
+    ///
+    /// The ordering check against footage therefore supports the ends of the
+    /// scale and not the middle of it. `WEIGHTS=1 ./judge` reproduces this.
     static let wasteWeight  = 0.28
     static let liftWeight   = 0.24
     static let wanderWeight = 0.18

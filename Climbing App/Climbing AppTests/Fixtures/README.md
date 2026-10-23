@@ -435,7 +435,36 @@ done on bent ones, which is the visible difference between them and the
 dominant component in both readings.
 
 This is one person watching, and not a climber. It checks the order, not the
-values. The values still need a spread of graded climbs.
+values.
+
+And it checks less of the order than it looked like. The five component
+weights are inherited numbers that had never been examined, and they set the
+cost before any cut point is applied. Re-ranking the clips with them replaced:
+
+| weighting | ranking, best first |
+|---|---|
+| as they are | 0673 0672 0676 0514 0674 realclimb |
+| all five equal | 0673 0672 0676 0514 0674 realclimb |
+| round trips heavy | 0673 0672 0676 **0674 0514** realclimb |
+| between moves heavy | 0673 0672 **0514 0676** 0674 realclimb |
+| bent arms heavy | 0673 0672 0676 0514 **realclimb 0674** |
+| re-lifting heavy | 0673 0672 **0514 0676** 0674 realclimb |
+| hanging about heavy | 0673 0672 0676 0514 0674 realclimb |
+
+The ends hold. katie0673 and katie0672 are the two cleanest under every
+weighting, in that order, and realclimb is worst under all but one. The
+weights also do no ordering work that equal weights would not do, since the
+neutral ranking is identical to the current one.
+
+The middle does not hold. katie0676, climb0514 and katie0674 sit within 0.08
+of each other and adjacent pairs swap under single weight changes. climb0514
+and katie0674 straddle the 0.30 cut, so whether those two read efficient or
+mixed depends on weights nobody has justified.
+
+So the ordering check against footage supports the ends of the scale and not
+the middle, and the open question is larger than the cut points alone: it is
+also what order the climbs arrive in before any line is applied. A spread of
+graded climbs is still the only thing that closes it.
 
 ## How much a round trip is actually charged
 
