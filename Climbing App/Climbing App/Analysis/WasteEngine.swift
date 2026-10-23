@@ -36,6 +36,24 @@ enum WasteEngine {
     /// started every other frame. Requiring the excursion to reach half a torso
     /// length from its start is what tells a round trip from a noise floor.
     static let minimumAmplitude = 0.5
+    //
+    // Unlike the flare and the lock-off, which the clips miss by ten times
+    // over, this one decides a case. On climb0514 the climber leaves a
+    // position at 17.6 seconds, drops down and out, and is back in the same
+    // place by 21.3 having travelled 2.15 torso lengths for nothing. The
+    // frames were pulled and looked at: it is a real excursion, a try that
+    // did not work and a recovery. It reaches 0.46 of a torso from the point
+    // it returns to, and so is not reported.
+    //
+    // The next nearest misses on the other clips are 0.35, well clear, and
+    // katie0672 never departs and returns at all. So the line currently sits
+    // between one verified real excursion and everything else, which means it
+    // is the number that decides that clip rather than a formality.
+    //
+    // Left where it is. One example is not enough to move a threshold on, and
+    // moving it to admit the single case that a person eyeballed is how the
+    // numbers this session spent its time unpicking were arrived at. Written
+    // down instead, so whoever has more footage knows exactly where to look.
     /// No excursion is allowed to run longer than this, so one long climb does
     /// not collapse into a single "round trip".
     static let maximumSeconds = 8.0
