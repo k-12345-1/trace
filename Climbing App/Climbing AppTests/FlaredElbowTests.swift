@@ -58,7 +58,7 @@ struct FlaredElbowTests {
     /// contain a chicken wing, this is the test to change.
     @Test func itSaysNothingOnTheClipsWeHave() throws {
         final class Token {}
-        for name in ["katie0672", "katie0673", "katie0674", "katie0676", "realclimb"] {
+        for name in ["climb0514", "katie0672", "katie0673", "katie0674", "katie0676", "realclimb"] {
             guard let url = Bundle(for: Token.self).url(forResource: name, withExtension: "json")
             else { continue }
             let raw = try JSONDecoder().decode([PoseFrame].self, from: Data(contentsOf: url))

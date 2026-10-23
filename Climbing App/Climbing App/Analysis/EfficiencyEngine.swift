@@ -230,8 +230,29 @@ enum EfficiencyEngine {
         let charged = byFamily.reduce(0.0) { $0 + ($1.map(\.contribution).max() ?? 0) }
         let cost = total > 0 ? charged / total : 0
 
-        return Reading(grade: grade(for: cost), cost: cost,
+        return Reading(grade: capped(grade(for: cost), by: climb.findings), cost: cost,
                        components: parts.sorted { $0.contribution > $1.contribution })
+    }
+
+    /// The grade cannot sit above what the page under it says.
+    ///
+    /// The cost is built from five components and the findings are fourteen
+    /// kinds, so a fault with no component behind it moved the words on the
+    /// page and left the grade alone. With six clips that shows up directly:
+    /// katie0514 came out very efficient under two moderate findings while
+    /// katie0676 came out mixed under a moderate and a minor. The same
+    /// severity has to mean the same thing on the same screen, and a reader
+    /// is entitled to assume the headline agrees with the list beneath it.
+    ///
+    /// Only ever downward. The findings can take a grade away and never give
+    /// one, because a climb nothing was found wrong with may still have been
+    /// wasteful in ways the findings do not name.
+    static func capped(_ grade: Grade, by findings: [Finding]) -> Grade {
+        switch findings.map(\.severity).max() ?? .negligible {
+        case .dominant, .costly: return min(grade, .mixed)
+        case .moderate:          return min(grade, .efficient)
+        default:                 return grade
+        }
     }
 
     static func grade(for cost: Double) -> Grade {

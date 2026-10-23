@@ -24,7 +24,7 @@ struct GradeAgreesTests {
             PoseTracker.rejectingImpossibleMoves(frames)))
     }
 
-    private static let names = ["katie0672", "katie0673", "katie0674",
+    private static let names = ["climb0514", "katie0672", "katie0673", "katie0674",
                                 "katie0675", "katie0676", "realclimb"]
 
     @Test func aCostlyLeakIsNeverCalledEfficient() throws {
@@ -46,6 +46,14 @@ struct GradeAgreesTests {
                 #expect(reading.grade.rawValue <= 3,
                         "\(name) shows a \(worst.label) finding and grades \(reading.grade.label)")
             }
+            // And the top of the scale is for a climb with nothing named on
+            // it. climb0514 used to take it while showing two moderate
+            // findings, because neither of them feeds a cost component: the
+            // grade is built from five things and the findings are fourteen.
+            if worst >= .moderate {
+                #expect(reading.grade != .veryEfficient,
+                        "\(name) shows a \(worst.label) finding and still grades \(reading.grade.label)")
+            }
             // And the other way: a climb nothing was found wrong with should
             // not be told it climbed badly.
             if findings.isEmpty {
@@ -53,7 +61,7 @@ struct GradeAgreesTests {
                         "\(name) has no findings and grades \(reading.grade.label)")
             }
         }
-        #expect(read >= 5, "only \(read) clips were graded; the bundle lost fixtures")
+        #expect(read >= 6, "only \(read) clips were graded; the bundle lost fixtures")
     }
 
     /// The worst component named under the grade has to be the one the grade is

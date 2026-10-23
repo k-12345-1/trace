@@ -22,7 +22,7 @@ struct PlacementTests {
     /// Nothing can be both. Every consecutive pair of placements is a
     /// repositioning, a step, or neither, and never two of those.
     @Test func everyPairIsOneThingOrTheOther() throws {
-        for name in ["katie0674", "katie0676", "realclimb"] {
+        for name in ["climb0514", "katie0674", "katie0676", "realclimb"] {
             let frames = MetricsEngine.ascent(try clip(name))
             let torso = try #require(MetricsEngine.medianTorso(frames))
             let steps = TechniqueEngine.steps(in: frames, torso: torso)
@@ -40,7 +40,7 @@ struct PlacementTests {
     /// precision finding about where a foot had settled.
     @Test func theClipsContainStepsToNewHolds() throws {
         var total = 0
-        for name in ["katie0672", "katie0673", "katie0674", "katie0676", "realclimb"] {
+        for name in ["climb0514", "katie0672", "katie0673", "katie0674", "katie0676", "realclimb"] {
             let frames = MetricsEngine.ascent(try clip(name))
             let torso = try #require(MetricsEngine.medianTorso(frames))
             let steps = TechniqueEngine.steps(in: frames, torso: torso)
