@@ -45,7 +45,15 @@ struct DeadpointDirectionTests {
         // hold and does not move again. A teleporting hand is not a throw and
         // the reach detector is right to ignore one.
         let low = 0.62, high = 0.34
-        for i in 0..<70 {
+        // Long enough to contain its own landing. `settles` confirms a hand
+        // has stopped by requiring `settleSeconds` of quiet after it, and a
+        // hand that stops at frame 55 of 70 does not leave room for that at
+        // sixty frames a second. It used to squeak through because the old
+        // walk-back moved the start of that count earlier, which it only
+        // ever managed on noiseless synthetic frames like these: measured on
+        // climb0514 it moved none of eleven real contacts. So the clip grew
+        // rather than the gate shrinking.
+        for i in 0..<96 {
             let t = Double(i) / 60
             let s = Double(i)
             // A parabola peaking at frame 45.

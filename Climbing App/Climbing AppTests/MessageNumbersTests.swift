@@ -98,12 +98,15 @@ struct MessageNumbersTests {
                 checked += 1
             }
         }
-        // Seven, not eight: the held lock-off went silent on every fixture
-        // when the stillness test it depends on was read at the timescale its
-        // bar was set for. It still says its own number, which the injected
-        // case in InjectedFaultTests covers, but no fixture produces one for
-        // this sweep to pick up.
-        #expect(checked >= 7, "only \(checked) findings were checked; the fixtures lost clips")
+        // Five. Three kinds that used to appear on these fixtures have gone
+        // silent, each for a reason written down in the fixtures README: the
+        // held lock-off, when the stillness it depends on was read at the
+        // timescale its bar was set for; the mistimed deadpoint, when hand
+        // landings stopped being reported up to 433ms late; and the imprecise
+        // feet, which fell under its bar when the landing fix found one more
+        // reach on katie0676. Each still says its own numbers, and the
+        // injected cases cover the two that can be injected.
+        #expect(checked >= 5, "only \(checked) findings were checked; the fixtures lost clips")
     }
 
     /// And no finding says nothing. A sentence with no figures in it has to be

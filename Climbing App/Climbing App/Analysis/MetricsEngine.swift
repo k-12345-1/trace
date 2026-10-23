@@ -522,9 +522,32 @@ enum MetricsEngine {
             return path[b].y < path[a].y
         }
 
+        guard let torso = medianTorso(frames), torso > 0.02 else { return [] }
+
         var offsets: [Double] = []
         for wrist in [JointID.leftWrist, JointID.rightWrist] {
-            for contact in handContacts(frames: frames, times: times, joint: wrist) {
+            for span in ReachEngine.settles(of: wrist, in: frames, torso: torso) {
+                // Timing needs the hand to have been watched.
+                //
+                // The first attempt here asked that the hand gain height,
+                // which would have thrown away a sideways dyno, so it was
+                // the wrong question. The right one is whether the throw was
+                // seen at all: this finding tells a climber their hand
+                // arrived a tenth of a second early, and a span whose middle
+                // is missing has its travel inferred across the gap rather
+                // than measured.
+                //
+                // Measured on climb0514: the two throws this finding rests on
+                // are tracked in every frame, while a third span counted as a
+                // dynamic move, the left hand at 8.61s, is tracked in 15
+                // frames of 21 with six missing in a row. Others run at 31
+                // and 40 percent. Asked for in full, because a tenth of a
+                // second is the whole claim and there is no fraction of a
+                // missing hand that makes it safe.
+                guard (span.from...span.to).allSatisfy({ frames[$0].pt(wrist) != nil })
+                else { continue }
+                guard span.to < times.count else { continue }
+                let contact = times[span.to]
                 guard let apex = apexes.min(by: {
                     abs($0 - contact) < abs($1 - contact)
                 }) else { continue }

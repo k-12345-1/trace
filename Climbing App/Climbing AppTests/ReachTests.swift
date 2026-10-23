@@ -230,14 +230,39 @@ extension ReachTests {
 
     /// And the contact itself is still found, because a deadpoint is timed at
     /// the moment a hand lands however far it came.
+    ///
+    /// This used to say so by counting: more contacts than reaches. That held
+    /// only because a shoulder happened to be missing at the frame a settle
+    /// was reported on, and reporting landings at the moment the hand arrived
+    /// rather than a smoothing window later moved that frame and the two
+    /// counts met. The claim is about filtering, not counting, so it is now
+    /// made directly: a hand move too small to be a comparable reach still
+    /// turns up in the contact list.
     @Test("A small hand move is still a contact")
     func aSmallMoveIsStillAContact() throws {
-        let clip = try realClimbFrames().filter { $0.com != nil }
-        let contacts = MetricsEngine.handContacts(frames: clip, times: clip.map(\.time),
-                                                  joint: .rightWrist)
-        let reaches = try #require(ReachEngine.read(frames: clip)).reaches.filter { !$0.isLeft }
-        #expect(contacts.count > reaches.count,
-                "contacts \(contacts.count), reaches \(reaches.count)")
+        // Read the way the app reads it: the tracking pipeline, then the
+        // ascent, not the raw recording. `realClimbFrames` is undecorated and
+        // the other tests here want it that way.
+        let clip = MetricsEngine.ascent(PoseTracker.smooth(
+            PoseTracker.stabilizeIsolatedJoints(
+                PoseTracker.rejectingImpossibleMoves(try realClimbFrames()))))
+            .filter { $0.com != nil }
+        let torso = try #require(MetricsEngine.medianTorso(clip))
+        let times = clip.map(\.time)
+        var smallLandings: [Double] = []
+        for hand in [JointID.leftWrist, JointID.rightWrist] {
+            for span in ReachEngine.settles(of: hand, in: clip, torso: torso) {
+                guard let a = clip[span.from].pt(hand), let b = clip[span.to].pt(hand) else { continue }
+                let travelled = MetricsEngine.distance(a, b) / torso
+                guard travelled < ReachEngine.comparableTravel else { continue }
+                smallLandings.append(times[span.to])
+                let contacts = MetricsEngine.handContacts(frames: clip, times: times, joint: hand)
+                #expect(contacts.contains { abs($0 - times[span.to]) < 1e-6 },
+                        "a \(travelled) torso move landed at \(times[span.to])s and is not a contact")
+            }
+        }
+        #expect(!smallLandings.isEmpty,
+                "no hand move on this clip is below the comparable bar, so this proves nothing")
     }
 
     private func realClimbFrames() throws -> [PoseFrame] {

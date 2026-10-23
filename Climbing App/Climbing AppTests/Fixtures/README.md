@@ -1626,3 +1626,104 @@ artefact of the same bug: bent-and-still runs do occur once stillness is read
 properly, and three go past a second. What keeps the finding quiet is the
 other hand being still as well, or not tracked at all. It asserts both halves,
 so a change that makes this fire has to be a change to one of them.
+
+## The deadpoint finding was reading a landing half a second after it happened
+
+climb0514 was being told "On 2 of 2 dynamic moves your hand arrived early,
+still driving upward into the hold." Filmed, that is wrong, and the reason is
+the same shape as the stillness bug: a frame-to-frame reading compared
+against a bar set for a windowed one.
+
+`WINDOWFILM=climb0514:17.45:17.95:10` shows her left hand reaching the purple
+finish hold between 17.61s and 17.66s, and the apex is at 17.66s. She timed
+that deadpoint almost exactly. The app put the landing at 18.08s and called
+it 417ms off.
+
+`ReachEngine.settles` reports a landing where a *windowed* speed first goes
+quiet, which is late by about the window, and then tries to recover the real
+moment by walking back through frames whose *frame-to-frame* speed is under
+`settleSpeed`. The comment there predicts the failure, in its own words: on a
+noisy clip "nothing is below the line to walk back through and it stays where
+the window put it." Nobody measured it. `CONTACT=clip ./judge` does:
+
+    the walk-back moved 0 of 11 contacts on climb0514
+    every contact reported late, by 100ms to 433ms
+
+It works on synthetic frames, which have no noise, and never on real ones.
+
+**Two questions had been sharing one index.** Whether the hand stopped is
+confirmed by the window staying quiet for `settleSeconds`. When it stopped is
+a different question. The walk-back moved both at once, so fixing the
+timestamp by moving the index also moved the start of the confirmation and
+quietly relaxed the gate: done that way, katie0674 went from 0 reaches to 5
+and katie0676 from 3 to 8. So the two are now separate. The gate is read from
+where the window went quiet, exactly as before, and the landing is reported
+as the first frame the hand got within a hand's width of where it came to
+rest, scanned forward from the launch. Position has no noise floor to clear.
+Reach counts are unchanged or up by one; landings move earlier by 100 to
+433ms.
+
+climb0514's two throws now read 17ms and 50ms from the apex instead of 417ms
+and 167ms, and the finding goes silent, which is the right answer for a
+climber who caught both at the top of the arc.
+
+**A guard that was wrong, and what replaced it.** The landing fix also
+promoted a third span on climb0514 to a dynamic move: the left hand at 8.61s.
+The first attempt at excluding it asked that a dynamic move gain height. That
+is the wrong question, and the suite said so: `throwWithCatch` moves its hand
+horizontally, and a sideways dyno is still a dyno. The right question is
+whether the throw was watched at all. `GAPS=clip ./judge`:
+
+    left  17.30 -> 17.65   tracked  22/22 (100%)   longest gap 0
+    right  8.34 ->  8.63   tracked  18/18 (100%)   longest gap 0
+    left   8.28 ->  8.61   tracked  15/21  (71%)   longest gap 6 frames
+    left   9.66 -> 11.33   tracked 40/101  (40%)   longest gap 57 frames
+
+The two throws the finding rests on are tracked in every frame. The one that
+appeared is missing six in a row across the middle, so its travel is inferred
+over the gap rather than measured, and the wrist is 1.10 torsos from its
+resting place at 8.49s and 0.087 at 8.61s. A finding that tells a climber
+their hand was a tenth of a second early needs the hand to have been visible,
+in full, so that is what it now asks.
+
+**A fixture that could not contain its own event.**
+`DeadpointDirectionTests.throwClip` ran 70 frames and had the late case land
+at frame 55. Confirming a landing takes `settleSeconds`, which is 0.20, or 12
+frames at sixty a second, and 55 plus the window plus twelve is past the end.
+It used to pass only because the walk-back moved the count earlier, which it
+manages on noiseless synthetic frames and never on real ones. The clip grew
+to 96 frames rather than the gate shrinking. Its three assertions are
+unchanged.
+
+## The move count the foot finding divides by is about a third of the moves
+
+Counted by eye off `WINDOWFILM=katie0676:3.1:9.9:10`, she makes about six
+hand moves in those 6.8 seconds, roughly one every 1.1 seconds, working up
+the blue volume. `REACHCOUNT` finds four reaches in the whole 13.4 second
+ascent, and `FindingEngine.secondsPerMove` assumes one move every three
+seconds. The detector and the constant undercount together, which is what the
+comment beside them means by saying the two rates are the same rate.
+
+This reaches the climber twice. The severity is a rate per move, and the
+sentence used to print the count: "You repositioned a foot after placing it 3
+times across 3 moves", on a climb with about eleven.
+
+Only the sentence is changed, and deliberately only the sentence. The bars
+for the rate were set against the same undercounted move, so correcting the
+denominator without them would not make the finding more accurate, it would
+silence it. The number that is read by a person is now the one that is
+measured: the duration. The rate and its bars are left as an empirical pair
+and written down here as such.
+
+That is an open item, and the clean fix is to the reach detector rather than
+to either number. katie0674 is the sharpest form of it: zero reaches on a
+thirteen second climb, so its foot rate falls back to the clock entirely.
+
+**What changed for a climber, across all six clips.** climb0514 loses the
+deadpoint finding, katie0676 loses the imprecise-feet finding, and every
+efficiency cost is unchanged to three decimals: 0.276, 0.079, 0.024, 0.319,
+0.235, 0.494. katie0676's foot finding went quiet because the landing fix
+found it a fourth reach and the rate fell just under its bar, which is the
+right direction for a climb whose true rate is nearer three in eleven, but it
+is a threshold crossing rather than a measurement, and it is recorded that
+way rather than claimed as a verification.

@@ -125,6 +125,10 @@ enum ReachEngine {
     /// a thirty-second climb that contains nine, six of them inside half a
     /// second of each other.
     static let settleSpeed = 0.45
+    /// How close to its resting place a hand has to be to count as landed.
+    /// About a hand's width, which is the scale a wrist estimate wanders by
+    /// while the hand itself stays on the hold.
+    static let arrivalRadius = 0.15
     /// How long it has to stay settled before the hand is on something.
     static let settleSeconds = 0.20
     /// A hand that ended up less than this from where it set off was adjusted on
@@ -235,16 +239,48 @@ enum ReachEngine {
                 // for long enough to be sure. The window confirms the landing;
                 // reporting its far end puts every contact `settleSeconds` late,
                 // which on a deadpoint is the whole measurement.
-                if quiet == nil {
-                    var q = i
-                    while q > launch + 1, speeds[q - 1] < settleSpeed { q -= 1 }
-                    quiet = q
-                }
+                if quiet == nil { quiet = i }
+                // Two separate questions, which used to share one index.
+                //
+                // Whether the hand stopped is confirmed by the window
+                // staying quiet for `settleSeconds`, and that gate is read
+                // from where the window first went quiet, exactly as before.
+                // When it stopped is a different question, and reporting the
+                // window's answer puts every landing late by the smoothing.
+                //
+                // The old code tried to recover the moment by walking back
+                // through frames whose frame-to-frame speed was under
+                // `settleSpeed`, which is the mismatch described above this
+                // loop: at the rate the app tracks, that reading sits well
+                // over the bar even on a planted hand. Measured across
+                // climb0514 it never moved a single one of eleven contacts,
+                // and every one was reported between 100 and 433
+                // milliseconds late. On a deadpoint the landing time is the
+                // whole measurement: climb0514's finish throw lands on the
+                // hold at 17.65s and was being reported at 18.08s, which
+                // turned a catch 17ms from the apex into one 417ms past it.
+                //
+                // So the arrival is asked as a question about position,
+                // which has no noise floor to clear: the hand landed the
+                // first time it got within a hand's width of where it came
+                // to rest. Scanning forward from the launch rather than back
+                // from the quiet matters, because a wrist on a hold still
+                // wanders a couple of tenths of a torso while the body moves
+                // under it, and walking back stops at the first of those and
+                // keeps the late answer.
                 if let q = quiet, times[i] - times[q] >= settleSeconds {
-                    if let landed = frames[q].pt(hand), let origin = frames[launch].pt(hand),
+                    var landedAt = q
+                    if let rest = frames[q].pt(hand), launch + 1 <= q {
+                        for k in (launch + 1)...q where frames[k].pt(hand) != nil {
+                            if let p = frames[k].pt(hand),
+                               hypot(Double(p.x - rest.x), Double(p.y - rest.y)) / torso
+                                <= arrivalRadius { landedAt = k; break }
+                        }
+                    }
+                    if let landed = frames[landedAt].pt(hand), let origin = frames[launch].pt(hand),
                        hypot(Double(landed.x - origin.x), Double(landed.y - origin.y)) / torso
                         >= minimumTravel {
-                        out.append((launch, q))
+                        out.append((launch, landedAt))
                     }
                     moving = false
                     quiet = nil

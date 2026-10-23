@@ -37,8 +37,14 @@ struct FootRateTests {
         let frames = try realClimb()
         let m = MetricsEngine.compute(frames: frames)
         let climbing = MetricsEngine.ascent(frames)
-        let before = try #require(FindingEngine.findings(from: m, frames: climbing)
-            .first { $0.kind == .impreciseFeet })
+        // Not required to exist. katie0676 used to produce this finding and
+        // stopped when hand landings were timed correctly: that found it a
+        // fourth reach, and the rate fell just under the bar. The invariant
+        // below is the point of the test and holds either way, so it is
+        // written to hold either way rather than resting on a clip that
+        // happens to fire today.
+        let before = FindingEngine.findings(from: m, frames: climbing)
+            .first { $0.kind == .impreciseFeet }
 
         // The same climb with a third of the wrist readings dropped, which is
         // what a hand behind a volume looks like to the tracker.
@@ -53,9 +59,14 @@ struct FootRateTests {
         #expect(FindingEngine.jointSeen(thinned, [.leftWrist, .rightWrist])
                 < FindingEngine.jointSeen(climbing, [.leftWrist, .rightWrist]),
                 "the thinning did not actually remove wrists")
-        if let after {
-            #expect(after.severity <= before.severity,
-                    "losing wrists took the finding from \(before.severity.label) to \(after.severity.label)")
+        switch (before, after) {
+        case (nil, .some(let a)):
+            Issue.record("thinning the wrists invented a \(a.severity.label) finding")
+        case (.some(let b), .some(let a)):
+            #expect(a.severity <= b.severity,
+                    "losing wrists took the finding from \(b.severity.label) to \(a.severity.label)")
+        default:
+            break
         }
     }
 

@@ -66,7 +66,6 @@ struct WhatAClimberSeesTests {
     /// looked at and still read identically.
     private static let expected: [String] = [
         "climb0514 | Efficient",
-        "climb0514 | Moderate | Catching outside the deadpoint | 17.1-18.3s | On 2 of 2 dynamic moves your hand arrived early, still driving upward into the hold. Wait for the top of the arc, where you are weightless, and take it there.",
         "climb0514 | Minor | Stepping too high | 6.4-7.6s | 3 of 7 foot moves landed near hip height.",
         "katie0672 | Very efficient",
         "katie0673 | Very efficient",
@@ -74,7 +73,6 @@ struct WhatAClimberSeesTests {
         "katie0674 | Dominant | Bent arms while static | 7.5-8.5s | At 0:07 your arms sat at about 83 degrees while you were still, for 1.0 seconds.",
         "katie0675 | declined",
         "katie0676 | Efficient",
-        "katie0676 | Minor | Imprecise feet | 12.1-13.6s | You repositioned a foot after placing it 3 times across 3 moves.",
         "realclimb | Inefficient",
         "realclimb | Costly | Stepping too high | 7.7-8.9s | 2 of 3 foot moves landed near hip height.",
         "realclimb | Moderate | Bent arms while static | 12.2-13.4s | At 0:12 your arms sat at about 46 degrees while you were still, for 1.1 seconds.",

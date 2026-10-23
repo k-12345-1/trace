@@ -278,8 +278,20 @@ enum FindingEngine {
                 let severity: Severity = perMove >= 1.6 ? .costly
                                        : perMove >= 1.0 ? .moderate : .minor
                 let w = busiestFootWindow(frames: frames) ?? whole
-                let over = moves.map { "across \($0) moves" }
-                    ?? String(format: "in %.0f seconds", m.duration)
+                // Said against the clock, not against the move count.
+                //
+                // The rate below still divides by moves, because its bars
+                // were set against that same count and changing one without
+                // the other would simply silence the finding. But the
+                // sentence is read by a climber, and the move count is one
+                // we have measured to be wrong: counted by eye off
+                // katie0676, she makes about six hand moves in the 6.8
+                // seconds from 3.1s, roughly one every 1.1 seconds, where
+                // the detector finds four in the whole 13.4 second ascent
+                // and `secondsPerMove` assumes one every three. So the
+                // sentence gives the duration, which is measured, instead of
+                // a count of moves that is about a third of the moves made.
+                let over = String(format: "in %.0f seconds", m.duration)
                 out.append(Finding(
                     kind: .impreciseFeet,
                     severity: severity,
