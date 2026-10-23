@@ -836,3 +836,31 @@ are non-zero:
 | Bent arms | katie0674, realclimb, and small elsewhere | katie0674 filmed |
 | Re-lifting | katie0676 | traced to one descent, same event as its round trip |
 | Hanging about | katie0672, katie0674, realclimb | the two with footage, filmed |
+
+## The one label that looking harder does not settle
+
+katie0676's three counted repositionings: 12.97s is her feet swapping left for
+right on one grey hold and is plain. The other two, 8.66s at 0.35 torsos and
+12.40s at 0.28, were re-filmed cropped to the ankles alone, which is the move
+that resolved the 0.66 and 0.57 cases earlier.
+
+It does not resolve these. Both are small adjustments inside one cluster of
+adjacent footholds, and at that zoom the holds are small and partly under her
+shoes. Whether each foot shuffled on one hold or stepped between two touching
+ones cannot be read off the picture at any magnification.
+
+That is worth stating as a limit of a different kind from the rest. The 0.66
+and 0.57 cases were limited by how the footage had been cropped, and a better
+crop fixed them. This one is limited by the pose data carrying no hold
+positions and the holds being too small and too occluded to individuate by
+eye. More pixels will not help.
+
+What would help is something Trace already has. `RouteScanner` reads holds off
+a photograph of a wall, and the fixtures contain wall photos, but none of them
+is the wall in these climbing clips. A still of the route a clip was filmed on
+would let the holds be located and a foot move be told from a foot shuffle
+outright, rather than judged. That is a fifth thing worth filming and it is a
+photograph rather than a climb.
+
+Until then both stay as they are: within the bar, counted, and labelled as
+small adjustments among adjacent footholds rather than as verified.
