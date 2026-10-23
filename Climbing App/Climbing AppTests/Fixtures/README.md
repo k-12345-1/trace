@@ -56,3 +56,33 @@ and every detector that stays silent should carry the measurement that explains
 its silence. Those measurements come from here. The audit harness that produced
 them renders annotated frames from the videos at the paths above, so a claim
 about a climb can be looked at rather than believed.
+
+## What has been checked against the footage
+
+Every finding the app produces on a clip whose video exists has been pulled
+out and looked at. This is the record, as of 2026-10-23. If a finding changes
+its window or its wording, it drops off this list until somebody looks again:
+several entries here moved during the day as detectors were corrected, and one
+of them was wrong at its new window.
+
+| clip | finding | at | checked |
+|---|---|---|---|
+| climb0514 | Stepping too high | 6.99s | right foot lands at hip height, knee high: a high step |
+| climb0514 | Catching outside the deadpoint | 17.66s | centre of mass rising through both catches, so "early" |
+| katie0673 | Holding a lock-off | 2.11s | hands on the same pink hold, left arm bent, 1.55 to 4.00s |
+| katie0674 | Bent arms while static | 3.31s | arms at about 84 degrees while still |
+| katie0676 | Imprecise feet | 12.70s | eleven repositionings pulled and judged, ten plainly real |
+
+Also checked, as readings rather than findings:
+
+| clip | reading | checked |
+|---|---|---|
+| katie0676 | round trip, 12% of travel | stands up at 4.81s, back in the same crouch at 5.91s |
+| katie0674 | still from 6.0 to 6.9s | motionless across three frames; now measurable at full rate |
+| climb0514 | the round trip it does *not* report | real excursion at 17.6 to 21.3s, 0.46 against a bar of 0.50 |
+| climb0514, katie0676 | steps to new holds | each one a foot moving between two settled placements |
+
+Nothing on `realclimb` is on either list, and nothing can be, because its video
+does not exist. It currently produces a four second lock-off, 24 percent of
+travel in round trips, a costly high step, weight hanging off the arms, and the
+longest held elbow-out in the set. All of it is unverified.
