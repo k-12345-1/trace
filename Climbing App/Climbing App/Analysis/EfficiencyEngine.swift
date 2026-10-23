@@ -92,6 +92,25 @@ enum EfficiencyEngine {
         let components: [Component]
 
         /// The one that cost the most, which is what the grade is mostly about.
+        /// The part the card names in "Most of it was X".
+        ///
+        /// By contribution, so the weights decide it, and on two of the six
+        /// clips they decide it against what every other weighting would say.
+        /// katie0672 is the clean case: between moves and hanging about both
+        /// read a cost of 0.20, equally bad by their own measures, and the
+        /// sentence names between moves purely because its weight is 0.18
+        /// against 0.12. Under equal weights, and under four of the five
+        /// single-weight variations, the climber would be told hanging about
+        /// instead. katie0676 moves the same way.
+        ///
+        /// katie0673 and katie0674 name the same part under every weighting,
+        /// and climb0514 and realclimb under six of seven.
+        ///
+        /// Nothing here is false: it is the largest part of the cost, by the
+        /// definition of cost the page is explaining. But on a near tie the
+        /// sentence is decided by a number nobody has justified, and whoever
+        /// owns this screen should know that before trusting it. `WEIGHTS=1
+        /// ./judge` prints which clips move.
         var worst: Component? {
             components.max { $0.contribution < $1.contribution }
         }

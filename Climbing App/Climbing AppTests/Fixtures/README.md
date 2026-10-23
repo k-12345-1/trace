@@ -897,3 +897,30 @@ are verified.
 whenever a question is about holds rather than about bodies, and the ask for
 route photographs that was briefly added to what-to-film-next has been taken
 out again: the footage already answers it.
+
+## "Most of it was X" moves with the weights on two clips
+
+The efficiency card names the largest part of the cost. That is by
+contribution, which is cost times weight, so the weights decide it. Which
+component gets named, under seven weightings:
+
+| clip | names | stable? |
+|---|---|---|
+| katie0673 | Between moves | every weighting |
+| katie0674 | Bent arms | every weighting |
+| climb0514 | Round trips | six of seven |
+| realclimb | Round trips | five of seven |
+| katie0672 | **Between moves** | only two of seven; five say Hanging about |
+| katie0676 | **Round trips** | only two of seven; four say Between moves |
+
+katie0672 is the clean case. Between moves and hanging about both read a cost
+of 0.20: equally bad by their own measures. The sentence names between moves
+purely because its weight is 0.18 against 0.12. Under equal weights, and under
+four of the five single-weight variations, the climber would be told hanging
+about instead.
+
+Nothing here is false. It is the largest part of the cost by the definition of
+cost the page is explaining, and the caveat under it says the grade is a
+weighted summary rather than a measurement. But on a near tie the sentence a
+climber reads is decided by a number nobody has justified, and that is now
+recorded where the sentence is produced rather than left to be discovered.
