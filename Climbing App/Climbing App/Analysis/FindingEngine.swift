@@ -249,7 +249,26 @@ enum FindingEngine {
         // clock where they cannot, so the finding is never hostage to another
         // engine declining to read. A move takes about three seconds on real
         // footage, which is what makes the two rates the same rate.
-        let moves = ReachEngine.read(frames: frames)?.reaches.count
+        // Hand landings, not attributable reaches.
+        //
+        // This used to ask `ReachEngine.read`, which answers a different
+        // question: which hand moves are big enough to attribute a
+        // body-versus-arm share to, keeping only those past
+        // `comparableTravel` and returning nothing at all below
+        // `minimumReaches`. On katie0674 that turns four hand landings into
+        // no reading, and this finding silently fell back to the clock. A
+        // foot placement serves a hand move whatever its size, so the count
+        // is of landings.
+        //
+        // It barely moves these clips, which is the point: climb0514 goes
+        // from 8 to 10, realclimb from 6 to 7, katie0674 from nothing to 4,
+        // and the other three do not change. It stops the number being the
+        // wrong kind of number.
+        let landings = [JointID.leftWrist, JointID.rightWrist]
+            .map { MetricsEngine.handContacts(frames: frames,
+                                              times: frames.map(\.time), joint: $0).count }
+            .reduce(0, +)
+        let moves: Int? = landings > 0 ? landings : nil
         // Reaches are counted from the wrists and repositionings from the
         // ankles, and those two joints are not seen for the same share of a
         // climb: a hand spends the climb on a hold, small in the frame and

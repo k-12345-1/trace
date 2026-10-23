@@ -1816,3 +1816,76 @@ ascent is cut against the first arrival at the top at several tolerances, and
 four-second plateau was found. And the rule the near miss suggests: when a
 change deletes a finding that a comment says somebody watched, watch it again
 before believing the change.
+
+## The foot finding was asking the wrong engine how many moves there were
+
+katie0674 reports zero reaches on a thirteen second climb, which was listed
+here as an open oddity. It is not an oddity, it is two questions sharing an
+answer.
+
+`ReachEngine.read` answers: which hand moves are big enough to attribute a
+body-versus-arm share to. It keeps only those past `comparableTravel`, which
+is 0.7 torsos, and then returns `nil` entirely if fewer than
+`minimumReaches`, which is 3, survive. katie0674 has four hand landings, and
+they travel 0.67, 3.21, 0.91 and 0.47 torsos. Two clear the bar, three are
+required, so the whole reading is nothing, and the imprecise-feet finding
+silently fell back to counting against the clock.
+
+The feet question is different: a foot placement serves a hand move whatever
+its size. So the denominator is now hand landings. `MOVES=1 ./judge <clips>`
+prints both:
+
+    climb0514  21.8s   landings 10 (2.2s each)   attributable  8
+    katie0672   8.2s   landings  4 (2.0s each)   attributable  4
+    katie0673  15.8s   landings  6 (2.6s each)   attributable  6
+    katie0674  12.2s   landings  4 (3.0s each)   attributable  nil
+    katie0676  13.4s   landings  4 (3.4s each)   attributable  4
+    realclimb  23.4s   landings  7 (3.3s each)   attributable  6
+
+Nothing a climber sees changes on these six clips and every efficiency cost
+is identical. That is the point: the number was the wrong kind of number, and
+saying so costs nothing here and stops katie0674 being read as a climb with
+no hand moves in it.
+
+## How far the landing count is from the moves made, and why
+
+Still open, now measured twice and with a mechanism.
+
+Counted by eye on `WINDOWFILM=katie0676:5.0:9.0:12`, twelve tiles about a
+third of a second apart, she makes four or five hand moves in those four
+seconds: right hand up at about 5.4-5.7, left hand up at about 6.5, right
+hand again at about 7.2, both settling on the top of the volume by 7.9. The
+detector reports two landings in that window. An earlier count over
+`katie0676:3.1:9.9` gave about six moves in 6.8 seconds. So landings
+undercount moves by something like two to three times, and the table above
+showing one landing every 2.0 to 3.4 seconds is not a measurement of how
+often she moves a hand.
+
+The mechanism is visible in the spans. On katie0676 the left hand "launches"
+at 3.74s and "lands" at 7.78s, and the right at 3.39s and 7.89s. A hand is
+not in the air for four and a half seconds. `settles` sets `launch` when the
+hand first exceeds `throwSpeed` and never resets it, so when the quiet run
+that would close a span is broken, every move until the next confirmed quiet
+collapses into one span from the first launch.
+
+What breaks the quiet run, in that window, is partly the tracker rather than
+the logic. `ARRIVE=katie0676:l:5.6:7.9` shows the left wrist parked around
+1.4 torsos from its eventual place from 6.44 to 6.81, which is a landing,
+while the windowed speed reads 0.35, 0.28, 0.53, 1.19, 1.31, 0.91, 0.38,
+0.25 and never holds under the bar for the 0.20s required. The same stretch
+has the wrist missing across several short gaps.
+
+**Not fixed here, deliberately.** The repair is to let the quiet run tolerate
+a brief spike, the way `spans` already tolerates a gap, and to reset `launch`
+on a re-throw. That moves every number downstream of a hand landing at once,
+and this file now contains one case of a confident change that deleted a real
+finding and was caught only by filming the rest of the clip. The bars this
+would move against, `comparableTravel`, `secondsPerMove` and the foot rate's
+own thresholds, were all set against the current count, so the change is a
+recalibration rather than a one-line fix and wants its own pass with every
+clip filmed after it.
+
+Until then the foot rate's severity is an empirical pairing of a rate and a
+bar that were tuned together, which is written down rather than implied, and
+the sentence a climber reads gives the duration, which is measured, instead
+of the move count, which is not.
