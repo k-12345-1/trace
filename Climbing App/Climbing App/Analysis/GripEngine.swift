@@ -3,12 +3,29 @@ import Foundation
 /// What the holds on a climb ask of the hand.
 ///
 /// This is the one part of Trace that is not measured. Everything else is read
-/// off the footage; grip is not in the footage at all. Apple's body pose gives
-/// a wrist and no fingers, and on a wall the hand is on the hold, small in the
-/// frame, and hidden behind the climber's own body about half the time. Which
-/// way the fingers were arranged is not a thing a phone on the floor can see,
-/// and a reading that claimed it would be a guess wearing the clothes of a
-/// measurement.
+/// off the footage; grip is not.
+///
+/// That used to be justified by the shape of the API: body pose gives a wrist
+/// and no fingers, so the fingers were said to be unseeable. Vision also ships
+/// a hand pose request with twenty-one landmarks, and the claim was never put
+/// to it, so it has been. On a whole frame it finds nothing at all, which is
+/// no surprise when the hand is a hundredth of a 4K picture. Cropped to where
+/// body pose says the wrist is and blown up, it does far better: on katie0676
+/// it found a hand in seventy-six percent of the wrists it was given, and on
+/// katie0674 in thirty-eight.
+///
+/// Finding a hand is not reading a grip. The joint that separates a half crimp
+/// from a full one is the last knuckle, and its confidence came out at a
+/// median of 0.53 on the better clip and 0.32 on the worse one, with barely
+/// half the readings above a half on the first and a quarter on the second.
+/// That is before the obvious problem: on a hold the fingers are wrapped over
+/// the hold and behind it, which is exactly the moment the grip matters and
+/// exactly the moment they cannot be seen.
+///
+/// So the honest statement is narrower than the old one. Trace does not read
+/// your fingers, and could not read them reliably enough to name your grip on
+/// the hold you were actually pulling on. It is not that no camera could ever
+/// see them.
 ///
 /// So it is keyed to the hold types the climber tagged on the climb, and it is
 /// shown as what those holds ask for rather than as what their hands did. That
@@ -77,5 +94,5 @@ enum GripEngine {
 
     /// What this section is and is not, said on the screen rather than left to
     /// the reader to assume.
-    static let caveat = "General guidance for the holds you tagged, not a reading of your hands. No camera on the floor can see which way your fingers were arranged."
+    static let caveat = "General guidance for the holds you tagged, not a reading of your hands. Trace can often find your hand in the frame and not reliably enough to tell one grip from another on the hold you were pulling on."
 }

@@ -81,7 +81,7 @@ extension GripPlate {
 
     /// What this section is and is not, before any of it is read.
     static let caution = [
-        "Grip is the one thing in Trace that is not measured. No camera on the floor can see which way your fingers were arranged, so this is general guidance for the holds you tagged, not a reading of your hands.",
+        "Grip is the one thing in Trace that is not measured. Trace can often find your hand in the frame, but not reliably enough to tell a half crimp from a full one on the hold you were actually pulling on, so this is general guidance for the holds you tagged rather than a reading of your hands.",
         "Fingers get hurt on the hold you were already tired on. Warm up before you load small edges and pockets, and end a session before the grip you are weakest in is the only thing keeping you on the wall.",
         "These are the common cases and not every case. A hold that does not behave like its type is still the hold you have to climb.",
     ]
