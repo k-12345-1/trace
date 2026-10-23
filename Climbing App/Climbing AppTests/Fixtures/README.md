@@ -1938,3 +1938,59 @@ measured and says so on the screen; the chicken wing, which needs footage of
 somebody holding one; realclimb's three findings, whose video is not here;
 and the landing undercount above, which is measured, mechanised and left for
 a pass of its own.
+
+## The landing undercount is mostly the tracker, not the settle logic
+
+The section above left this measured and deferred, with a proposed repair:
+let the quiet run tolerate a brief spike the way `spans` tolerates a gap, and
+reset `launch` on a re-throw. The repair was tried in the harness before
+being believed, and it is not sufficient.
+
+Sweeping the tolerance, landings per clip:
+
+    tolerance   climb0514  katie0674  katie0676  realclimb
+    as shipped     10          4          4          7
+    one frame      11          6          4          7
+    0.05s          11          7          4          7
+    0.10s          12          7          6          7
+    0.20s          10          7          7          8
+
+It helps, and it does not reach the moves made: counted by eye katie0676
+makes four or five hand moves in the four seconds from 5.0s and about six in
+the 6.8 from 3.1s, which is nearer eleven across her ascent than seven. And
+climb0514 goes 11, 12, then back to 10 as the tolerance widens, which is not
+how a parameter behaves when it is isolating the thing it is aimed at: a
+longer tolerance also lets one span swallow the next landing. No value in
+that table is justified by evidence, and picking one would be tuning without
+a target.
+
+The reason is upstream. `SEEN=1 ./judge <clips>` counts how often each wrist
+is tracked at all across the ascent:
+
+    climb0514   left 94%  right 90%   longest blind 0.95s / 0.43s
+    katie0672   left 95%  right 39%   longest blind 0.20s / 1.10s
+    katie0673   left 73%  right 92%   longest blind 1.58s / 0.20s
+    katie0674   left 61%  right 81%   longest blind 1.08s / 0.90s
+    katie0676   left 66%  right 47%   longest blind 1.35s / 1.54s
+    realclimb   left 89%  right 91%   longest blind 0.35s / 0.37s
+
+A hand move that happens inside a one and a half second blind stretch cannot
+be found by any settle rule, however it is tuned. katie0676, the clip the eye
+counts were done on, has the worst tracking in the set: its right wrist is
+absent in more than half the ascent. That is where its missing landings are,
+and no amount of work in `ReachEngine` recovers them.
+
+So the undercount is a pose-tracking problem wearing a reach-detector
+costume, and the honest place for it is upstream of all of this. Two things
+follow for what a climber is shown.
+
+First, the existing correction in `FindingEngine` is doing real work and
+should stay: it scales the move count up when the wrists are seen less often
+than the ankles, which is exactly the failure above, and it only ever lowers
+a rate. `FootRateTests` pins that direction.
+
+Second, the foot rate's severity is bounded by how well a particular clip
+tracks, and that ranges from 39 to 95 percent across six clips. The sentence
+a climber reads no longer quotes the move count for this reason, and the
+severity remains an empirical pairing of a rate and a bar tuned together.
+Neither is a number to quote at a climber as a count of their moves.
