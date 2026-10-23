@@ -2031,3 +2031,42 @@ where it arises: grip, which is not measured; the chicken wing, which needs
 footage of a held one; realclimb, whose video is not here; and the landing
 count, which is bounded by the tracker rather than by any rule in this
 codebase.
+
+## The bar choice, checked against the clips rather than by rendering
+
+The efficiency bars are drawn from each part's contribution, cost times
+weight, against the largest contribution, and the rows are sorted the same
+way. The choice had been argued and rendered and never checked against the
+footage, which is possible now that every contribution behind it has been
+watched. The bar's claim is "this is what drove your score", so the test is
+whether the longest bar names the thing the clip shows.
+
+    climb0514  Round trips 0.127 of 0.276 (46%)   the swing on the finish hold,
+                                                  2.15 torsos over 3.7s, filmed
+    katie0674  Bent arms   0.180 of 0.319 (56%)   hanging motionless on arms
+                                                  folded to 83 degrees, filmed
+    katie0676  Round trips 0.093 of 0.235 (40%)   up the blue volume and back
+                                                  down, 1.23 torsos, filmed
+               Between     0.080 of 0.235 (34%)   the curve and dip at 9.16s,
+                                                  detour 0.66 torsos, filmed
+
+On the two clips with a substantial rating and footage, climb0514 and
+katie0674, the longest bar names exactly what a person watching would say the
+climb's problem was. On katie0676 the top two are both filmed and both real.
+
+The two clips rated Very efficient are a weaker test and say so: katie0673's
+whole cost is 0.024 and katie0672's 0.079, so their ordering is between
+near-zero things. katie0672 puts between moves at 0.036 above hanging about
+at 0.024, while by eye the 0.83 second pause is the more noticeable of the
+two and the detour on her first move is subtle. That is the weights talking,
+wander at 0.18 against pauses at 0.12, which is a judgement about what costs
+a climber more rather than a reading of the clip, and it is not something
+footage can settle.
+
+The known wart stays and is now understood rather than suspected: on
+katie0676 "12% of your travel" sits above "20% of your travel", because the
+two rows quote percentages of different things and contribution ranks them by
+neither. Drawing the bars from cost instead would put between moves at 0.45
+above round trips at 0.33 and so contradict the row order, which is sorted by
+contribution. A ranked list whose bars disagree with its ranking is worse
+than two rows whose units differ, so the choice stands.
