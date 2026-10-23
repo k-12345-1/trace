@@ -2,10 +2,16 @@ import SwiftUI
 
 /// The figure on the photo.
 ///
-/// Drawn the way the live skeleton is drawn on footage, white casing under
-/// blue ink, so it reads as the same idea: a body Trace is describing. The
-/// feet are ringed where they are on a hold and left open where they smear,
-/// so the difference is visible without a legend.
+/// One flat shape, the way a technical manual draws a climber: a solid body
+/// in a single ink, a white casing to lift it off the photograph, and no
+/// drawing inside the outline at all. The skeleton used to be laid over the
+/// top, bones and joint dots, and it made the figure read as an x-ray of a
+/// person rather than as a person. A reader looking at a position wants the
+/// position.
+///
+/// The one colour on it is the contact: a filled mark where a hand or a foot
+/// is on a hold, and an open dashed ring where a foot is smearing. That is
+/// the whole legend, and it is the thing the picture is about.
 struct BetaFigure: View {
     let pose: BetaEngine.Pose
     /// The rect the photo occupies inside the view.
@@ -26,11 +32,12 @@ struct BetaFigure: View {
             // round the outside and nothing shows through inside.
             let unit = rect.width * span
             let build = shape.shoulderWidth / 0.22
-            // The mark's own look: a solid blue climber with the skeleton
-            // drawn over it, bones as dark lines and joints as dots.
-            let ink = Theme.accent
+            // The navy, not the ultramarine. A whole body filled with the
+            // brightest colour in the palette shouts over the photograph it
+            // is drawn on; the navy is this app's black and sits on footage
+            // the way printed ink sits on paper.
+            let ink = Theme.ink
             let casing = Theme.chalk.opacity(0.95)
-            let bone = Theme.ink.opacity(0.9)
 
             func norm(_ p: CGPoint) -> CGPoint {
                 CGPoint(x: (p.x - rect.minX) / rect.width, y: (p.y - rect.minY) / rect.height)
@@ -125,30 +132,23 @@ struct BetaFigure: View {
             for p in parts { ctx.stroke(p, with: .color(casing), style: StrokeStyle(lineWidth: 4, lineJoin: .round)) }
             for p in parts { ctx.fill(p, with: .color(ink)) }
 
-            // The skeleton over the body.
-            let bones: [(CGPoint, CGPoint)] = [
-                (pose.leftShoulder, pose.leftElbow), (pose.leftElbow, pose.leftHand),
-                (pose.rightShoulder, pose.rightElbow), (pose.rightElbow, pose.rightHand),
-                (pose.leftShoulder, pose.rightShoulder),
-                (pose.hips, pose.leftKnee), (pose.leftKnee, pose.leftFoot),
-                (pose.hips, pose.rightKnee), (pose.rightKnee, pose.rightFoot)]
-            var skeleton = Path()
-            for (a, b) in bones { skeleton.move(to: at(a)); skeleton.addLine(to: at(b)) }
-            skeleton.move(to: neckMid); skeleton.addLine(to: hp)
-            ctx.stroke(skeleton, with: .color(bone), style: StrokeStyle(lineWidth: max(1.2, unit * 0.008), lineCap: .round))
-            let dotR = max(2, unit * 0.013)
-            for j in [pose.leftShoulder, pose.rightShoulder, pose.leftElbow, pose.rightElbow,
-                      pose.leftHand, pose.rightHand, pose.hips, pose.leftKnee, pose.rightKnee,
-                      pose.leftFoot, pose.rightFoot] {
-                ctx.fill(disc(at(j), dotR), with: .color(bone))
-                ctx.stroke(disc(at(j), dotR), with: .color(casing), style: StrokeStyle(lineWidth: 1))
+            // The contact points, which are the only marks on the figure.
+            let contactR = max(3.5, unit * 0.026)
+            var contacts: [CGPoint] = [at(pose.leftHand), at(pose.rightHand)]
+            if pose.leftFootOnHold { contacts.append(at(pose.leftFoot)) }
+            if pose.rightFootOnHold { contacts.append(at(pose.rightFoot)) }
+            for c in contacts {
+                ctx.fill(disc(c, contactR), with: .color(Theme.accent))
+                ctx.stroke(disc(c, contactR), with: .color(casing), style: StrokeStyle(lineWidth: 1.5))
             }
 
             // A smearing foot is marked, so the difference from a foot on
             // a hold is visible without a legend.
             for (foot, onHold) in [(pose.leftFoot, pose.leftFootOnHold), (pose.rightFoot, pose.rightFootOnHold)] where !onHold {
                 let r = max(5, unit * 0.035)
-                ctx.stroke(disc(at(foot), r), with: .color(Theme.chalk),
+                ctx.stroke(disc(at(foot), r), with: .color(casing),
+                           style: StrokeStyle(lineWidth: 3.5, dash: [4, 4]))
+                ctx.stroke(disc(at(foot), r), with: .color(Theme.accent),
                            style: StrokeStyle(lineWidth: 2, dash: [4, 4]))
             }
         }

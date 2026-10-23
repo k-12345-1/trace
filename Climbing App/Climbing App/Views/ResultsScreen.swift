@@ -849,31 +849,12 @@ struct ResultsScreen: View {
     private var grips: some View {
         let notes = GripEngine.notes(for: climb.notes?.holdTypes ?? [])
         if !notes.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 14) {
                 SectionTitle("What these holds ask of your hands")
-                Text(GripEngine.caveat)
-                    .font(Theme.ui(13))
-                    .foregroundStyle(Theme.ink3)
-                    .fixedSize(horizontal: false, vertical: true)
-                VStack(spacing: 10) {
+                CautionNote(title: "Before you use these", points: GripPlate.caution)
+                VStack(spacing: 12) {
                     ForEach(notes) { note in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(note.hold.label)
-                                .font(Theme.ui(12, .semibold))
-                                .tracking(0.6)
-                                .foregroundStyle(Theme.ink3)
-                            Text(note.grip)
-                                .font(Theme.serif(17, .semibold))
-                                .foregroundStyle(Theme.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(note.body)
-                                .font(Theme.ui(14))
-                                .foregroundStyle(Theme.ink2)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .card()
+                        TechTipCard(note: note)
                     }
                 }
             }
