@@ -153,6 +153,24 @@ enum WasteEngine {
     // upward progress. That is a good deal more than the single event the bar
     // first rested on.
     //
+    // Then the question a climber is affected by, which is not which
+    // excursions are labelled but what word appears on their screen. The
+    // grade at each bar:
+    //
+    //   climb0514  efficient from 0.35 to 0.45, very efficient at 0.50 and up
+    //   katie0676  mixed at 0.35, efficient from 0.40 up
+    //   the other four unchanged across the whole range
+    //
+    // So the bar can sit anywhere from 0.40 to just under 0.50 without
+    // changing any climber's grade, and 0.45 is in the middle of that window.
+    // That is a better reason for the number than the labelling was.
+    //
+    // It also says what going too high costs. At 0.50 climb0514 is told very
+    // efficient, and climb0514 contains the drop-and-recover at 17.6-21.3s
+    // that was filmed and is plainly a failed attempt and a recovery. Telling
+    // that climber their climbing was very efficient is the concrete harm the
+    // bar is set to avoid.
+    //
     // One earlier label was wrong and is worth saying so. climb0514 at
     // 6.2-8.3s was called a high right foot tried and abandoned, and real
     // waste. That window came from the broken enumeration and stopped before

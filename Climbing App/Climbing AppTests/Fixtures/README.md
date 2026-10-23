@@ -1008,3 +1008,29 @@ So the climbers most likely to be told something unstable are the ones with a
 single dominant fault, which is also the group whose coaching is otherwise the
 most clear-cut. That is worth knowing when the graded climbs arrive: they
 should include climbs with one obvious fault and not only mixed ones.
+
+## What the round trip bar does to a grade
+
+The bar has been judged against the excursions it keeps and drops. What it
+does to the word on a climber's screen had not been asked.
+
+| bar | climb0514 | katie0676 | the other four |
+|---|---|---|---|
+| 0.35 | Efficient | **Mixed** | unchanged |
+| 0.40 | Efficient | Efficient | unchanged |
+| 0.45 | Efficient | Efficient | unchanged |
+| 0.50 | **Very efficient** | Efficient | unchanged |
+| 0.55 | **Very efficient** | Efficient | unchanged |
+
+So the bar can sit anywhere from 0.40 to just under 0.50 without changing any
+climber's grade, and 0.45 is in the middle of that window. That is a better
+reason for the number than the event labelling was, and it is the kind of
+reason that survives somebody disagreeing about an individual excursion.
+
+It also says what setting it too high costs. At 0.50, climb0514 is told very
+efficient, and climb0514 contains the drop-and-recover at 17.6-21.3s that was
+filmed and is plainly a failed attempt and a recovery. Telling that climber
+their climbing was very efficient is the concrete harm the bar exists to
+avoid, and it is one notch away.
+
+`TRIPGRADE=1 ./judge <clips>` reproduces it.
