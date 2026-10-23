@@ -27,6 +27,17 @@ struct GradeAgreesTests {
     private static let names = ["climb0514", "katie0672", "katie0673", "katie0674",
                                 "katie0675", "katie0676", "realclimb"]
 
+    /// The cap only ever takes a grade away, and only for a leak the cost is
+    /// made of.
+    @Test func theCapIsOnlyEverDownwardAndOnlyForLeaks() {
+        let costlyLeak = Finding(kind: .bentArms, severity: .costly, start: 0, end: 1, message: "")
+        let costlyTechnique = Finding(kind: .highStep, severity: .costly, start: 0, end: 1, message: "")
+        #expect(EfficiencyEngine.capped(.veryEfficient, by: [costlyLeak]) == .mixed)
+        #expect(EfficiencyEngine.capped(.veryEfficient, by: [costlyTechnique]) == .veryEfficient)
+        #expect(EfficiencyEngine.capped(.veryInefficient, by: [costlyLeak]) == .veryInefficient)
+        #expect(EfficiencyEngine.capped(.veryEfficient, by: []) == .veryEfficient)
+    }
+
     @Test func aCostlyLeakIsNeverCalledEfficient() throws {
         var read = 0
         for name in Self.names {
@@ -41,7 +52,14 @@ struct GradeAgreesTests {
             guard let reading = EfficiencyEngine.read(climb) else { continue }
             read += 1
 
-            let worst = findings.map(\.severity).max() ?? .negligible
+            // Only the findings that are readings of something the cost
+            // charges. A high step or a late catch is worth telling a climber
+            // about and says nothing about where their effort went, so it
+            // must not move a grade about where their effort went. climb0514
+            // is the case: six frames of steady controlled movement, a cost
+            // of 0.128, and a costly high step.
+            let worst = findings.filter { EfficiencyEngine.gradedKinds.contains($0.kind) }
+                .map(\.severity).max() ?? .negligible
             if worst >= .costly {
                 #expect(reading.grade.rawValue <= 3,
                         "\(name) shows a \(worst.label) finding and grades \(reading.grade.label)")

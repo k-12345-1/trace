@@ -247,8 +247,23 @@ enum EfficiencyEngine {
     /// Only ever downward. The findings can take a grade away and never give
     /// one, because a climb nothing was found wrong with may still have been
     /// wasteful in ways the findings do not name.
+    ///
+    /// And only the findings that are readings of something this cost
+    /// charges. The grade is about where the effort went, not about
+    /// technique in general: a high step or a late catch is worth telling a
+    /// climber about and is not a statement that the climb was wasteful.
+    ///
+    /// That distinction came from the footage. climb0514 is six frames of
+    /// steady, controlled upward movement, costs 0.128, and was being called
+    /// Mixed because it steps too high: a climb in the top band by every
+    /// measure the grade is made of, dropped two bands by a fault the grade
+    /// does not measure. Worse, it then graded below katie0676, which costs
+    /// twice as much.
+    static let gradedKinds: Set<LeakKind> = [.bentArms, .wandering, .hesitation]
+
     static func capped(_ grade: Grade, by findings: [Finding]) -> Grade {
-        switch findings.map(\.severity).max() ?? .negligible {
+        let relevant = findings.filter { gradedKinds.contains($0.kind) }
+        switch relevant.map(\.severity).max() ?? .negligible {
         case .dominant, .costly: return min(grade, .mixed)
         case .moderate:          return min(grade, .efficient)
         default:                 return grade
