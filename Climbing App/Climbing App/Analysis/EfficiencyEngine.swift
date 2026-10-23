@@ -176,6 +176,26 @@ enum EfficiencyEngine {
     /// The ordering check against footage therefore supports the ends of the
     /// scale and not the middle of it.
     ///
+    /// One way out of needing graded climbs was looked for and does not
+    /// exist, which is worth saying so nobody spends a day on it. Trace does
+    /// measure energy: `BodyScale.work` gives the joules lifted, gross and
+    /// net, and the difference is work that raised nobody. If the five
+    /// components could be expressed in joules the weights would follow from
+    /// physics instead of from taste.
+    ///
+    /// They cannot. That difference is gravitational and vertical, so it is
+    /// exactly the re-lifting component and nothing else. Round trips that
+    /// run sideways cost real energy and register nothing: climb0514 has a
+    /// verified round trip at 17.6-21.3s, 2.15 torsos travelled for nothing,
+    /// and its re-lifting reads zero because the excursion is mostly
+    /// horizontal. Between moves, bent arms and hanging about are not
+    /// gravitational work at all.
+    ///
+    /// So the one objective quantity available speaks to one of the five
+    /// weights and is silent on the other four, which is the same reason the
+    /// caveat says this is not a measurement of energy. The weights need
+    /// graded climbs; there is no shortcut hiding in the physics.
+    ///
     /// Then the question a climber is actually affected by, which is not the
     /// ranking but the word on their screen. The grade each clip gets under
     /// those same weightings:

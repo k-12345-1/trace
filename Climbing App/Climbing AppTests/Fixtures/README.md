@@ -1417,3 +1417,24 @@ and that is corrected.
 So the families stay separate. Merging them would discard a mostly
 independent measure to avoid a two percent overlap, and on katie0676 the
 overlap is nothing at all. The question is closed rather than left open.
+
+## Could the weights come from the energy measurement? No
+
+Trace measures work against gravity, gross and net, and the difference is
+work that raised nobody. If the five components could be expressed in joules,
+the weights would follow from physics rather than from taste, and the biggest
+open item would close without any graded climbs.
+
+They cannot. That difference is gravitational and vertical, so it is exactly
+the re-lifting component and nothing else.
+
+climb0514 shows the limit in one line. It has a verified round trip at
+17.6-21.3s, 2.15 torsos travelled for nothing, filmed and confirmed. Its
+re-lifting reads **zero**, because the excursion is mostly sideways: she goes
+out as much as she goes down. The energy measure sees none of it. Between
+moves, bent arms and hanging about are not gravitational work at all.
+
+So the one objective quantity available speaks to one of the five weights and
+is silent on the other four. That is the same reason the caveat on the card
+says the grade is not a measurement of energy. There is no shortcut hiding in
+the physics, and the weights still need a dozen graded climbs.
