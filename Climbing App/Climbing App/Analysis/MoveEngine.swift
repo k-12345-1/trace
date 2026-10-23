@@ -127,7 +127,28 @@ enum MoveEngine {
             let direct = distance(path[a], path[b])
             // A move that went nowhere is the climber shifting their weight,
             // not a move, and its directness is a ratio of two noise floors.
-            guard travelled / torso >= minimumMove else { continue }
+            //
+            // Both ends of that, not one. This used to ask only that the path
+            // was long enough, which catches a climber who did not move and
+            // misses one who moved about without going anywhere, and the
+            // second is the case the sentence above is actually describing.
+            // On katie0674 the boundaries fall either side of 1.6 seconds in
+            // which the centre of mass travels half a torso and ends five
+            // hundredths of one from where it began. Filmed, it is a climber
+            // standing on the wall shifting her weight. It was called a move
+            // that was 89 percent detour and it carried 39 percent of that
+            // clip's whole between-moves charge, which is the second largest
+            // part of her cost.
+            //
+            // Requiring the same bar of the displacement takes the clip from
+            // 14 percent to 9. The others move by a point or two: climb0514
+            // 20 to 17, katie0672 11 to 9, katie0673 5 to 4, katie0676 21 to
+            // 20, realclimb 19 to 18. It is the same number on both, not a
+            // new constant, and it also stops a genuine out-and-back being
+            // charged here as well as by WasteEngine, since an excursion that
+            // returns has no next position to have been direct about.
+            guard travelled / torso >= minimumMove,
+                  direct / torso >= minimumMove else { continue }
             moves.append(Move(start: times[a], end: times[b],
                               from: path[a], to: path[b],
                               travelled: travelled, direct: direct))

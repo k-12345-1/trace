@@ -288,3 +288,45 @@ actually counted across the five clips the largest is 0.66, so nothing in this
 footage comes within a quarter of a torso of the line and lowering it to 0.7
 would change no reading on any clip. It stays, and the note on it now says it
 is not the constant doing the work.
+
+## The rating itself, not just the findings
+
+Every finding had been filmed; the efficiency components had not. "Between
+moves" is the one that appears on all five clips, and it had never been looked
+at. Filmed with the path the centre of mass actually took drawn in red and the
+straight line it is charged against drawn in blue.
+
+It found one defect. The charge is the travel beyond the straight line between
+two consecutive positions, and the guard against meaningless cases asked only
+that the path was long enough. Its comment says a move that went nowhere is a
+climber shifting their weight and its directness is a ratio of two noise
+floors, which is a statement about the displacement, and the displacement was
+not what was checked.
+
+On katie0674 that let 1.6 seconds in which her centre travels half a torso and
+ends five hundredths of one from where it began be called a move that was 89
+percent detour. Filmed, she is standing on the wall shifting her weight. It
+carried 39 percent of that clip's whole between-moves charge, the second
+largest part of her cost. On climb0514 a move that went 0.15 torsos carried 16
+percent.
+
+Requiring the same bar of the displacement as of the travel, which is the same
+constant rather than a new one:
+
+| clip | was | now |
+|---|---|---|
+| climb0514 | 20% | 17% |
+| katie0672 | 11% | 9% |
+| katie0673 | 5% | 4% |
+| katie0674 | 14% | 9% |
+| katie0676 | 21% | 20% |
+| realclimb | 19% | 18% |
+
+No grade changes. It also stops a genuine out-and-back being charged here as
+well as by WasteEngine, since an excursion that returns has no next position
+to have been direct about.
+
+The worst remaining move on each clip was filmed and is a real path excess:
+on climb0514 her centre travels 1.71 torsos to cover 0.88 on a dynamic move to
+the purple hold. Whether that was avoidable is not claimed, and the caveat on
+the screen says so.
