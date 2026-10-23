@@ -187,16 +187,30 @@ enum TechniqueEngine {
     /// It has since been put against the footage rather than left at that.
     /// Every clip crosses this bar: the elbow gets 0.46 to 0.66 of a torso off
     /// the line on all six, so the geometry does fire on real climbing. What
-    /// rejects them is `flareHeld` together with the hand being still, and it
-    /// rejects them by a long way. The longest any clip holds the position
-    /// with its hand on a hold is eight hundredths of a second against a bar
-    /// of one. Halving the bar would change nothing.
+    /// rejects them is `flareHeld` together with the hand being still.
     ///
-    /// So these clips contain momentary elbows-out during moves, which is an
-    /// arm swinging, and no held elbow-out, which is the fault. A still of one
-    /// frame from climb0514 at 17.53 seconds looks exactly like a chicken
-    /// wing and lasts eight hundredths of a second either side of it; that is
-    /// a caution about judging this from pictures rather than from runs.
+    /// By how much, measured with the run rule the detector actually uses:
+    /// 0.00, 0.02, 0.10, 0.20 seconds on the four phone clips and climb0514,
+    /// and 0.57 on realclimb, against a bar of one second.
+    ///
+    /// An earlier version of this comment said eight hundredths and that
+    /// halving the bar would change nothing. Both were wrong, and wrong for a
+    /// reason worth keeping: they were measured before `tolerance` was fixed
+    /// from a count of frames to a duration, and that change is worth seven
+    /// times at the rate the app tracks. Halving the bar would now make
+    /// realclimb fire. A measurement taken through a broken gate is a
+    /// measurement of the gate.
+    ///
+    /// The 0.57 cannot be looked at. realclimb.json is 1,718 frames over 28.6
+    /// seconds and climber.mp4, the only video in the fixtures that could be
+    /// it, holds 181 frames over 3.0. They are different recordings under
+    /// names that suggest otherwise, so no finding on realclimb can be
+    /// checked by eye. On the five clips that do have their footage the
+    /// longest is 0.20 seconds.
+    ///
+    /// A caution about pictures, too: a single frame from climb0514 at 17.53
+    /// seconds looks exactly like a chicken wing, and the run either side of
+    /// it is eight hundredths of a second. Stills lie about held positions.
     static let flareAbove = 0.35
     /// And the arm has to be bent for an elbow to be out rather than reaching.
     static let flareBentBelow = 150.0
