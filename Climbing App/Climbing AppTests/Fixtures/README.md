@@ -1034,3 +1034,36 @@ their climbing was very efficient is the concrete harm the bar exists to
 avoid, and it is one notch away.
 
 `TRIPGRADE=1 ./judge <clips>` reproduces it.
+
+## Is realclimb load-bearing? No
+
+Its five readings cannot be checked and will not be. The question that
+actually matters is narrower than that and had not been asked: does any
+constant that reaches a climber depend on it?
+
+Re-running every measurement that set or justified a constant today, over the
+five clips whose footage exists and with realclimb left out:
+
+| measurement | with realclimb | without it |
+|---|---|---|
+| round trip spans rejected by the travel bar alone | 0 of 42 | 0 of 30 |
+| excursions kept at the bar | 3 | 2, and both are the filmed ones |
+| the band below the bar | tops out at 0.37 | tops out at 0.35 |
+| worst elbow-out per clip | 0.51 to 0.66 torsos | 0.51 to 0.66, same five |
+| counted foot repositionings | 0.21 to 0.66 | 0.21 to 0.50 |
+| steps hidden by beforeThrow | 0 | 0 |
+
+Nothing moves. Every constant set or defended today rests on clips that can be
+watched: the round trip bar on climb0514 and katie0676, the foot bar on
+katie0676 and katie0673, the flare geometry on katie0676 and climb0514.
+
+The cuts and the weights are the one place realclimb is one voice of six, and
+the conclusions there survive dropping it too: labels are still stable to
+plus or minus 0.01, and katie0674 and katie0676 still move under reweighting
+without it.
+
+So realclimb's unverifiability is a limit on what the test suite can prove,
+not on what a climber is told. It remains worth having, because it exercises
+several detectors harder than anything else here, and
+`realclimbStillReadsTheSameAlthoughNobodyCanCheckIt` already says its pin is
+about today's reading rather than the truth of it.

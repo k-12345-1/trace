@@ -32,8 +32,20 @@ reproduces all of that, so nobody needs to search again.
 
 It is the only fixture producing a four second lock-off, 24 percent of travel
 in round trips, weight hanging off the arms, and the longest held elbow-out in
-the set. None of it can be checked. If the original is on a phone, a backup or
-an old export, it closes more than anything else here.
+the set. None of it can be checked.
+
+What that does and does not mean was then measured, because it matters for how
+urgent this is. Every measurement that set or defended a constant was re-run
+with realclimb left out, and nothing moves: the travel bar still decides
+nothing, the two excursions kept at the round trip bar are the two that were
+filmed, the worst elbow-out per clip is unchanged, the counted foot moves are
+unchanged, and beforeThrow still hides nothing. Every constant rests on clips
+that can be watched.
+
+So its unverifiability limits what the test suite can prove rather than what a
+climber is told. That makes this worth doing and not urgent. If the original
+is on a phone, a backup or an old export, it would let five readings be
+checked that currently cannot be.
 
 ## 2. A climb with a chicken wing somebody *sits* in
 
