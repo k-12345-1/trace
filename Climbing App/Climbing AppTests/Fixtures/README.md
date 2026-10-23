@@ -1117,3 +1117,31 @@ All seven are now filmed, with the hip line and the band drawn on every frame:
 So the message is checked end to end: three steps land at or above hip height
 and four land clearly below, which is what "3 of 7 foot moves landed near hip
 height" says.
+
+## Both dynamic moves, not one
+
+"On 2 of 2 dynamic moves your hand arrived early" names a count, and only one
+of the two had been filmed. Filming the other, and then the first properly,
+separated them.
+
+The second, at 8.74s, is textbook. Her right wrist decelerates from 4.85
+torsos a second to 0.60 and settles, and the film shows her coil and the arm
+extend from 61 to 179 degrees straight into the purple hold with the centre of
+mass still rising. Its 167ms offset means what it says.
+
+The first, at 18.08s, is not. Her left wrist reads slow at 17.83, moves at up
+to 2.87 torsos a second from 17.91 to 18.07, then settles. The film has that
+arm already extended on the hold at 17.75, dipping to 152 degrees at 17.98 and
+back to 176 at 18.10. So the measured contact is a hand re-settling on a hold
+it had already reached, not an arrival, and its 417ms is part timing error and
+part settle. Whether she adjusted on the hold or the tracker wandered cannot be
+told at this size.
+
+The finding is still right: both catches happen while the body is rising, so
+"2 of 2" holds, and the earlier film of the first move confirmed the rise. But
+the millisecond figure a climber sees, the mean of 417 and 167, is likelier to
+be high than low, and that was not knowable from the move that had been
+watched.
+
+The point generalises past this finding: filming one member of a count checks
+the finding fires, and filming all of them checks the number.

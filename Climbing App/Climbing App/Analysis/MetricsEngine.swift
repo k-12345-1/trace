@@ -414,6 +414,32 @@ enum MetricsEngine {
     /// Long enough to be a direction rather than a frame of tracker noise.
     static let deadpointDirectionWindow = 0.12
 
+    /// One thing filming both of climb0514's dynamic moves turned up, which
+    /// counting them did not.
+    ///
+    /// The second is textbook. Her right wrist decelerates from 4.85 torsos a
+    /// second at 8.63 to 0.60 at 8.69 and settles at 8.74, and the film shows
+    /// the arm extending from 61 to 179 degrees straight into the purple
+    /// hold. A throw and a catch, and its 167ms offset means what it says.
+    ///
+    /// The first is not. Her left wrist reads slow at 17.83, then moves at up
+    /// to 2.87 torsos a second from 17.91 to 18.07, then settles at 18.08,
+    /// and the film has her left arm already extended on that hold at 17.75,
+    /// dipping to 152 degrees at 17.98 and back to 176 at 18.10. So the
+    /// contact at 18.08 is a hand re-settling on a hold it had already
+    /// reached, not an arrival, and that move's 417ms offset is part timing
+    /// error and part settle.
+    ///
+    /// The walk-back in `ReachEngine.settles` exists to stop exactly this and
+    /// cannot help here: it stops at 18.08 because the wrist genuinely reads
+    /// as moving before it. Whether she adjusted on the hold or the tracker
+    /// wandered cannot be told from the footage at this size.
+    ///
+    /// What follows for the numbers: "2 of 2 dynamic moves" is right, both
+    /// catches are genuinely before the top of the arc, and the mean of 292ms
+    /// a climber is shown is likelier to be high than low. Worth knowing
+    /// before anybody tightens `deadpointWindow` or reads the millisecond
+    /// figure as precise.
     static func deadpointOffsets(frames: [PoseFrame], times: [Double]) -> [Double] {
         let path = frames.compactMap { $0.com }
         guard path.count > 6, times.count == path.count else { return [] }
