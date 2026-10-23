@@ -1241,3 +1241,32 @@ This is the same shape as "Stops 1" sitting above "no rests" earlier: not an
 unverified number but two parts of one screen disagreeing, which is findable
 without any footage at all by reading what the page actually puts next to
 what.
+
+## A sweep of the results page for things that disagree with each other
+
+Both of today's outright falsehoods were on the page rather than in the
+measurements: "Stops 1" above "no rests", and "most of it was round trips"
+above a chart whose longest bar was something else. Neither needed footage.
+So every number the page puts on one screen was laid out side by side and
+read for pairs that contradict.
+
+`READOUTS=1 ./judge <clips>` prints it. The two known ones are fixed and the
+sweep finds no third falsehood. It does find two places where the page shows
+two scopes of one thing without saying so, which are judgement calls rather
+than errors:
+
+**katie0673** reads "Static elbow 150 degrees" beside "You held a bent arm
+still on its hold for 2.5 seconds". Both are right: the readout is the
+straighter of the two arms averaged over still frames, which is the arm
+holding her up, and the lock-off is about the other one. Nothing on the page
+says which arm either number is about.
+
+**realclimb** reads "Static elbow 120 degrees" beside "At 0:12 your arms sat
+at about 46 degrees". Also both right: one is the average over every still
+frame of the climb, the other is the worst stretch. Nothing says so, and the
+two look like they disagree.
+
+Neither is false, so neither was changed. `Readout` already takes a `hint`,
+used on "Between moves" and "Lifting done", so a line saying which arm and
+over what span would fit without touching any existing wording. That is one
+edit each and it is a wording decision rather than a correction.
