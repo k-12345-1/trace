@@ -2070,3 +2070,47 @@ neither. Drawing the bars from cost instead would put between moves at 0.45
 above round trips at 0.33 and so contradict the row order, which is sorted by
 contribution. A ranked list whose bars disagree with its ranking is worse
 than two rows whose units differ, so the choice stands.
+
+## katie0675, the seventh clip, and what "tracking" means on the screen
+
+There are seven fixtures, not six. Every list in this file and every suite
+that sweeps the set uses the six in `HeldPositionTests.clips`, and
+katie0675 is in neither. Its video is in Downloads like the others, so it
+can be checked, and it had never been.
+
+The app declines to rate it. `CONF=1 ./judge <clips>` prints the figure the
+decline sentence quotes:
+
+    climb0514 100%   katie0672 100%   katie0673 100%   katie0674  76%
+    katie0675  42% declined          katie0676  94%   realclimb  97%
+
+At 42 percent the climber is shown "I could not see that one clearly", with
+"Only 42 percent of frames had a usable skeleton, so any coaching from this
+clip would be guesswork. Confidently wrong feedback is worse than none." The
+number is right and the decision is right.
+
+The sentence then offers three reasons: the phone too far away, facing into
+the wall, or another climber crossing the frame.
+`WINDOWFILM=katie0675:1.5:16.4:12` settles which. She is small in the frame
+through the whole clip, perhaps a fifth of its height, where on katie0676 the
+climber fills it. No one else crosses the frame in any tile. The first reason
+is the true one here, and the list is offered as "usually one of these"
+rather than as a reading, which is the honest form for a clip the app has
+just said it could not see.
+
+**And one thing worth knowing about that number.** `trackingConfidence` is
+the share of frames with any usable skeleton, which is not the same question
+as whether the joint a finding rests on was visible. On katie0676 the chip
+says Tracking 94 percent while its right wrist is present in 47 percent of
+the ascent and its left in 66, with blind stretches over a second and a
+half. Both numbers are honest about what they measure and a climber reading
+94 percent would not guess the second one.
+
+Nothing is changed for it here. It is recorded because it is the same fact
+as the landing undercount seen from the climber's side: the confidence shown
+is about finding a person, and several findings depend on finding a
+particular hand.
+
+Also worth fixing when somebody next touches the suites: the six-clip list is
+hardcoded in `HeldPositionTests` and copied by eye elsewhere, which is why a
+whole clip sat outside every sweep.
