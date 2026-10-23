@@ -50,10 +50,32 @@ enum WasteEngine {
     // between one verified real excursion and everything else, which means it
     // is the number that decides that clip rather than a formality.
     //
-    // Left where it is. One example is not enough to move a threshold on, and
-    // moving it to admit the single case that a person eyeballed is how the
-    // numbers this session spent its time unpicking were arrived at. Written
-    // down instead, so whoever has more footage knows exactly where to look.
+    // Then every other departure and return between 0.30 and 0.75 of a torso
+    // was enumerated across all six clips and the renderable ones judged,
+    // which is as much calibration as this footage can carry. The labels, by
+    // amplitude:
+    //
+    //   0.55  climb0514 20.1-22.7s   she drops and recovers        real
+    //   0.51  climb0514 12.1-13.3s   ambiguous: the centre returns
+    //                                but the body ends in a
+    //                                different shape
+    //   0.46  climb0514 17.6-21.3s   a try that failed and a
+    //                                recovery                      real
+    //   0.40  climb0514  6.2-8.3s    ambiguous, same way as 0.51
+    //   0.31  katie0676  7.6-9.2s    shifting about on one hold    not real
+    //
+    // So the two ends are clear and the middle is not, and the bar at a half
+    // sits inside the unclear part with one event judged real underneath it.
+    // That is weak evidence the bar is a little high and not enough to move
+    // it on: two clear labels and two ambiguous ones cannot locate a line.
+    //
+    // The ambiguity is worth more than the threshold. A centre of mass can
+    // come back to where it started while the body arrives in a different
+    // shape, and then "ended where it began" is true of the point being
+    // tracked and not of the climber. Nothing here distinguishes those, and
+    // on this footage it is what makes the middle of the range unreadable.
+    // That is the thing to fix if this measure is revisited, before the
+    // number is.
     /// No excursion is allowed to run longer than this, so one long climb does
     /// not collapse into a single "round trip".
     static let maximumSeconds = 8.0
