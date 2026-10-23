@@ -1,5 +1,67 @@
 # What is in here, and which of it can be checked by eye
 
+## Where things stand
+
+Written over one day of auditing every piece of feedback Trace gives against
+the footage behind it. The sections below are in the order they were written,
+which is the order the questions came up. This is the map.
+
+### Every climber-facing claim, and whether it has been watched
+
+| claim | status |
+|---|---|
+| climb0514 round trips, 16% | filmed, 17.6-21.3s |
+| climb0514 stepping too high, 3 of 7 | filmed, all seven foot moves |
+| climb0514 deadpoint, 2 of 2 | both contacts filmed |
+| katie0673 lock-off, 2.5s | filmed |
+| katie0674 bent arms | filmed, after the window was corrected |
+| katie0676 round trips, 12% | filmed, 4.5-6.1s |
+| katie0676 imprecise feet, 3 | all three filmed, two needed a crop to the feet |
+| katie0675 declined | the decline is right; why it is declined was diagnosed |
+| realclimb, five readings | cannot be watched, and not load-bearing |
+| the five efficiency components | all traced to footage wherever non-zero |
+| the eight findings that never fire | silence explained for each |
+
+### What is still open, and what each needs
+
+| open | needs |
+|---|---|
+| realclimb's five readings | its video, which is provably not on this machine |
+| `flareHeld`, the one second | a clip of somebody sitting in a chicken wing |
+| the cut points and the five weights | a dozen climbs graded by whoever watched them |
+
+`docs/what-to-film-next.md` says what each of those would settle.
+
+### Where to look for a given question
+
+- **Is a finding right?** "What has been checked against the footage", then
+  "Every finding on every clip that has footage has now been filmed".
+- **Why does a detector stay silent?** "The eight findings that never speak",
+  and for the flare specifically "The flare: the geometry is checked, the hold
+  is not" and "How often the elbow goes out".
+- **Is a constant justified?** "Which round trip bar actually decides
+  anything", "What the round trip bar does to a grade", "What the foot-move
+  footage says about footAdjustDistance", "The foot bar, measured again after
+  looking at the holds", "Two dormant rules, pinned".
+- **Is the grade sound?** "The grades against the climbs", "How exposed the
+  grades are to the cut points", "Which grades actually move with the
+  weights", "How far the grade instability actually reaches".
+- **Was something changed and why?** "The bent-arm sentence named one moment
+  and quoted another", "What lowering the foot bar did to the high step
+  message", "The card said one thing and drew another".
+- **What was tried and did not work?** "RouteScanner does not adjudicate foot
+  placements", "The fix for the deadpoint bias, tried and refuted".
+
+### How to reproduce any of it
+
+The audit harness lives outside the repo and is rebuilt from the app's own
+Analysis sources. Each section names the mode that produced its numbers:
+`TRIPFILM`, `STEPFILM`, `FOOTFILM`, `WINDOWFILM`, `HOLDVIEW`, `FLAREPEAK`,
+`FLARESPAN`, `WHICHBAR`, `TRIPGRADE`, `WEIGHTS`, `CUTSHIFT`, `WHOGRADES`,
+`SILENT`, `RELIFT`, `CEILINGS`, `READOUTS`, `HANDLOOK`, `WHOIS`, `LANDED`.
+
+---
+
 Written after a day spent auditing the feedback against footage, during which
 several hours went into trying to render frames for a fixture whose video is
 not here. It is not, and nothing in the names says so.
