@@ -109,13 +109,41 @@ than that limb gets anywhere in the clip.
 | weight on arms | 8.0-9.2s | 72/72 | 56/72 | 61/72 | 15 of 257 |
 | high step | 7.0-8.9s | 114/114 | 101/114 | 57/114 | 46 of 431 |
 
-So they are not all equal. The lock-off and the elbow-out sit on clean data:
-every frame tracked, both arms present throughout, no segment longer than that
-limb ever gets. The high step sits on the worst stretch in the clip, with both
-legs visible in half its frames and a ninth of the arm segments impossible,
-and a high step is a reading about legs. Treat that one as the least
-trustworthy thing realclimb says.
+So they are not all equal by that measure. The lock-off and the elbow-out sit
+on clean data: every frame tracked, both arms present throughout, no segment
+longer than that limb ever gets. The high step is the weakest, with both legs
+visible in half its frames and a ninth of the arm segments impossible.
 
-None of this is verification. It is the difference between a reading that
-could be wrong and a reading that is built on frames the tracker was not sure
-about.
+### How much that is worth, which is less than it looks
+
+The obvious next step is to gate a finding on the data under its own window:
+`isTrustworthy` gates the whole climb and nothing gates the stretch a finding
+points at. That was measured before building it, over every finding on every
+clip, as the share of a window where all the joints the finding rests on are
+present at once:
+
+| clip | finding | window | joints present | checked against footage? |
+|---|---|---|---|---|
+| katie0676 | Imprecise feet | 89 frames | 98% | yes, correct |
+| climb0514 | Catching outside the deadpoint | 73 | 85% | yes, correct |
+| katie0674 | Bent arms while static | 72 | 81% | yes, correct |
+| realclimb | Holding a lock-off | 240 | 100% | cannot be |
+| realclimb | Weight hanging off your arms | 72 | 100% | cannot be |
+| realclimb | Stepping too high | 72 | 60% | cannot be |
+| realclimb | Bent arms while static | 73 | 48% | cannot be |
+| **katie0673** | **Holding a lock-off** | 151 | **27%** | **yes, correct** |
+| **climb0514** | **Stepping too high** | 72 | **26%** | **yes, correct** |
+
+The two lowest are both findings that were pulled out of the clip and are
+right. So joint coverage over a window does not predict whether a finding is
+correct, and a gate on it would have suppressed two true findings while
+leaving every realclimb reading in place. It was not built.
+
+The reason is that a detector uses whatever joints it has, frame by frame,
+and does not need all of them at once. Requiring both hips, both knees and
+both ankles together asks for more than a step detector ever asks for.
+
+That also qualifies the table above: by limb lengths realclimb's high step is
+its weakest reading, and by joint coverage it is better than a verified-correct
+finding on another clip. Neither measure is verification, and neither is a
+good enough proxy to act on.
