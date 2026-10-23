@@ -197,6 +197,26 @@ enum EfficiencyEngine {
     /// also the group the coaching is most confident about.
     ///
     /// `WEIGHTS=1 ./judge` reproduces this.
+    ///
+    /// How far that reaches was then traced, because an unstable number that
+    /// drives advice is a different thing from an unstable number that is
+    /// only displayed. This grade is only displayed. Every reference to it
+    /// outside this file is in EfficiencyBadge: the word, the tint, the dots
+    /// and the accessibility label. Nothing else reads it.
+    ///
+    /// What a climber is told to do comes from elsewhere. FocusEngine picks a
+    /// focus from `climb.findings.first`, the drills hang off `finding.kind`,
+    /// StrengthEngine reads the metrics, PatternEngine reads the metrics, and
+    /// RouteRecommender uses route grades rather than this one. All of those
+    /// rest on findings and measurements that have been checked against the
+    /// footage.
+    ///
+    /// So the weights and the cut points decide a summary word and the
+    /// coloured dots beside it. They do not decide which fault a climber is
+    /// shown, which moment they are sent to watch, or which drill they are
+    /// given. That does not make an unstable word harmless, since they read
+    /// it, but it bounds what is at risk and it is worth knowing before
+    /// anybody treats this as the most urgent thing in the grading.
     static let wasteWeight  = 0.28
     static let liftWeight   = 0.24
     static let wanderWeight = 0.18

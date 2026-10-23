@@ -1067,3 +1067,30 @@ not on what a climber is told. It remains worth having, because it exercises
 several detectors harder than anything else here, and
 `realclimbStillReadsTheSameAlthoughNobodyCanCheckIt` already says its pin is
 about today's reading rather than the truth of it.
+
+## How far the grade instability actually reaches
+
+The weights move the grade on three of six clips. An unstable number that
+drives advice is a different thing from an unstable number that is only
+displayed, and that had not been traced.
+
+It is only displayed. Every use of the efficiency grade outside
+`EfficiencyEngine` is in `EfficiencyBadge`: the word, the tint, the five dots
+and the accessibility label. Nothing else reads it.
+
+What a climber is told to do comes from somewhere else entirely:
+
+| what they see | where it comes from |
+|---|---|
+| which fault is named | `FindingEngine`, from the metrics |
+| the moment to watch | the finding's own window |
+| the drill | `finding.kind.drill` |
+| the focus across climbs | `FocusEngine`, from `climb.findings.first` |
+| strengths | `StrengthEngine`, from the metrics |
+
+All of those rest on findings and measurements checked against the footage.
+
+So the weights and cut points decide a summary word and the dots beside it.
+They do not decide which fault a climber is shown, which moment they are sent
+to watch, or which drill they are given. That does not make an unstable word
+harmless, because they read it, but it bounds what is at risk.

@@ -132,6 +132,14 @@ one measure is maximally sensitive to that measure's weight. So the climbers
 most likely to be told something unstable are the ones with a single obvious
 fault.
 
+One thing bounds how urgent this is. The efficiency grade is only displayed:
+every use of it outside the engine is in the badge, and what a climber is told
+to *do* comes from the findings, which have been checked against the footage.
+FocusEngine picks from the findings, the drills hang off the finding kind, and
+the strengths come from the metrics. So the weights and cut points decide a
+summary word and the dots beside it, not which fault is named, which moment to
+watch, or which drill to practise.
+
 So what would close it: a dozen climbs across a range, graded by whoever
 watched them. Somebody flailing at their limit, somebody cruising a warm-up,
 and the ordinary ones between. **Include climbs with one obvious fault**, not
