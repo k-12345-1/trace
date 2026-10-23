@@ -159,7 +159,12 @@ enum FindingEngine {
                 kind: .wandering,
                 severity: severity,
                 start: w.start, end: w.end,
-                message: "Between moves your hips drifted: about \(share) percent of the distance they covered was sideways or back, not toward the next hold."
+                // The share is for the whole climb and the window is the
+                // worst stretch of it, so the sentence says which is which.
+                // Read against a timestamp without that, it claims the
+                // climb's figure happened in those two seconds. The bent arms
+                // finding already separates the two and this one did not.
+                message: "Across the climb, about \(share) percent of the distance your hips covered between moves was sideways or back rather than toward the next hold. The worst of it is here."
             ))
         }
 
