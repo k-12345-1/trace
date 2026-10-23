@@ -91,6 +91,31 @@ was checked is the measurement underneath it, at the moment it is largest on
 a clip that can be looked at.
 
 Nothing on `realclimb` is on either list, and nothing can be, because its video
-does not exist. It currently produces a four second lock-off, 24 percent of
-travel in round trips, a costly high step, weight hanging off the arms, and the
-longest held elbow-out in the set. All of it is unverified.
+does not exist. It produces a four second lock-off, 24 percent of travel in
+round trips, a costly high step, weight hanging off the arms, and the longest
+held elbow-out in the set.
+
+What can still be asked is whether the data under each of those is sound at the
+moment it points at, because a reading taken where the tracker was struggling
+is suspect whatever it says. Over each window: how many frames tracked, how
+many had both arms or both legs, and how many limb segments came out longer
+than that limb gets anywhere in the clip.
+
+| reading | window | tracked | both arms | both legs | limbs too long |
+|---|---|---|---|---|---|
+| lock-off | 10.9-14.3s | 204/204 | 204/204 | 176/204 | 0 of 816 |
+| elbow-out, 0.57s | 12.3-12.9s | 35/35 | 35/35 | 31/35 | 0 of 140 |
+| bent arms | 20.4-21.6s | 72/72 | 34/72 | 72/72 | 0 of 248 |
+| weight on arms | 8.0-9.2s | 72/72 | 56/72 | 61/72 | 15 of 257 |
+| high step | 7.0-8.9s | 114/114 | 101/114 | 57/114 | 46 of 431 |
+
+So they are not all equal. The lock-off and the elbow-out sit on clean data:
+every frame tracked, both arms present throughout, no segment longer than that
+limb ever gets. The high step sits on the worst stretch in the clip, with both
+legs visible in half its frames and a ninth of the arm segments impossible,
+and a high step is a reading about legs. Treat that one as the least
+trustworthy thing realclimb says.
+
+None of this is verification. It is the difference between a reading that
+could be wrong and a reading that is built on frames the tracker was not sure
+about.
