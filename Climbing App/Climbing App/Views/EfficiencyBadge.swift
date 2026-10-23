@@ -70,22 +70,31 @@ struct EfficiencyCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            // The bars are drawn from each part's contribution to the cost,
-            // not from how bad that measure is on its own.
+            // The bars draw each part's cost: how bad that measure is on its
+            // own, which is also what the line of text beside it states.
             //
-            // They used to draw the cost, while the sentence above names the
-            // largest contribution, and on two clips the page then said one
-            // thing and drew another. On katie0676 it read "most of it was
-            // round trips" above a chart whose longest bar was between moves,
-            // 0.45 against 0.33; on katie0672 it named the shorter of two
-            // near-equal bars. Both are true of the cost and neither is what
-            // the chart showed.
+            // There is a real inconsistency on this card and it is recorded
+            // here rather than fixed, because fixing it is a design choice
+            // and both available fixes trade one oddity for another.
             //
-            // Nothing is lost by the change. How bad each measure is on its
-            // own is the sentence beside every bar, "9% of your travel was
-            // not toward the next hold" and the rest, which is a plainer
-            // statement of it than a bar length anyway.
-            let largest = reading.components.map(\.contribution).max() ?? 0
+            // The sentence above names the largest *contribution*, which is
+            // cost times weight. The bars and the text show the *cost*. On
+            // katie0676 that gives "most of it was round trips" above a chart
+            // whose longest bar is between moves, 0.45 against 0.33; on
+            // katie0672 it names the shorter of two near-equal bars.
+            //
+            // Drawing the bars from the contribution instead was tried and
+            // rendered. It makes the sentence and the chart agree and makes
+            // the chart and its own labels disagree: round trips then has the
+            // longest bar while its text reads "12% of your travel" against
+            // "20% of your travel" on the bar below it, which are the same
+            // units and directly comparable. One of the three always
+            // disagrees, because the row is showing two quantities and the
+            // bar can only be one of them.
+            //
+            // Left as it was, which is the state this screen was designed in.
+            // What would settle it is a decision about what the bar is for,
+            // and that is not a measurement question.
             VStack(spacing: 7) {
                 ForEach(reading.components) { part in
                     HStack(spacing: 10) {
@@ -97,9 +106,7 @@ struct EfficiencyCard: View {
                             ZStack(alignment: .leading) {
                                 Capsule().fill(Theme.surface2).frame(height: 6)
                                 Capsule().fill(Theme.ink3)
-                                    .frame(width: max(2, geo.size.width
-                                        * (largest > 0 ? part.contribution / largest : 0)),
-                                           height: 6)
+                                    .frame(width: max(2, geo.size.width * part.cost), height: 6)
                             }
                             .frame(height: geo.size.height, alignment: .center)
                         }

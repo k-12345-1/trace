@@ -1231,16 +1231,24 @@ chart whose longest bar belongs to between moves, by a third again. A climber
 reading that page sees a claim contradicted by the picture under it. The
 sentence is true of the cost; it is not true of what was drawn.
 
-The bars now draw the contribution, scaled to the largest, so the chart shows
-the quantity the sentence and the grade are both built from. Nothing is lost:
-how bad each measure is on its own is already the line of text beside every
-bar, "9% of your travel was not toward the next hold" and the rest, which
-says it more plainly than a bar length.
+The bars were changed to draw the contribution. Then the card was rendered,
+and the change turned out to trade one oddity for another.
 
-This is the same shape as "Stops 1" sitting above "no rests" earlier: not an
-unverified number but two parts of one screen disagreeing, which is findable
-without any footage at all by reading what the page actually puts next to
-what.
+With contribution bars, round trips has the longest bar on katie0676 and its
+own label reads "12% of your travel ended where it began" while the bar below
+it reads "20% of your travel was not toward the next hold". Same units,
+directly comparable, and the smaller number has the longer bar. The sentence
+and the chart now agree and the chart and its own labels do not.
+
+One of the three always disagrees, because each row shows two quantities and
+the bar can only be one of them. The change was reverted: the card is back to
+cost bars, which is the state the screen was designed in, and both options are
+written down beside the code.
+
+What settles it is a decision about what the bar is for, which is not a
+measurement question. It is the one thing found today that is genuinely a
+design call rather than a correction, and rendering the card is what showed
+that, after two passes of reasoning about it had not.
 
 ## A sweep of the results page for things that disagree with each other
 
