@@ -1094,3 +1094,26 @@ So the weights and cut points decide a summary word and the dots beside it.
 They do not decide which fault a climber is shown, which moment they are sent
 to watch, or which drill they are given. That does not make an unstable word
 harmless, because they read it, but it bounds what is at risk.
+
+## "3 of 7" filmed in full, numerator and denominator
+
+When lowering the foot bar took climb0514's high step message from "3 of 5"
+to "3 of 7", the three high steps had been filmed and the two new members of
+the denominator had not. A denominator nobody has looked at is half an
+unchecked claim: the share, and therefore the severity, depends on it.
+
+All seven are now filmed, with the hip line and the band drawn on every frame:
+
+| at | below hips | called | what the film shows |
+|---|---|---|---|
+| 6.99s | **0.41 above** | high | foot leaves a low hold and lands above her hips |
+| 10.38s | 0.13 | high | lands at hip height on the start hold |
+| 15.05s | 0.15 | high | lands at just below hip height on the purple hold |
+| 12.31s | 0.86 | ordinary | lands plainly under the band |
+| 16.58s | 0.46 | ordinary | outside the band on the geometry alone; the throw flag is redundant here |
+| 17.78s | 0.96 | ordinary | right foot to a new hold, well under the band |
+| 21.20s | 1.23 | ordinary | left foot to a new hold near the top, far under the band |
+
+So the message is checked end to end: three steps land at or above hip height
+and four land clearly below, which is what "3 of 7 foot moves landed near hip
+height" says.
