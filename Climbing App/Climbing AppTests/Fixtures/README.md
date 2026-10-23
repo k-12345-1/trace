@@ -236,11 +236,32 @@ to judge. `TRIPFILM=1 ./judge <clips>` in the audit harness, or
 
 Watched that way:
 
-| amplitude | clip | window | what it is | real? |
+Those first labels came from an enumeration that used the bar as its own
+departure test, which is the same defect the engine had, so the candidate set
+moved whenever the bar moved. Re-enumerated with the departure test fixed, the
+set is stable and the band reads:
+
+| amplitude | clip | window | what it is | a round trip? |
 |---|---|---|---|---|
+| 0.68 | katie0676 | 4.5-6.1s | stands up tall, reaches, back down into the same crouch | yes |
+| 0.59 | realclimb | 21.8-22.8s | no footage | unknown |
 | 0.46 | climb0514 | 17.6-21.3s | leaves a high position, drops and hunts, returns to the same holds | yes |
-| ~0.4 | climb0514 | 6.2-8.3s | a high right foot tried and abandoned, both hands fixed | yes |
-| 0.31 | katie0676 | 7.6-9.2s | hunting for a right foot, which ends placed | no |
+| | | | *the bar sits here, in an empty gap* | |
+| 0.37 | katie0676 | 12.2-14.2s | a weight shift, hand and both feet staying put | no |
+| 0.37 | realclimb | 7.8-9.5s | no footage | unknown |
+| 0.35 | climb0514 | 5.2-7.2s | the body swinging while she puts a high right foot on | no |
+| 0.35 | katie0673 | 4.1-5.7s | continuous progress up and right | no |
+| 0.35, 0.34 | katie0674, katie0676 | | the same cluster | unwatched |
+
+Two verified excursions above the bar, nothing at all between 0.37 and 0.46,
+and a cluster below it of which the three watched are a weight shift, a body
+swing during a real move, and plain upward progress.
+
+One earlier label here was wrong. climb0514 at 6.2-8.3s was called a high
+right foot tried and abandoned, and counted as real waste. That window came
+from the broken enumeration and stopped before the foot landed. The stable
+window is 5.2-7.2s and the foot is placed inside it: it is the high step the
+technique finding already reports, not a round trip.
 
 Two things came out of watching them. The bar at 0.50 was missing a verified
 real excursion and is now 0.45, which adds that one excursion and changes

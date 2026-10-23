@@ -103,20 +103,43 @@ enum WasteEngine {
     // That understates, which is the right direction for a number shown to a
     // climber as a cost.
     //
-    // The labels, by amplitude, from watching each candidate as eight frames
-    // under a crop held still across the excursion with the return
-    // neighbourhood drawn on it, rather than as three frames each cropped to
-    // the climber:
+    // The labels, from watching each candidate as eight frames under a crop
+    // held still across the excursion with the return neighbourhood drawn on
+    // it, rather than as three frames each cropped to the climber.
     //
-    //   0.46  climb0514 17.6-21.3s  a try that failed and a recovery   real
-    //   ~0.4  climb0514  6.2-8.3s   a high right foot tried and
-    //                               abandoned, both hands fixed        real
-    //   0.31  katie0676  7.6-9.2s   hunting for a right foot, which
-    //                               ends placed                        not real
+    // These were first taken from an enumeration that used the bar as its own
+    // departure test, which is the defect described above, so the candidate
+    // set moved whenever the bar did. Re-enumerated with the departure test
+    // fixed, the set is stable and the band looks like this:
     //
-    // The middle of this band was called unreadable once. It was not: the
-    // frames had each been cropped to the climber, so the body moving against
-    // the wall, which is the whole question, was the thing cropped out.
+    //   0.68  katie0676  4.5-6.1s   stands up tall, reaches, comes
+    //                               back down into the same crouch   real
+    //   0.59  realclimb 21.8-22.8s  no footage
+    //   0.46  climb0514 17.6-21.3s  leaves a high position, drops and
+    //                               hunts with the feet, returns to
+    //                               the same holds                   real
+    //   ---- the bar sits here, in an empty gap ----
+    //   0.37  katie0676 12.2-14.2s  a weight shift with the hand and
+    //                               both feet staying put            not a trip
+    //   0.37  realclimb  7.8-9.5s   no footage
+    //   0.35  climb0514  5.2-7.2s   the body swinging while she puts
+    //                               a high right foot on             not a trip
+    //   0.35  katie0673  4.1-5.7s   continuous progress up and right  not a trip
+    //   0.35  katie0674, katie0676, realclimb, and 0.34 katie0676: the
+    //         same cluster, unwatched
+    //
+    // So there are two verified excursions above the bar, nothing at all
+    // between 0.37 and 0.46, and a cluster below it of which the three
+    // watched are a weight shift, a body swing during a real move, and plain
+    // upward progress. That is a good deal more than the single event the bar
+    // first rested on.
+    //
+    // One earlier label was wrong and is worth saying so. climb0514 at
+    // 6.2-8.3s was called a high right foot tried and abandoned, and real
+    // waste. That window came from the broken enumeration and stopped before
+    // the foot landed. The stable window is 5.2-7.2s and the foot is placed
+    // inside it: it is the high step the technique finding already reports,
+    // not a round trip.
     //
     /// No excursion is allowed to run longer than this, so one long climb does
     /// not collapse into a single "round trip".
