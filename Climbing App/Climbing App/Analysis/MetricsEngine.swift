@@ -830,11 +830,22 @@ enum MetricsEngine {
     /// two of them, at a fifth it finds five, and past a fifth the recall
     /// stops improving while the count keeps climbing. So a fifth.
     ///
-    /// That is recall against events known to be real. It is not precision:
-    /// those seven are the ones the old detector found and a person agreed
-    /// with, not an exhaustive labelling of the clip, so the extra
-    /// repositionings this finds may be real ones the old rate missed or may
-    /// be noise. Nobody has looked at them yet.
+    /// Precision was then measured the same way rather than left open. All
+    /// eleven repositionings this finds on katie0676 were cut out of the clip
+    /// and looked at, each as the foot settled on the first spot and settled
+    /// again on the second. Ten are plainly a foot moving somewhere else. One,
+    /// at 15.72 seconds and a quarter of a torso, is too small to tell apart
+    /// by eye at the size the foot occupies in that frame, so it is neither
+    /// confirmed nor refuted.
+    ///
+    /// What the pictures do show is that six of the eleven are the same foot
+    /// fidgeting on one volume inside four seconds near the top of the climb.
+    /// Every one is a real reposition and the count is honest, but a climber
+    /// reading "eleven" is being told about eleven faults where a coach
+    /// watching would have seen three or four pieces of fidgeting. The
+    /// severity is that count over the hand moves, so the clustering inflates
+    /// it. That is a question about the unit rather than about the detector,
+    /// and it is left as found rather than guessed at here.
     static let footSettleRadius = 0.20
     /// The span the wandering is measured over, either side of each frame.
     static let footPlantWindow = 0.15
