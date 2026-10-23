@@ -233,6 +233,31 @@ enum TechniqueEngine {
     /// never sit in it. What is still unverified is the one second itself,
     /// because no clip here contains a held one to set it against. That is
     /// one number now, not three.
+    ///
+    /// How much the second costs was then measured, because "no held
+    /// instance" says nothing about how often the position happens at all.
+    /// Counting every continuous stretch that meets the geometry, without the
+    /// hand-stillness the finding also wants:
+    ///
+    ///   climb0514   3 stretches, 0.5% of the climb, longest 0.08s
+    ///   katie0672   3 stretches, 1.6%, longest 0.07s
+    ///   katie0673   5 stretches, 2.7%, longest 0.15s
+    ///   katie0674   7 stretches, 2.6%, longest 0.08s
+    ///   katie0676  13 stretches, 6.6%, longest 0.38s
+    ///   realclimb  10 stretches, 5.9%, longest 0.60s
+    ///
+    /// So it happens on every clip and never for long. Nothing comes within
+    /// forty percent of the second, which is a stronger statement than the
+    /// longest being 0.20: that figure is the geometry together with the hand
+    /// being still, and even the geometry alone does not get there.
+    ///
+    /// It also shows there is real signal the finding discards. katie0676 and
+    /// realclimb spend five to seven percent of their climbs with an elbow
+    /// out, in a dozen short bursts, against half a percent on climb0514.
+    /// Trace says the same nothing to all of them. That is the design working
+    /// as intended, since a chicken wing is a thing you sit in, but it is
+    /// worth knowing the size of what is being passed over before anybody
+    /// decides the second is right.
     static let flareAbove = 0.35
     /// And the arm has to be bent for an elbow to be out rather than reaching.
     static let flareBentBelow = 150.0

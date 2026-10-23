@@ -948,3 +948,38 @@ and it is a looking method rather than a measuring one.
 
 Recorded because it is the kind of idea that looks obviously right and costs
 an hour to find out otherwise.
+
+## How often the elbow goes out, as opposed to how long it stays
+
+"No held instance in any viewable clip" says the flare bar is not met. It says
+nothing about how often the position happens, which is a different question
+and one the footage can answer.
+
+Every continuous stretch meeting the geometry, without the hand-stillness the
+finding also requires:
+
+| clip | stretches | share of the climb | longest |
+|---|---|---|---|
+| climb0514 | 3 | 0.5% | 0.08s |
+| katie0672 | 3 | 1.6% | 0.07s |
+| katie0673 | 5 | 2.7% | 0.15s |
+| katie0674 | 7 | 2.6% | 0.08s |
+| katie0676 | 13 | 6.6% | 0.38s |
+| realclimb | 10 | 5.9% | 0.60s |
+
+The finding wants one stretch of 1.0s and 1.5s in total.
+
+Two things. Nothing comes within forty percent of the second, and that is
+stronger than the 0.20s figure recorded elsewhere, because 0.20 is the
+geometry together with the hand being still and this is the geometry alone.
+So the bar is not nearly met rather than narrowly missed.
+
+And there is real signal the finding passes over. katie0676 and realclimb
+spend five to seven percent of their climbs with an elbow out, in a dozen
+short bursts each, against half a percent on climb0514. Trace says the same
+nothing to all of them. That is the design working as intended, since a
+chicken wing is a thing you sit in rather than pass through, but the size of
+what is being passed over is worth knowing before anybody decides the second
+is the right bar.
+
+`FLARESPAN=1 ./judge <clips>` reproduces it.
