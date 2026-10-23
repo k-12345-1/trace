@@ -928,8 +928,24 @@ struct ResultsScreen: View {
                             .map { "\(Int(($0 * 100).rounded()))" } ?? "—",
                         unit: climb.metrics.moveWaste == nil ? "too few moves" : "% off the line",
                         hint: "travel not toward the next position")
+                // Which arm and over what span, because the number is neither
+                // of the two things a reader would assume.
+                //
+                // It is the straighter of the two arms, averaged over the
+                // frames where the climber was still. Both halves of that
+                // matter on this page. On katie0673 it reads 150 degrees next
+                // to a finding that says she held a bent arm for 2.5 seconds,
+                // and both are right because they are different arms. On
+                // realclimb it reads 120 next to a finding that says 46, and
+                // both are right because one is an average over the climb and
+                // the other is its worst stretch. Nothing said so.
+                //
+                // The hint is for exactly this: a note on how to read the
+                // number, carrying no judgement. It states what the number
+                // already is and adds no claim about the climber.
                 Readout(label: "Static elbow",
-                        value: "\(Int(climb.metrics.staticElbowAngle.rounded()))", unit: "°")
+                        value: "\(Int(climb.metrics.staticElbowAngle.rounded()))", unit: "°",
+                        hint: "the straighter arm, averaged while still")
                 Readout(label: "Stops", value: "\(climb.metrics.pauseCount)",
                         unit: climb.metrics.pauseTotal > 0
                               ? "\(Int(climb.metrics.pauseTotal.rounded()))s" : nil)

@@ -1266,7 +1266,12 @@ at about 46 degrees". Also both right: one is the average over every still
 frame of the climb, the other is the worst stretch. Nothing says so, and the
 two look like they disagree.
 
-Neither is false, so neither was changed. `Readout` already takes a `hint`,
-used on "Between moves" and "Lifting done", so a line saying which arm and
-over what span would fit without touching any existing wording. That is one
-edit each and it is a wording decision rather than a correction.
+Neither is false, so neither was treated as a correction. But `Readout`'s
+`hint` is documented as "a note on how to read the number. Not a judgment",
+which is exactly this, and a note saying what the number already is adds no
+claim about the climber. So the static elbow row now carries one: "the
+straighter arm, averaged while still".
+
+That settles both at once. On katie0673 it says why 150 sits beside a bent
+arm, because they are different arms. On realclimb it says why 120 sits
+beside 46, because one is an average and the other a moment.
