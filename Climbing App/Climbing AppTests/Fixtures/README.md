@@ -803,3 +803,30 @@ One thing worth knowing about climb0514. Its round trip at 17.6-21.3s looks
 like a big drop on film, and the re-lifting reading is zero. Both are right:
 the excursion reaches 0.46 torsos from the point it returns to, but only 0.22
 of that is height. She goes out as much as she goes down.
+
+## Hanging about, which completes the five components
+
+The last efficiency component never traced. It is non-zero on two clips and
+both are now looked at.
+
+katie0672 reports 10 percent of the climb not moving, from one rest at
+3.73-4.57s. Filmed: her feet stay on the same two holds, her left arm stays
+extended on the green hold, and her centre of mass reads between -0.010 and
++0.009 a second through the window. She is parked for eight tenths of a second
+and then reaches. Correct.
+
+katie0674 reports 11 percent from a rest at 5.90-7.02s. That span was already
+filmed while chasing the between-moves defect, where it is the 1.6 seconds of
+her standing on the wall shifting her weight. Correct, and it is the same span
+whose hips reading turned out to be unmeasurable.
+
+So all five components have been traced to footage on every clip where they
+are non-zero:
+
+| component | where it is non-zero | checked |
+|---|---|---|
+| Round trips | climb0514, katie0676, realclimb | the two with footage, filmed |
+| Between moves | all six | worst move on each filmed; a defect found and fixed |
+| Bent arms | katie0674, realclimb, and small elsewhere | katie0674 filmed |
+| Re-lifting | katie0676 | traced to one descent, same event as its round trip |
+| Hanging about | katie0672, katie0674, realclimb | the two with footage, filmed |
