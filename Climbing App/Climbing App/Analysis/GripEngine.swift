@@ -113,5 +113,5 @@ enum GripEngine {
 
     /// What this section is and is not, said on the screen rather than left to
     /// the reader to assume.
-    static let caveat = "General guidance for the holds you tagged, not a reading of your hands. Trace can often find your hand in the frame and not reliably enough to tell one grip from another on the hold you were pulling on."
+    static let caveat = "General guidance for the holds you tagged, not a reading of your hands. Trace can often find your hand in the frame, but not often enough to tell one grip from another on the hold you were pulling on."
 }

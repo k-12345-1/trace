@@ -298,5 +298,11 @@ enum EfficiencyEngine {
 
     /// Said wherever the grade is, because a single letter grade invites more
     /// trust than a weighted average of five proxies has earned.
-    static let caveat = "A weighted summary of five things Trace measures, not a measurement of energy. The largest part of it is named so you can judge it yourself."
+    ///
+    /// It used to stop at "a weighted summary of five things", and that
+    /// stopped being true on 2026-10-23 when round trips and re-lifting began
+    /// to be charged once. Both are still shown, because both are true about
+    /// the climb, and a climber looking at a bar for re-lifting is entitled to
+    /// know whether it counted.
+    static let caveat = "A weighted summary of five things Trace measures, not a measurement of energy. Round trips and re-lifting are two readings of the same movement, so only the worse of the two counts toward the total. The largest part of it is named so you can judge it yourself."
 }
