@@ -620,15 +620,32 @@ And the costs sit close to the lines:
 | katie0674 | 0.319 | Mixed | **0.019** |
 | realclimb | 0.494 | Inefficient | **0.014** |
 
-Half the set is within a twentieth of a band boundary, and climb0514 and
-katie0674 straddle the 0.30 cut with 0.043 between them.
+That was first written up as the cut points deciding labels by a hair. That
+overstated it, so the fragility was measured rather than described. Moving
+every cut together:
 
-So the cut points are not decorative numbers awaiting a better dataset. They
-decide every label on this footage, three of them by a hair, and they are
-still inherited and unjustified. This is the largest open thing in the
-grading. Checking the ordering, which is what the five clips could support,
-does not touch it. A spread of climbs graded by somebody who watched them is
-the only thing that does.
+| shift | labels that change |
+|---|---|
+| -0.06 | 1 of 6 (climb0514 to Mixed) |
+| -0.04 | 1 of 6 (climb0514 to Mixed) |
+| -0.02 to +0.01 | none |
+| +0.02 | 2 of 6 (katie0674 to Efficient, realclimb to Mixed) |
+| +0.06 | the same 2 of 6 |
+
+The labels are not balanced on a knife edge. The cuts would have to be wrong
+by more than about 0.02 before any climber saw a different word, and by 0.06
+only two of six move.
+
+Nor is the clustering near boundaries a symptom. The bands are 0.15 wide, so
+a cost falling anywhere in one lands within 0.025 of a cut about a third of
+the time by arithmetic alone. Three of six is a half, which with six clips is
+what chance looks like. It is what banding does.
+
+So the honest size of this: the cut points decide every label here, the cap
+never overrides them, and they are inherited and unjustified, but they are
+robust to the scale of error anyone would plausibly argue about. It is still
+the largest open thing in the grading and only graded climbs close it. It is
+not an emergency, and saying it was one was wrong.
 
 `WHOGRADES=1 ./judge <clips>` reproduces the table, and
 `GradeAgreesTests.theCapIsNotCurrentlyDeciding` pins the first half.

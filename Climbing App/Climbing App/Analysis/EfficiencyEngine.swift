@@ -158,17 +158,32 @@ enum EfficiencyEngine {
     /// clip where it binds is katie0674, where it says mixed and the cuts
     /// already said mixed.
     ///
-    /// And the costs sit close to the lines. climb0514 at 0.276 is 0.024
+    /// The costs also sit close to the lines. climb0514 at 0.276 is 0.024
     /// under the 0.30 cut, katie0674 at 0.319 is 0.019 over it, and realclimb
-    /// at 0.494 is 0.014 over the 0.48. Half the set is within a twentieth of
-    /// a band boundary, and climb0514 and katie0674 straddle one cut with
-    /// 0.043 between them.
+    /// at 0.494 is 0.014 over the 0.48.
     ///
-    /// So these are not decorative numbers awaiting a better dataset. They
-    /// decide every label on this footage, several of them by a hair, and
-    /// they remain inherited and unjustified. That is the largest open thing
-    /// in the grading, and it needs a spread of climbs graded by somebody who
-    /// watched them. Nothing else closes it.
+    /// That was first written up as these numbers deciding labels by a hair,
+    /// which overstated it, so the fragility was measured instead of
+    /// described. Moving every cut together: at plus or minus 0.01 no label
+    /// on any clip changes; at plus 0.02 two of six change, katie0674 to
+    /// efficient and realclimb to mixed; at minus 0.04 one changes, climb0514
+    /// to mixed; and out to plus or minus 0.06 it is still those same one or
+    /// two. The labels are not balanced on a knife edge. The cuts would have
+    /// to be wrong by more than about 0.02 before any climber saw a different
+    /// word.
+    ///
+    /// Nor is the clustering near boundaries a symptom. The bands are 0.15
+    /// wide, so a cost falling anywhere in one lands within 0.025 of a cut
+    /// about a third of the time by arithmetic alone. Three of six is a half,
+    /// which with six clips is what chance looks like. It is what banding
+    /// does, not evidence the cuts are in the wrong place.
+    ///
+    /// So the honest size of this: the cut points decide every label on this
+    /// footage, the cap never overrides them, and they are inherited and
+    /// unjustified, but they are robust to the scale of error anyone would
+    /// plausibly be arguing about. It is still the largest open thing in the
+    /// grading and only a spread of climbs graded by somebody who watched
+    /// them closes it. It is not an emergency.
     ///
     /// GradeAgreesTests.theCapIsNotCurrentlyDeciding pins the first half, so
     /// if the cap ever does start changing a grade, that is a change somebody
