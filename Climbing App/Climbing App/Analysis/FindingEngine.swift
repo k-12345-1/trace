@@ -339,12 +339,20 @@ enum FindingEngine {
         }
 
         if let held = t.longestLockOff {
+            // What is measured is the hand, not the climber: the hand stays
+            // still on its hold and the arm stays bent. The climber is free
+            // to be moving, and on both clips this fires on they were, by
+            // well over a torso, so a sentence that says they held
+            // themselves still is describing something that did not happen.
+            // Locking off in order to walk the feet up is the normal use of
+            // the position, and the cost being named is the arm being bent
+            // that whole time, which is true either way.
             let s = held.duration
             let severity: Severity = s >= 5 ? .costly : s >= 3.5 ? .moderate : .minor
             out.append(Finding(
                 kind: .lockOffHeld, severity: severity,
                 start: held.start, end: held.end,
-                message: String(format: "You held a bent arm still on its hold for %.1f seconds.", s)
+                message: String(format: "Your arm stayed bent with the hand still on its hold for %.1f seconds.", s)
             ))
         }
 

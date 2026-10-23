@@ -1497,3 +1497,61 @@ windowed speed and re-derive the lock-off thresholds with it, and in either
 case film the three new lock-off windows and the lost injected one before
 accepting any of them. Do not update the snapshot without watching the
 windows it names.
+
+## The lock-off finding said the climber was still, and both times she was moving
+
+`LOCKMOVE` runs the shipped detector and then measures what the climber's
+centre of mass did during each span it reported. Both of the two lock-off
+findings in the whole fixture set:
+
+    katie0673   1.51s for 2.50s   com 1.45 torsos net, 1.79 along its path, +0.50 of height
+    realclimb  10.30s for 3.98s   com 1.44 torsos net, 4.49 along its path, +0.22 of height
+
+The sentence was "You held a bent arm still on its hold for 2.5 seconds."
+She travelled a torso and a half and gained half a torso of height while it
+said she held still. On realclimb the centre of mass covers four and a half
+torsos of path inside a window called still.
+
+**The first conclusion drawn from that was wrong and is worth keeping.** It
+looked like a detection bug, so the lock-off predicate was given a
+body-stillness requirement on top of the hand-stillness one, using the same
+`MetricsEngine.windowedSpeed` against `stillSpeed(torso:)` that `pauses`
+uses. Both findings vanished, which looked like a fix, and
+`InjectedFaultTests.aRealLockOffIsFoundOnTheClipAsRecorded` failed, which was
+the correction: that test's comment records somebody watching this exact
+window and writing down what they saw, *"her hands stay on the same pink hold
+with the left arm bent while she walks her feet up underneath"*. Filming
+katie0673 1.4-4.0s with `WINDOWFILM` shows the same thing, and the com is
+rising in seven tiles of ten.
+
+A lock-off does not mean the climber is static. Locking off is what you do
+*in order to* move: you hold the arm bent and position while the other hand
+reaches or the feet walk up. Requiring a still body does not make the finding
+more accurate, it deletes the position the finding is named after. The
+detector was right and the body-stillness change was reverted.
+
+What is wrong is the sentence. The detector measures the hand, not the
+climber: `stillHand` on the wrist, the elbow bent, and the other hand moving
+or the other arm hanging. None of that is a claim about the body, and the
+copy made one. It now reads:
+
+    Your arm stayed bent with the hand still on its hold for 2.5 seconds.
+
+which is the three things actually measured and no fourth thing. The cost
+being named, an arm bent for two and a half seconds, is true whether or not
+the feet were moving, so nothing about the advice changes.
+
+Two harness modes came out of this and are worth keeping:
+
+  - `LOCKWIN=1 ./judge <clips>` lists every bent-and-still run past half a
+    second under frame-to-frame stillness and under windowed stillness, so
+    the two readings can be compared window by window.
+  - `LOCKMOVE=1 ./judge <clips>` runs the shipped detector and prints what
+    the centre of mass did during each span it reported.
+
+`LOCKWIN` also makes the earlier stillness defect concrete: under
+frame-to-frame stillness not one run on any clip reaches 0.6 seconds, yet the
+app reports a 2.5s and a 4.0s lock-off, because `spans` merges across 0.30s
+gaps. The reported spans are built out of sub-half-second fragments of a
+stillness test that is being read at the wrong timescale. That is still open,
+and it is still not a one-line fix, for the reasons in the section above.
