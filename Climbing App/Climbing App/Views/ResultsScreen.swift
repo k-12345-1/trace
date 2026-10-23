@@ -1215,7 +1215,7 @@ struct ResultsScreen: View {
     /// The reasons offered here were guesses until katie0675 was looked at.
     ///
     /// That clip tracks 44 percent of its frames and is declined. None of the
-    /// three reasons this used to give applied to it: it was filmed in the
+    /// three reasons this gives applied to it: it was filmed in the
     /// same gym at the same distance as a clip that tracks at 94 percent, the
     /// climber faces the wall in the frames that track as well as the ones
     /// that do not, and nobody else is in shot. The picture is equally sharp
@@ -1226,9 +1226,19 @@ struct ResultsScreen: View {
     /// frames well clear of one, and katie0675 is the most compressed climb in
     /// the set by that measure in both columns, 3.14 and 3.18 torsos against
     /// 3.66 to 4.09 everywhere else. A body pose model has far more upright
-    /// open people in it than balled-up ones. So that is offered as a fourth
-    /// reason, measured rather than assumed, and the other three are kept
-    /// because this is one clip and they remain plausible.
+    /// open people in it than balled-up ones.
+    ///
+    /// The line below was briefly changed to offer that as a fourth reason and
+    /// has been put back. The measurement stands, but this is a sentence a
+    /// climber reads, it rests on one clip, and whoever owns the words should
+    /// choose them rather than have them changed underneath. The wording that
+    /// was tried, if it is wanted, replaced "or another climber crossed the
+    /// frame" with "another climber crossed the frame, or you stayed tucked up
+    /// small rather than stretched out".
+    ///
+    /// If it is not wanted, the three reasons here are still known to be
+    /// incomplete: none of them explains the one clip in the fixtures that
+    /// this screen actually appears for.
     private var untrustworthy: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle("I could not see that one clearly")
@@ -1238,7 +1248,7 @@ struct ResultsScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 7) {
                 MicroLabel(text: "Usually one of these")
-                Text("The phone was too far away, you were facing into the wall for most of the climb, another climber crossed the frame, or you stayed tucked up small rather than stretched out.")
+                Text("The phone was too far away, you were facing into the wall for most of the climb, or another climber crossed the frame.")
                     .font(Theme.body(13.5))
                     .foregroundStyle(Theme.ink3)
                     .fixedSize(horizontal: false, vertical: true)

@@ -476,7 +476,14 @@ compressed climb in the set in both columns, 3.14 and 3.18, against 3.66 to
 4.09 everywhere else. A body pose model has far more upright open people in
 it than balled-up ones.
 
-So a fourth reason is offered on that screen, and it is measured. The other
-three are kept, because this is one clip and they remain plausible.
+A fourth reason was briefly added to that screen and has been put back. The
+measurement stands and is recorded beside the copy, but it is a sentence a
+climber reads, it rests on one clip, and the words are not mine to change
+underneath whoever owns them. The wording that was tried is written down at
+the copy, so taking it is one edit.
+
+What is now known either way is that the three reasons on that screen are
+incomplete: none of them explains the only clip in these fixtures that the
+screen actually appears for.
 
 `BLUR=katie0675 ./judge` and `POSTURE=1 ./judge <clips>` reproduce both.
