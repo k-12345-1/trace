@@ -76,6 +76,16 @@ struct InjectedFaultTests {
         let flare = try #require(found.first { $0.kind == .elbowsFlared })
         #expect(flare.start >= start - 1 && flare.start <= start + 2.5,
                 "the finding points at \(flare.start)s, the fault is at \(start)s")
+
+        // And it describes what was measured. The sentence used to say the
+        // elbow sat above its shoulder with the hand below it, which is the
+        // condition that was replaced for being nearly impossible, and it
+        // would have been read by whoever first triggered this finding.
+        let said = flare.message.lowercased()
+        #expect(said.contains("line from your shoulder to your hand"),
+                "the message does not describe what the detector measures: \(flare.message)")
+        #expect(!said.contains("above its shoulder"),
+                "the message still describes the old condition: \(flare.message)")
     }
 
     /// The lock-off needs no injection any more.

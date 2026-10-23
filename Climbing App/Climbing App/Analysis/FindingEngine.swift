@@ -344,7 +344,13 @@ enum FindingEngine {
             out.append(Finding(
                 kind: .elbowsFlared, severity: severity,
                 start: worst.start, end: worst.end,
-                message: String(format: "For %.1f seconds an elbow sat above its shoulder with the hand below it.", t.flaredSeconds)
+                // What the detector measures, which stopped being "above its
+                // shoulder with the hand below it" when that condition was
+                // replaced: it asked for a forearm folded sharply down from a
+                // raised elbow and was true in one arm frame out of three
+                // thousand. The sentence was left behind and would have told
+                // a climber about a pose nobody climbs in.
+                message: String(format: "For %.1f seconds an elbow stayed out above the line from your shoulder to your hand, instead of dropping under it.", t.flaredSeconds)
             ))
         }
 
