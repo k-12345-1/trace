@@ -240,7 +240,28 @@ enum FindingEngine {
         // engine declining to read. A move takes about three seconds on real
         // footage, which is what makes the two rates the same rate.
         let moves = ReachEngine.read(frames: frames)?.reaches.count
-        let units = moves.map(Double.init) ?? (m.duration / Self.secondsPerMove)
+        // Reaches are counted from the wrists and repositionings from the
+        // ankles, and those two joints are not seen for the same share of a
+        // climb: a hand spends the climb on a hold, small in the frame and
+        // behind the body about as often as not, while a foot is out in the
+        // open. Dividing one count by the other without allowing for that
+        // makes the rate partly a statement about the tracker.
+        //
+        // Measured: on katie0676 the ankles are visible in 95 percent of the
+        // ascent and the wrists in 79, and the uncorrected rate called that
+        // climb costly where the corrected one calls it moderate. On the
+        // clips where the two joints track equally it changes nothing.
+        //
+        // Corrected in one direction only. Scaling the denominator up when
+        // the hands were seen less often lowers a rate that was inflated by
+        // missing reaches; scaling it down when the hands were seen more
+        // would invent severity out of a tracking difference, and inventing
+        // severity is the failure that matters.
+        let ankles = jointSeen(frames, [.leftAnkle, .rightAnkle])
+        let wrists = jointSeen(frames, [.leftWrist, .rightWrist])
+        let missedReaches = wrists > 0.05 ? max(1, ankles / wrists) : 1
+        let units = moves.map { Double($0) * missedReaches }
+            ?? (m.duration / Self.secondsPerMove)
         if units >= 1 {
             let perMove = Double(m.footAdjustments) / units
             if perMove >= Self.footResetsPerMove {
@@ -260,6 +281,13 @@ enum FindingEngine {
 
         out += techniqueFindings(frames: frames)
         return out.sorted { $0.severity > $1.severity }
+    }
+
+    /// The share of frames in which at least one of these joints was found.
+    static func jointSeen(_ frames: [PoseFrame], _ ids: [JointID]) -> Double {
+        guard !frames.isEmpty else { return 0 }
+        let n = frames.filter { f in ids.contains { f.pt($0) != nil } }.count
+        return Double(n) / Double(frames.count)
     }
 
     // MARK: - The coaches' list
