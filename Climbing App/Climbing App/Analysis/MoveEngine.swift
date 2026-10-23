@@ -75,8 +75,40 @@ enum MoveEngine {
     static let minimumMove = 0.35
     /// Fewer moves than this is not a climb with a shape to it.
     static let minimumMoves = 3
+    /// The shortest step the path is walked in, in torso lengths.
+    ///
+    /// Waste here is path length minus the straight line between the ends of
+    /// a move. Path length is a sum of per-frame steps, so anything that
+    /// jitters adds to it and never adds to the straight line: a body held
+    /// still, wobbling by a hundredth of a torso thirty times a second,
+    /// reports a detour it never took, and reports more of one the higher the
+    /// frame rate. Walking the path in steps of at least this much keeps real
+    /// detour, which is made of large consistent displacements, and drops the
+    /// tremor.
+    ///
+    /// WasteEngine guards the same way and for the same reason, under the
+    /// name minimumAmplitude. This floor is far smaller because it applies to
+    /// one step rather than to a whole excursion.
+    static let pathStep = 0.04
 
     // MARK: Reading
+
+    /// How far the body actually went between two frames, walked in steps of
+    /// at least `pathStep` torso lengths so that the tracker's own tremor is
+    /// not counted as distance travelled.
+    static func pathLength(_ path: [CGPoint], from a: Int, to b: Int, torso: Double) -> Double {
+        guard b > a else { return 0 }
+        let floor = torso * pathStep
+        var total = 0.0
+        var anchor = a
+        for i in (a + 1)...b {
+            let d = distance(path[anchor], path[i])
+            // The last stretch is banked whether or not it cleared the floor,
+            // so the end of a move is never lopped off.
+            if d >= floor || i == b { total += d; anchor = i }
+        }
+        return total
+    }
 
     static func read(frames: [PoseFrame]) -> Reading? {
         let usable = frames.filter { $0.com != nil }
@@ -91,8 +123,7 @@ enum MoveEngine {
         var moves: [Move] = []
         for (a, b) in zip(bounds, bounds.dropFirst()) {
             guard b > a else { continue }
-            var travelled = 0.0
-            for i in a..<b { travelled += distance(path[i], path[i + 1]) }
+            let travelled = pathLength(path, from: a, to: b, torso: torso)
             let direct = distance(path[a], path[b])
             // A move that went nowhere is the climber shifting their weight,
             // not a move, and its directness is a ratio of two noise floors.
@@ -147,6 +178,9 @@ enum MoveEngine {
         out.append(end)
         return out
     }
+
+    /// The same straight line, for a test that checks the walk against it.
+    static func distanceForTesting(_ a: CGPoint, _ b: CGPoint) -> Double { distance(a, b) }
 
     private static func distance(_ a: CGPoint, _ b: CGPoint) -> Double {
         let dx = Double(a.x - b.x), dy = Double(a.y - b.y)

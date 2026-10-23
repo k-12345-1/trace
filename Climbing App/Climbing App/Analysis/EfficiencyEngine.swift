@@ -53,6 +53,22 @@ enum EfficiencyEngine {
         }
     }
 
+    /// What a component is a reading of.
+    ///
+    /// Two components can be two readings of one thing, and then they are
+    /// charged once rather than twice. Round trips and re-lifting are both
+    /// movement that ended where it began: re-lifting is the vertical special
+    /// case of a round trip. Charging both made a drop and re-climb cost about
+    /// twice what the identical wasted movement cost sideways, which is a
+    /// statement about the camera's axes rather than about the climbing.
+    ///
+    /// Measured rather than argued. The same excursion, same length and same
+    /// duration, run up and down and then out and back, came out two grades
+    /// apart: inefficient against mixed.
+    enum Family {
+        case waste, wander, elbow, pause
+    }
+
     /// One thing that cost energy, and how much of the total it was.
     struct Component: Identifiable {
         let name: String
@@ -61,6 +77,9 @@ enum EfficiencyEngine {
         let weight: Double
         /// What the number actually was, for showing.
         let detail: String
+        /// Which reading this is one of. Components sharing a family are
+        /// charged once, at the worst of them.
+        let family: Family
 
         var id: String { name }
         var contribution: Double { cost * weight }
@@ -129,7 +148,8 @@ enum EfficiencyEngine {
                 name: "Round trips",
                 cost: clamp(waste.share / wasteCeiling),
                 weight: wasteWeight,
-                detail: "\(Int((waste.share * 100).rounded()))% of your travel ended where it began"))
+                detail: "\(Int((waste.share * 100).rounded()))% of your travel ended where it began",
+                family: .waste))
         }
 
         // The torso comes from the frames rather than the path, because the
@@ -147,7 +167,8 @@ enum EfficiencyEngine {
                 // "-2% of your height was gained twice" is not a sentence.
                 detail: lift.ratio <= 1.005
                     ? "none of your height was gained twice"
-                    : "\(Int(((lift.ratio - 1) * 100).rounded()))% of your height was gained twice"))
+                    : "\(Int(((lift.ratio - 1) * 100).rounded()))% of your height was gained twice",
+                family: .waste))
         }
 
         // Nil means there were not enough moves to read, not a perfect line.
@@ -156,7 +177,8 @@ enum EfficiencyEngine {
                 name: "Between moves",
                 cost: clamp(waste / wanderCeiling),
                 weight: wanderWeight,
-                detail: "\(Int((waste * 100).rounded()))% of your travel was not toward the next hold"))
+                detail: "\(Int((waste * 100).rounded()))% of your travel was not toward the next hold",
+                family: .wander))
         }
 
         if m.staticElbowAngle > 0 {
@@ -164,7 +186,8 @@ enum EfficiencyEngine {
                 name: "Bent arms",
                 cost: clamp((elbowFloor - m.staticElbowAngle) / (elbowFloor - elbowCeiling)),
                 weight: elbowWeight,
-                detail: "\(Int(m.staticElbowAngle.rounded()))° while still"))
+                detail: "\(Int(m.staticElbowAngle.rounded()))° while still",
+                family: .elbow))
         }
 
         if m.duration > 0 {
@@ -173,14 +196,23 @@ enum EfficiencyEngine {
                 name: "Hanging about",
                 cost: clamp(share / pauseCeiling),
                 weight: pauseWeight,
-                detail: "\(Int((share * 100).rounded()))% of the climb not moving"))
+                detail: "\(Int((share * 100).rounded()))% of the climb not moving",
+                family: .pause))
         }
 
         guard !parts.isEmpty else { return nil }
 
         // Reweight over what could actually be read.
+        //
+        // Charged by family, at the worst reading in each, so two readings of
+        // one thing cost what one of them costs. The weights stay in the
+        // denominator either way: a component that was read and came to
+        // nothing is evidence that nothing was wasted there, and dropping it
+        // out of the divisor would turn that into a higher cost.
         let total = parts.reduce(0) { $0 + $1.weight }
-        let cost = parts.reduce(0) { $0 + $1.contribution } / total
+        let charged = Dictionary(grouping: parts, by: \.family)
+            .values.reduce(0.0) { $0 + ($1.map(\.contribution).max() ?? 0) }
+        let cost = charged / total
 
         return Reading(grade: grade(for: cost), cost: cost,
                        components: parts.sorted { $0.contribution > $1.contribution })
