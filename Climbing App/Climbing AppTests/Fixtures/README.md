@@ -81,6 +81,14 @@ Also checked, as readings rather than findings:
 | katie0674 | still from 6.0 to 6.9s | motionless across three frames; now measurable at full rate |
 | climb0514 | the round trip it does *not* report | real excursion at 17.6 to 21.3s, 0.46 against a bar of 0.50 |
 | climb0514, katie0676 | steps to new holds | each one a foot moving between two settled placements |
+| climb0514, katie0674 | hips outside the feet, worst moment | real wide stances, one foot far out on a hold and the hips well to the other side; the reading is not inflated |
+
+The hips reading is on the second list and not the first because the finding
+built on it, "weight hanging off your arms", uses the average over rest frames
+and fires only on `realclimb`. Four of the six clips have no qualifying rest
+frames at all and read 0.00, so the finding has nowhere to fire on them. What
+was checked is the measurement underneath it, at the moment it is largest on
+a clip that can be looked at.
 
 Nothing on `realclimb` is on either list, and nothing can be, because its video
 does not exist. It currently produces a four second lock-off, 24 percent of
