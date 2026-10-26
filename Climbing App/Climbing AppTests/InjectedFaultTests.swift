@@ -35,7 +35,7 @@ struct InjectedFaultTests {
         var out = frames
         var anchor: Joint?
         for i in out.indices where out[i].time >= from && out[i].time <= to {
-            guard let s = out[i].pt(.rightShoulder), let w0 = out[i].pt(.rightWrist)
+            guard let s = out[i].pt(.rightShoulder), out[i].pt(.rightWrist) != nil
             else { continue }
             if anchor == nil { anchor = out[i].joints[.rightWrist] }
             // The hand stays put on its hold.
@@ -96,6 +96,85 @@ struct InjectedFaultTests {
                                               confidence: 0.9)
         }
         return out
+    }
+
+    /// The same wing, on the left arm, so a stretch can be injected into both.
+    private func wingedLeft(_ frames: [PoseFrame], from: Double, to: Double,
+                            torso: Double, by: Double) -> [PoseFrame] {
+        var out = frames
+        var anchor: Joint?
+        for i in out.indices where out[i].time >= from && out[i].time <= to {
+            guard let s = out[i].pt(.leftShoulder), out[i].pt(.leftWrist) != nil
+            else { continue }
+            if anchor == nil { anchor = out[i].joints[.leftWrist] }
+            out[i].joints[.leftWrist] = anchor
+            guard let w = out[i].pt(.leftWrist) else { continue }
+            let mid = CGPoint(x: (s.x + w.x) / 2, y: (s.y + w.y) / 2)
+            let dx = w.x - s.x, dy = w.y - s.y
+            let len = max(hypot(dx, dy), 1e-9)
+            let sign: Double = dx >= 0 ? 1 : -1
+            let n = CGPoint(x: -dy / len * sign, y: dx / len * sign)
+            let push = torso * by
+            out[i].joints[.leftElbow] = Joint(x: Double(mid.x) - Double(n.x) * push,
+                                              y: Double(mid.y) - Double(n.y) * push,
+                                              confidence: 0.9)
+        }
+        return out
+    }
+
+    /// Both elbows winged over the same stretch of a real clip.
+    ///
+    /// Flares are detected one arm at a time and pooled, so this is the shape
+    /// that used to be counted twice: a climber who wings both arms for two
+    /// and a half seconds was told about five. The merge is unit tested on
+    /// spans in FlaredSecondsTests; this asks the same question of a real
+    /// clip's frames, where the two arms are tracked independently and
+    /// neither span comes out tidy.
+    ///
+    /// Four seconds in, not two. At two the left arm's geometry on this clip
+    /// leaves the elbow too straight to clear the bar however hard it is
+    /// pushed, so only one arm registers and the test passes whether or not
+    /// the overlap is merged. It was written that way first and proved
+    /// nothing, which is the failure mode a test like this has: it can look
+    /// like it guards the fix while exercising a one-arm case.
+    @Test func bothElbowsWingedAtOnceAreOneStretch() throws {
+        let frames = try base()
+        let torso = try #require(MetricsEngine.medianTorso(frames))
+        let start = try #require(frames.first?.time) + 4
+        let span = 2.5
+
+        func winging(_ both: Bool) -> [PoseFrame] {
+            let right = winged(frames, from: start, to: start + span, torso: torso, by: 0.6)
+            return both ? wingedLeft(right, from: start, to: start + span, torso: torso, by: 0.6)
+                        : right
+        }
+
+        let one = TechniqueEngine.read(frames: winging(false))
+        let both = TechniqueEngine.read(frames: winging(true))
+
+        // Without this the rest is vacuous: one arm merged with nothing is
+        // the same number however the merge behaves.
+        #expect(both.flares.count == 2,
+                "only \(both.flares.count) arm span, so the overlap is not being tested")
+        #expect(one.flaredSeconds > 0, "the one-arm wing did not register")
+
+        // Two arms over one stretch is one stretch, and cannot cost more wall
+        // clock than the stretch it is in.
+        #expect(both.flareStretches.count == 1,
+                "two arms over one stretch read as \(both.flareStretches.count) stretches")
+        #expect(both.flaredSeconds <= span + 0.2,
+                "two arms over \(span)s read as \(both.flaredSeconds)s")
+        // And not less than one arm alone, which would mean the merge had
+        // swallowed a span rather than overlapped it.
+        #expect(both.flaredSeconds >= one.flaredSeconds - 0.01,
+                "two arms read shorter than one: \(both.flaredSeconds) vs \(one.flaredSeconds)")
+
+        // The sentence is the single-stretch one, because that is what
+        // happened, however many arms were in it.
+        let flare = try #require(FindingEngine.techniqueFindings(frames: winging(true))
+            .first { $0.kind == .elbowsFlared })
+        #expect(!flare.message.contains("stretches"),
+                "one stretch was described as several: \(flare.message)")
     }
 
     @Test func aWingedElbowOnARealClipIsFound() throws {

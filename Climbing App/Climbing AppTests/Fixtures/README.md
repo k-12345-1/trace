@@ -53,6 +53,21 @@ What it exposed: katie0676's resting arms read 144, so the efficiency card
 charges a tenth of the bent-arm penalty for arms the findings call fine.
 That is `elbowFloor`, not stillness, and it is the graded-climbs gap below.
 
+### The two-arm flare, checked on a clip rather than on spans
+
+The flare merge was unit tested on hand-built spans. Asked of a real clip,
+by winging both elbows of katie0673 over one two-and-a-half second stretch,
+the unmerged version reports 4.27 seconds: a 71 percent overcount on frames
+where the two arms are tracked independently and neither span is tidy.
+
+Worth recording how the test was nearly useless. Injected four seconds in,
+both arms register and the overlap is real. Injected two seconds in, where
+it was first written, the left arm's geometry leaves the elbow too straight
+to clear the bar however hard it is pushed, only one arm flares, and the
+test passes whether or not the merge works. It was verified by putting the
+bug back and watching it fail, which is the only thing that separates those
+two cases.
+
 ### Bent arms carries no duration: measured, and the obvious fix rejected
 
 Four of the five efficiency components are shares of the climb. Bent arms is
@@ -97,6 +112,7 @@ which is why the duration term has nothing to bite on here.
 |---|---|
 | realclimb's five readings | its video, which is provably not on this machine |
 | `flareHeld`, the one second | a clip of somebody sitting in a chicken wing |
+| nothing: the two-arm overlap | closed 2026-10-26, see below |
 | the cut points and the five weights | a dozen climbs graded by whoever watched them |
 
 `docs/what-to-film-next.md` says what each of those would settle.
