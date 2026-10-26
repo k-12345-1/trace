@@ -10,18 +10,18 @@ enum Theme {
     // dark blue. Everything on screen is one of those, at a weight or an
     // opacity. The gray is given a blue cast so it belongs to the same family
     // rather than sitting beside it as a neutral.
-    // The ground is the logo's paper, sampled off the artwork rather than
-    // picked: #FAF9F4 is the average of its clean margin. Pure white beside a
-    // cream print makes the print look like a sticker someone put on a screen.
+    // The ground is white, the same ground the website stands on. The paper
+    // cream it used to be read as a tint rather than a surface once the
+    // drawings beside it were hairlines on white, and two grounds across one
+    // product is one more than a product should have.
     //
-    // The grays are warmed to match. They used to carry a blue cast so they
-    // belonged to the blue family; on cream a blue-gray reads as cold and the
-    // page stops being paper, so they carry the paper's cast instead.
-    static let ground   = Color(hex: 0xFAF9F4)
-    static let surface  = Color(hex: 0xF1EFE7)   // the light gray
-    static let surface2 = Color(hex: 0xE6E3D8)
-    static let line     = Color(hex: 0xEAE7DD)
-    static let lineStrong = Color(hex: 0xD2CCBD)
+    // The grays are neutral with a faint cool cast, so they sit under the blue
+    // family rather than beside it.
+    static let ground   = Color(hex: 0xFFFFFF)
+    static let surface  = Color(hex: 0xF2F2F3)   // the light gray
+    static let surface2 = Color(hex: 0xE3E5EA)
+    static let line     = Color(hex: 0xE6E8EC)
+    static let lineStrong = Color(hex: 0xC9CBD1)
 
     /// Cards are separated by fill and a little lift, not by a drawn border.
     /// A 1 pixel outline on every surface is what makes a layout look ruled

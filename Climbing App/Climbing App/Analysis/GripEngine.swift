@@ -57,11 +57,18 @@ import Foundation
 /// legible: on a sloper with the palm laid flat there is nothing hidden and
 /// it reads as an open hand at a glance. So the footage does carry
 /// open-against-closed some of the time, even though it does not carry half
-/// crimp against full crimp. The caveat below says Trace cannot tell one grip
-/// from another, which is a little broader than what the pictures show.
-/// Nothing in the app attempts open-against-closed either, so narrowing that
-/// sentence would be proposing a feature rather than correcting an error, and
-/// it is left for whoever owns the words.
+/// crimp against full crimp.
+///
+/// The caveat used to say Trace cannot tell one grip from another, which is
+/// broader than what the pictures show, and it was left alone on the grounds
+/// that narrowing it would be proposing a feature rather than correcting an
+/// error. That is the wrong way round. Saying precisely which grips cannot be
+/// told apart proposes nothing, and a blindness claimed wider than the
+/// measured one is as inaccurate as a sight claimed wider than it: the
+/// sentence a climber reads should be the one the numbers above support, and
+/// those numbers are about the last knuckle, which is half crimp against
+/// full crimp. What the looking found legible, an open hand on a sloper,
+/// stays unclaimed, because nothing here attempts it.
 ///
 /// So the honest statement is narrower than the old one and the design stays
 /// as it is. Trace does not read your fingers, and could not read them often
@@ -136,5 +143,5 @@ enum GripEngine {
 
     /// What this section is and is not, said on the screen rather than left to
     /// the reader to assume.
-    static let caveat = "General guidance for the holds you tagged, not a reading of your hands. Trace can often find your hand in the frame, but not often enough to tell one grip from another on the hold you were pulling on."
+    static let caveat = "General guidance for the holds you tagged, not a reading of your hands. Trace can often find your hand in the frame, but not reliably enough to tell a half crimp from a full one on the hold you were actually pulling on."
 }
