@@ -90,9 +90,21 @@ enum FindingEngine {
             // her up was at eighty.
             let local = staticElbowAngle(in: worst, frames: frames)
             let message: String
-            if let local, held >= 0.4 {
-                message = String(format: "At %@ your arms sat at about %d degrees whenever you were still, across %.1f seconds.",
-                                 timecode(worst.start), Int(local.rounded()), held)
+            if let local {
+                // The duration is dropped under four tenths of a second,
+                // because a stretch that short is not a stretch and saying
+                // "across 0.3 seconds" invites a climber to look for one.
+                // The angle is not dropped with it. This used to fall all the
+                // way back to the climb-wide average while the finding still
+                // pointed at the narrow window, which is the same fault this
+                // block was written to fix, kept alive in its own else: on
+                // sample0 the sentence said 130 degrees and sent the climber
+                // to a stretch where the arms were at 134.
+                message = held >= 0.4
+                    ? String(format: "At %@ your arms sat at about %d degrees whenever you were still, across %.1f seconds.",
+                             timecode(worst.start), Int(local.rounded()), held)
+                    : String(format: "At %@ your arms sat at about %d degrees whenever you were still.",
+                             timecode(worst.start), Int(local.rounded()))
             } else {
                 message = "Your arms sat at about \(Int(m.staticElbowAngle.rounded())) degrees while you were still."
             }

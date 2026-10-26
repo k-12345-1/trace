@@ -13,8 +13,15 @@ private final class KatieToken {}
 /// something.
 enum Fixtures {
     /// Every clip in the Fixtures folder.
+    ///
+    /// sample0 is the clip that was already in the repo, at docs/sample, and
+    /// had never been tracked. It is the only fixture whose video ships here
+    /// too, which matters because realclimb's does not and its readings
+    /// therefore cannot be watched. sample0 tracks in the same band as
+    /// realclimb and can be, so the detectors have one watchable clip at that
+    /// quality instead of none.
     static let all = ["climb0514", "katie0672", "katie0673", "katie0674",
-                      "katie0675", "katie0676", "realclimb"]
+                      "katie0675", "katie0676", "realclimb", "sample0"]
 
     /// The ones the app will give a reading for.
     ///

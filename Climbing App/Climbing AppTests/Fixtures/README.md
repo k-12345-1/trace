@@ -19,8 +19,35 @@ which is the order the questions came up. This is the map.
 | katie0676 imprecise feet, 3 | all three filmed, two needed a crop to the feet |
 | katie0675 declined | the decline is right; why it is declined was diagnosed |
 | realclimb, five readings | cannot be watched, and not load-bearing |
+| sample0 bent arms, 134 | filmed, 7.0-7.6s, and its video is in the repo |
 | the five efficiency components | all traced to footage wherever non-zero |
 | the eight findings that never fire | silence explained for each |
+
+### A seventh clip, and its video is here (2026-10-26)
+
+`docs/sample/climb.mp4` had been in the repo since October and had never
+been tracked. It is now `sample0.json`: 15.6 seconds, 470 frames, tracking
+0.88, trustworthy. It matters more than one extra clip, because it is the
+only fixture whose video ships with it. realclimb's does not, which is why
+its readings cannot be watched, and sample0 tracks in the same band:
+
+      clip        torso  tracking  rigid-kept
+      realclimb   0.090   0.97     93 of 274   (34%)
+      sample0     0.042   0.88     16 of 35    (46%)
+
+So the detectors now have one watchable clip at roughly realclimb's
+quality instead of none. That does not verify realclimb's own five
+readings, which still need their video.
+
+Its one finding was watched. At 7.00s and again at 7.47s the climber holds
+the same position, both feet on holds, both arms bent overhead; the pose
+does not change across the window. The finding says 134 degrees over
+7.3-7.6s, which is what the frames show.
+
+Searching for realclimb's video was done properly this time rather than
+inferred from the harness's filename convention: every movie on the disk,
+plus a duration-bounded search for anything between 27 and 31 seconds
+against its 28.6 second span. It is not on this machine.
 
 ### Two readings of stillness, now one (2026-10-26)
 

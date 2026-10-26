@@ -75,6 +75,8 @@ struct WhatAClimberSeesTests {
         "realclimb | Inefficient",
         "realclimb | Costly | Stepping too high | 7.7-8.9s | 2 of 3 foot moves landed near hip height.",
         "realclimb | Minor | Bent arms while static | 12.2-13.4s | At 0:12 your arms sat at about 46 degrees whenever you were still, across 1.1 seconds.",
+        "sample0 | Efficient",
+        "sample0 | Minor | Bent arms while static | 7.3-7.6s | At 0:07 your arms sat at about 134 degrees whenever you were still.",
         "realclimb | Minor | Weight hanging off your arms | 8.0-9.2s | While you were still, your hips hung most of a hip width to the left of your feet instead of over them.",
     ]
 
