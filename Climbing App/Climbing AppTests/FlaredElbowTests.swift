@@ -69,3 +69,48 @@ struct FlaredElbowTests {
         }
     }
 }
+
+/// The seconds the climber is told about are wall clock, not arm-seconds.
+///
+/// Flares are gathered one arm at a time and pooled into one list. Both
+/// elbows out at the same moment is one stretch of a climb, and summing the
+/// two spans told the climber about twice as much of it as happened, on a
+/// bar that only asks for a second and a half.
+@Suite("Flared seconds are the climb's, not the sum of the arms'")
+struct FlaredSecondsTests {
+
+    private func reading(_ flares: [TechniqueEngine.Span]) -> TechniqueEngine.Reading {
+        TechniqueEngine.Reading(upwardReaches: [], feetStayed: [], hipJudged: 0,
+                                squareAndBent: [], hipsJudgedForLead: 0, hipsBehind: [],
+                                lockOffs: [], flares: flares, steps: [])
+    }
+
+    private func span(_ a: Double, _ b: Double) -> TechniqueEngine.Span {
+        TechniqueEngine.Span(start: a, end: b)
+    }
+
+    /// Both arms out over the same two seconds is two seconds, not four.
+    @Test func bothArmsAtOnceCountOnce() {
+        let r = reading([span(4.0, 6.0), span(4.2, 5.8)])
+        #expect(abs(r.flaredSeconds - 2.0) < 1e-9,
+                "two overlapping arms read as \(r.flaredSeconds) seconds")
+        #expect(r.flareStretches.count == 1)
+    }
+
+    /// Overlapping arms make one stretch, so the window the climber is sent
+    /// to covers the whole of it rather than one arm's share.
+    @Test func anOverlapWidensTheWindow() {
+        let r = reading([span(4.0, 5.5), span(5.0, 7.0)])
+        #expect(r.longestFlare?.start == 4.0)
+        #expect(r.longestFlare?.end == 7.0)
+        #expect(abs(r.flaredSeconds - 3.0) < 1e-9)
+    }
+
+    /// Stretches that do not touch still add up, and are still counted apart.
+    @Test func separateStretchesStillSum() {
+        let r = reading([span(1.0, 2.0), span(8.0, 9.5)])
+        #expect(abs(r.flaredSeconds - 2.5) < 1e-9)
+        #expect(r.flareStretches.count == 2)
+        #expect(r.longestFlare?.duration == 1.5)
+    }
+}

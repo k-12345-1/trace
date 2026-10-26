@@ -41,6 +41,25 @@ enum TechniqueEngine {
         let start: Double
         let end: Double
         var duration: Double { max(0, end - start) }
+
+        /// The same spans with any overlap counted once.
+        ///
+        /// Spans are gathered one arm at a time and then pooled, so a moment
+        /// with both elbows out arrives twice. Summed, it is two seconds of
+        /// a climb that only spent one in that position, and the sentence a
+        /// climber reads is about a stretch twice as long as the one they
+        /// can watch. Merged first, the seconds are wall clock.
+        static func merged(_ spans: [Span]) -> [Span] {
+            var out: [Span] = []
+            for s in spans.sorted(by: { $0.start < $1.start }) {
+                if let last = out.last, s.start <= last.end {
+                    out[out.count - 1] = Span(start: last.start, end: max(last.end, s.end))
+                } else {
+                    out.append(s)
+                }
+            }
+            return out
+        }
     }
 
     /// One foot landing somewhere new.
@@ -108,8 +127,11 @@ enum TechniqueEngine {
         }
         var longestLockOff: Span? { lockOffs.max { $0.duration < $1.duration } }
         var lockOffHeldSeconds: Double { longestLockOff?.duration ?? 0 }
-        var flaredSeconds: Double { flares.reduce(0) { $0 + $1.duration } }
-        var longestFlare: Span? { flares.max { $0.duration < $1.duration } }
+        /// The flares as the climber lived them: both arms pooled, overlaps
+        /// counted once, so a stretch is a stretch rather than an arm.
+        var flareStretches: [Span] { Span.merged(flares) }
+        var flaredSeconds: Double { flareStretches.reduce(0) { $0 + $1.duration } }
+        var longestFlare: Span? { flareStretches.max { $0.duration < $1.duration } }
 
         static let empty = Reading(upwardReaches: [], feetStayed: [], hipJudged: 0,
                                    squareAndBent: [], hipsJudgedForLead: 0, hipsBehind: [],

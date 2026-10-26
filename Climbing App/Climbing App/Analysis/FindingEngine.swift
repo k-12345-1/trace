@@ -406,6 +406,7 @@ enum FindingEngine {
             ))
         }
 
+        let stretches = t.flareStretches
         if t.flaredSeconds >= flaredSeconds, let worst = t.longestFlare {
             let severity: Severity = t.flaredSeconds >= 5 ? .costly
                                    : t.flaredSeconds >= 3 ? .moderate : .minor
@@ -418,7 +419,15 @@ enum FindingEngine {
                 // raised elbow and was true in one arm frame out of three
                 // thousand. The sentence was left behind and would have told
                 // a climber about a pose nobody climbs in.
-                message: String(format: "For %.1f seconds an elbow stayed out above the line from your shoulder to your hand, instead of dropping under it.", t.flaredSeconds)
+                //
+                // The seconds are the whole climb's worth, and the window is
+                // only the longest stretch of it. Said as one duration, that
+                // is a stretch the climber can look for and will not find, so
+                // a climb with more than one stretch says so and says which
+                // one it is sending them to.
+                message: stretches.count > 1
+                    ? String(format: "An elbow stayed out above the line from your shoulder to your hand, instead of dropping under it, over %d stretches of this climb, %.1f seconds in all. The longest of them is here.", stretches.count, t.flaredSeconds)
+                    : String(format: "For %.1f seconds an elbow stayed out above the line from your shoulder to your hand, instead of dropping under it.", t.flaredSeconds)
             ))
         }
 
