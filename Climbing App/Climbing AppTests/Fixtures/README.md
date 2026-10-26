@@ -53,7 +53,7 @@ What it exposed: katie0676's resting arms read 144, so the efficiency card
 charges a tenth of the bent-arm penalty for arms the findings call fine.
 That is `elbowFloor`, not stillness, and it is the graded-climbs gap below.
 
-### Bent arms carries no duration (open)
+### Bent arms carries no duration: measured, and the obvious fix rejected
 
 Four of the five efficiency components are shares of the climb. Bent arms is
 an angle, so a climber still for one second scores exactly as one still for
@@ -61,9 +61,35 @@ ten. On katie0674 that component is 0.180 of a 0.319 cost, the largest part
 and the word the card names, and it rests on 0.8 seconds of a 12.2 second
 climb.
 
-Not fixed here, because making it a share re-grades every climber and the
-weights it would interact with are the ones that need graded climbs. Noted
-so the next person does not have to find it again.
+The obvious repair is to multiply it by the share of the climb spent still,
+which is what the other four do. That was built and measured rather than
+argued, and it does not work:
+
+      clip        angle  angleCost  still   cost now  as a share  grade
+      climb0514    149     0.02      14%     0.259     0.257      Efficient -> Efficient
+      katie0672    166     0.00      17%     0.079     0.079      Very eff. -> Very eff.
+      katie0673    152     0.00      11%     0.024     0.024      Very eff. -> Very eff.
+      katie0674     94     1.00      11%     0.319     0.180      Mixed -> Efficient
+      katie0676    144     0.10      12%     0.252     0.239      Efficient -> Efficient
+      realclimb    122     0.52      15%     0.486     0.422      Inefficient -> Mixed
+
+The still share runs 11 to 17 percent across every clip. All the variation
+in the component comes from the angle and almost none from the duration, so
+multiplying does not separate a briefly bent climber from a long bent one:
+it divides the whole component by about four and moves two climbers a grade.
+That is a change to `elbowWeight` wearing a measurement's clothes, and the
+weights are exactly what needs graded climbs. `ELBOWSHARE=1 ./judge`
+reproduces the table.
+
+So the component is left alone and the card is made honest instead: the
+detail now reads "94 degrees across the 0.8s you were still" rather than
+"94 degrees while still", which costs no grade and stops the largest bar on
+a climber's card implying a whole climb. The seconds come from the same
+stillness test as the angle, so the pair can never drift apart.
+
+What would settle it is a set of climbs where one climber is briefly bent
+and another is bent throughout. The six clips do not contain that contrast,
+which is why the duration term has nothing to bite on here.
 
 ### What is still open, and what each needs
 

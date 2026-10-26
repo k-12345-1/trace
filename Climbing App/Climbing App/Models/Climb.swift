@@ -150,6 +150,12 @@ struct Metrics: Codable {
     var logJerk: Double            // log dimensionless jerk. Lower is smoother.
     var pathRatio: Double          // COM path length over straight-line distance
     var staticElbowAngle: Double   // mean elbow angle in degrees while the COM is near-still
+    /// Seconds the angle above was averaged over.
+    ///
+    /// An angle with no duration beside it is not a cost. On katie0674 the
+    /// bent-arm component is the largest part of the grade and it rests on
+    /// 1.3 seconds of a 12.2 second climb, which the card had no way to say.
+    var staticElbowSeconds: Double = 0
     var pauseCount: Int
     var pauseTotal: Double
     var footAdjustments: Int
@@ -238,6 +244,9 @@ struct Metrics: Codable {
         logJerk            = try c.decode(Double.self, forKey: .logJerk)
         pathRatio          = try c.decode(Double.self, forKey: .pathRatio)
         staticElbowAngle   = try c.decode(Double.self, forKey: .staticElbowAngle)
+        // A climb analyzed before this existed has no reading; zero means the
+        // card falls back to saying the angle without a duration.
+        staticElbowSeconds = try c.decodeIfPresent(Double.self, forKey: .staticElbowSeconds) ?? 0
         pauseCount         = try c.decode(Int.self, forKey: .pauseCount)
         pauseTotal         = try c.decode(Double.self, forKey: .pauseTotal)
         footAdjustments    = try c.decode(Int.self, forKey: .footAdjustments)
@@ -264,7 +273,7 @@ struct Metrics: Codable {
     }
 
     init(entropy: Double, logJerk: Double, pathRatio: Double, staticElbowAngle: Double,
-         pauseCount: Int, pauseTotal: Double, footAdjustments: Int,
+         staticElbowSeconds: Double = 0, pauseCount: Int, pauseTotal: Double, footAdjustments: Int,
          comOffsetFromFeet: Double = 0, deadpointOffsets: [Double] = [],
          comPath: [CGPoint], duration: Double, trackingConfidence: Double,
          bracketedFraction: Double = 0, compressionFraction: Double = 0,
@@ -291,6 +300,7 @@ struct Metrics: Codable {
         self.logJerk = logJerk
         self.pathRatio = pathRatio
         self.staticElbowAngle = staticElbowAngle
+        self.staticElbowSeconds = staticElbowSeconds
         self.pauseCount = pauseCount
         self.pauseTotal = pauseTotal
         self.footAdjustments = footAdjustments

@@ -237,6 +237,7 @@ enum MetricsEngine {
             // climb not going anywhere, so it is not reported at all.
             pathRatio: netTravel(path, frames: tracked) >= minimumTravel ? length / straight : 0,
             staticElbowAngle: staticElbow(frames: tracked, times: times),
+            staticElbowSeconds: staticElbowSeconds(frames: tracked),
             pauseCount: stops.count,
             pauseTotal: stops.reduce(0) { $0 + ($1.end - $1.start) },
             footAdjustments: footAdjustments(frames: tracked),
@@ -930,6 +931,30 @@ enum MetricsEngine {
         }
         guard !angles.isEmpty else { return 180 }
         return angles.reduce(0, +) / Double(angles.count)
+    }
+
+    /// How long the frames behind `staticElbow` cover, in seconds.
+    ///
+    /// The same test, so the two numbers are always about the same frames:
+    /// a duration measured by one definition of still beside an angle
+    /// measured by another is the bug this pair was separated out to stop.
+    static func staticElbowSeconds(frames all: [PoseFrame]) -> Double {
+        let frames = all.filter { $0.com != nil }
+        guard frames.count > 2 else { return 0 }
+        let times = frames.map(\.time)
+        let speeds = windowedSpeed(path: frames.compactMap { $0.com },
+                                   times: times, half: stillWindow)
+        let still = stillSpeed(of: frames)
+        let lengths = limbLengths(frames)
+        var n = 0
+        for (i, frame) in frames.enumerated() {
+            guard i < speeds.count, speeds[i] < still,
+                  holdingElbow(frame, lengths: lengths) != nil else { continue }
+            n += 1
+        }
+        let span = (times.last ?? 0) - (times.first ?? 0)
+        guard span > 0, frames.count > 1 else { return 0 }
+        return Double(n) * span / Double(frames.count - 1)
     }
 
     // MARK: - Pauses

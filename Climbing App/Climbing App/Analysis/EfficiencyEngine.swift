@@ -391,7 +391,22 @@ enum EfficiencyEngine {
                 name: "Bent arms",
                 cost: clamp((elbowFloor - m.staticElbowAngle) / (elbowFloor - elbowCeiling)),
                 weight: elbowWeight,
-                detail: "\(Int(m.staticElbowAngle.rounded()))° while still",
+                // With the seconds, because without them this row is the only
+                // one of the five that is a rate rather than a share of the
+                // climb, and on katie0674 it is the largest part of the grade
+                // while resting on about a tenth of the climb. Multiplying it
+                // by that share was measured and rejected: across the six
+                // clips the still share runs 11 to 17 percent, so the product
+                // divides the whole component by about four and moves two
+                // climbers a grade without separating a briefly bent climber
+                // from a long bent one. That is a change to the weight
+                // wearing a measurement's clothes, and the weights are what
+                // need graded climbs. Saying the duration costs nothing and
+                // stops the number implying a whole climb.
+                detail: m.staticElbowSeconds > 0
+                    ? String(format: "%d° across the %.1fs you were still",
+                             Int(m.staticElbowAngle.rounded()), m.staticElbowSeconds)
+                    : "\(Int(m.staticElbowAngle.rounded()))° while still",
                 family: .elbow))
         }
 
