@@ -22,6 +22,49 @@ which is the order the questions came up. This is the map.
 | the five efficiency components | all traced to footage wherever non-zero |
 | the eight findings that never fire | silence explained for each |
 
+### Two readings of stillness, now one (2026-10-26)
+
+`staticElbow` called a frame still by its frame-to-frame speed; everything
+else in Trace calls a stretch still by its windowed speed. The efficiency
+card printed both a row apart: an angle "while still" over a share of the
+climb "not moving", measured two different ways.
+
+Counted frame by frame on the clips, the two tests disagree about a third of
+the time, and the frames each admits alone read differently:
+
+      clip        agreed      frame-only    window-only
+      katie0673   70 @ 154    27 @ 140      22 @ 145
+      katie0674   16 @  74     7 @ 106      27 @ 106
+      katie0676   38 @ 146    22 @ 152      33 @ 142
+      climb0514  106 @ 143    59 @ 148      82 @ 156
+      realclimb   29 @ 116    41 @ 123      61 @ 125
+
+katie0674 is the case that matters: its whole-climb average was being taken
+over 16 deeply bent frames and read 84 where the climb reads 94. That clip
+is the one where bent arms is the largest part of the grade. `WHICHFRAMES=1
+./judge <clip>` reproduces the table.
+
+No clip changes grade. Two findings change severity, katie0674 from dominant
+to costly and realclimb from moderate to minor, both because severity keys
+off the whole-climb angle and the whole-climb angle is cleaner. The windows
+and the sentences are unchanged, so what was filmed stays filmed.
+
+What it exposed: katie0676's resting arms read 144, so the efficiency card
+charges a tenth of the bent-arm penalty for arms the findings call fine.
+That is `elbowFloor`, not stillness, and it is the graded-climbs gap below.
+
+### Bent arms carries no duration (open)
+
+Four of the five efficiency components are shares of the climb. Bent arms is
+an angle, so a climber still for one second scores exactly as one still for
+ten. On katie0674 that component is 0.180 of a 0.319 cost, the largest part
+and the word the card names, and it rests on 0.8 seconds of a 12.2 second
+climb.
+
+Not fixed here, because making it a share re-grades every climber and the
+weights it would interact with are the ones that need graded climbs. Noted
+so the next person does not have to find it again.
+
 ### What is still open, and what each needs
 
 | open | needs |

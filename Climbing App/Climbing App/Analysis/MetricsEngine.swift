@@ -908,7 +908,18 @@ enum MetricsEngine {
         // gap is of something else. `compute` happens to pass tracked frames;
         // nothing made that a requirement until now.
         let frames = all.filter { $0.com != nil }
-        let speeds = speedSeries(path: frames.compactMap { $0.com }, times: frames.map(\.time))
+        // Windowed, which is what every other reading of stillness in Trace
+        // means by it. Frame to frame, a body in the middle of a move dips
+        // under the bar for a frame whenever the speed series happens to
+        // flatten, and the angle recorded for that frame is a mid-move angle:
+        // the average came out of frames the climber was moving through. It
+        // read arms as more bent than they were, by ten degrees on katie0674,
+        // which is the clip where that component is the largest part of the
+        // grade. The card also printed the two readings a row apart, an angle
+        // "while still" above a share of the climb "not moving", measured two
+        // different ways.
+        let speeds = windowedSpeed(path: frames.compactMap { $0.com },
+                                   times: frames.map(\.time), half: stillWindow)
         let still = stillSpeed(of: frames)
         let lengths = limbLengths(frames)
         var angles: [Double] = []
