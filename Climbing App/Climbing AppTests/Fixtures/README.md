@@ -20,6 +20,7 @@ which is the order the questions came up. This is the map.
 | katie0675 declined | the decline is right; why it is declined was diagnosed |
 | realclimb, five readings | cannot be watched, and not load-bearing |
 | sample0 bent arms, 134 | filmed, 7.0-7.6s, and its video is in the repo |
+| sample0 foot adjustment, 1 | filmed, 8.0 against 8.7, and the rejects checked too |
 | the five efficiency components | all traced to footage wherever non-zero |
 | the eight findings that never fire | silence explained for each |
 
@@ -48,6 +49,26 @@ Searching for realclimb's video was done properly this time rather than
 inferred from the harness's filename convention: every movie on the disk,
 plus a duration-bounded search for anything between 27 and 31 seconds
 against its 28.6 second span. It is not on this machine.
+
+### The foot count on sample0, and the log that disagrees with it (2026-10-26)
+
+The one foot adjustment sample0 reports, at 8.60s, was watched: between
+8.00s and 8.70s her left foot shuffles on the same hold while the right
+stays put, which is what a reposition is.
+
+The rejects were watched too, which is the half that usually is not. The
+judge's per-placement log annotates three events on this clip as "COUNTED
+as a reposition" while the metric reports one, and on climb0514 it
+annotates about twelve against three. At the event the log counts and the
+app does not, 1.60s to 1.93s, both feet stay on their holds across the
+frames; the quarter torso of movement is jitter plus the body rising.
+
+So the app is right and the log is wrong: that annotation reimplements the
+counting rule instead of asking the engine, and over-reports. Anyone
+auditing foot cues with it would conclude the app undercounts threefold.
+It is a scratch tool, so this is a warning rather than a fix: trust
+`footAdjustments` and the "foot adjustments at:" line, not the per-placement
+annotation beside them.
 
 ### Two readings of stillness, now one (2026-10-26)
 
