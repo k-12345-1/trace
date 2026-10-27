@@ -50,6 +50,34 @@ inferred from the harness's filename convention: every movie on the disk,
 plus a duration-bounded search for anything between 27 and 31 seconds
 against its 28.6 second span. It is not on this machine.
 
+### The hip cue cannot be exercised by these clips at all (2026-10-26)
+
+"Weight hanging off your arms" reads the centre of mass against the feet,
+and only during a rest. Measured across the set:
+
+      clip        comOffset  fires
+      climb0514     0.000     no
+      katie0672     0.090     no
+      katie0673     0.000     no
+      katie0674     0.000     no
+      katie0676     0.000     no
+      realclimb     0.883     yes
+      sample0       0.000     no
+
+Six of seven read exactly zero, because the windowed stillness test finds
+no rest in those climbs and the measure is zero when the climber never
+rested. So the cue has fired once in the whole fixture set, on the one clip
+whose video is absent.
+
+This is stronger than "the hips were not watched". The clips cannot
+exercise the cue: there is no footage here in which it says anything, so no
+amount of looking at these eight clips will verify it. What it needs is a
+climb with a real rest in it, where the climber hangs off their arms rather
+than standing over their feet. That is a different thing to film from the
+chicken wing, and worth filming in the same session.
+
+`HIPCHECK=1 ./judge <clips>` reproduces the table.
+
 ### The foot count on sample0, and the log that disagrees with it (2026-10-26)
 
 The one foot adjustment sample0 reports, at 8.60s, was watched: between
@@ -160,6 +188,7 @@ which is why the duration term has nothing to bite on here.
 |---|---|
 | realclimb's five readings | its video, which is provably not on this machine |
 | `flareHeld`, the one second | a clip of somebody sitting in a chicken wing |
+| the hip cue, every clip but one | a climb with a real rest in it, hanging off the arms |
 | nothing: the two-arm overlap | closed 2026-10-26, see below |
 | the cut points and the five weights | a dozen climbs graded by whoever watched them |
 
