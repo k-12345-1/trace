@@ -2492,3 +2492,61 @@ frame-to-frame test. On most clips the two agree within a few degrees. On
 realclimb they pick different stretches and disagree by 61: 12.24-13.39s at
 46 degrees against 10.04-10.89s at 108. realclimb is the clip whose video is
 not on this machine, so which of those is right cannot be watched.
+
+
+## Which way the phone was held changes the coaching (2026-10-28)
+
+The section above left one thing unsettled: whether the thresholds, tuned by
+eye against the distorted readings, had absorbed the distortion. They cannot
+have, and the reason is not subtle. `K=0.3164 SQUARED=1 ./judge <clips>`
+renders each clip as the same climbing filmed sideways, which is the same
+warp landing the other way:
+
+      katie0674   as shipped      costly, "your arms sat at about 83 degrees"
+                  filmed sideways no bent-arms finding at all, 140 degrees
+
+      climb0514   as shipped      minor, "3 of 7 foot moves landed near hip height"
+                  filmed sideways moderate, "4 of 8 foot moves", plus a moderate
+                                  hip finding that does not exist in the real
+                                  reading, plus a foot-reposition finding
+
+Identical climbing. The climber is told their arms were badly bent, or told
+nothing, according to how they held the phone. climb0514 gains a sentence
+about where her hips hung that is an artifact of the frame shape. There is no
+set of thresholds that is right for both, so the calibration question is not
+"which bars suit the old readings" but "the bars mean nothing until the
+geometry is fixed".
+
+## Why the geometry fix is not landed yet, which is not the reason given above
+
+Correcting x and y into one unit is right and is confirmed on the clip that
+was filmed: katie0674's static elbow goes from 94 to 113, against 114
+measured off the frames. But applied on its own it creates a false finding,
+and that was checked rather than assumed.
+
+Under the correction katie0673 reads 134.9 degrees, a tenth under the 135
+bar, and fires "At 0:02 your arms sat at about 71 degrees". `SQ=1
+ELBOWN=all ./judge katie0673` shows what feeds it: from 2.86s to 3.66s the
+left arm is unreadable in every frame and the number is the folded right arm
+at 52 to 81 degrees. The frames show her hanging with that left arm straight
+to the pink hold, 158 to 167 in the picture. At 3.67s the left arm is
+detected again and the reading jumps to 164.
+
+So there is a second defect underneath. `MetricsEngine.holdingElbow` returns
+the straighter of whichever arms are readable, and when one is missing it
+returns the other with nothing downstream knowing. A single visible bent arm
+is a lower bound on how straight the climber was, not a measurement of it,
+and averaging lower bounds as though they were values biases every reading
+toward bent. `BOTHARMS=1 ./judge <clips>` counts it: 82 of 94 samples on
+katie0672 are one-armed, 79 of 100 on katie0676, 37 of 52 on katie0674.
+
+The obvious remedy was tried and the footage refuses it. Counting only
+two-armed samples gives katie0674 138 degrees, where the frames at its own
+window show the straighter arm at 114 and the other at 53, both bent. The
+restriction does not clean the samples, it selects different moments, and
+max-of-two is biased upward against one-of-one by construction. It would
+also silence sample0's bent-arms finding, which was filmed and is correct.
+
+Both defects are real, they are measured, and the second one has to be
+answered before the first can land, because landing the first alone ships a
+sentence this audit has already watched being wrong.

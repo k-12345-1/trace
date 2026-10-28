@@ -292,6 +292,9 @@ struct Judge {
         if ProcessInfo.processInfo.environment["GAPREST"] != nil {
             GapRest.run(Array(CommandLine.arguments.dropFirst())); return
         }
+        if ProcessInfo.processInfo.environment["BOTHARMS"] != nil {
+            BothArms.run(Array(CommandLine.arguments.dropFirst())); return
+        }
         if ProcessInfo.processInfo.environment["SQUARED"] != nil {
             Squared.run(Array(CommandLine.arguments.dropFirst())); return
         }

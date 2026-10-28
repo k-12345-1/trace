@@ -18,6 +18,9 @@ enum ElbowN {
                   var raw = try? JSONDecoder().decode([PoseFrame].self, from: data) else { continue }
             raw = PoseTracker.smooth(PoseTracker.stabilizeIsolatedJoints(
                 PoseTracker.rejectingImpossibleMoves(raw)))
+            if ProcessInfo.processInfo.environment["SQ"] != nil {
+                raw = Squared.squared(raw, by: 2160.0 / 3840.0)
+            }
             let frames = raw.filter { $0.com != nil }
             let speeds = MetricsEngine.windowedSpeed(path: frames.compactMap { $0.com },
                                                      times: frames.map(\.time),
@@ -44,7 +47,14 @@ enum ElbowN {
             if ProcessInfo.processInfo.environment["ELBOWN"] == "all" {
                 print("   every sample, time and the straighter arm:")
                 for (t, a) in zip(times, angles) {
-                    print(String(format: "     %6.2fs  %5.0f", t, a))
+                    let f = frames.first { abs($0.time - t) < 1e-9 }
+                    func arm(_ s: JointID, _ e: JointID, _ w: JointID) -> String {
+                        guard let p = f?.pt(s), let q = f?.pt(e), let r = f?.pt(w) else { return "   —" }
+                        return String(format: "%4.0f", MetricsEngine.angle(at: q, from: p, to: r))
+                    }
+                    print(String(format: "     %6.2fs  straighter %4.0f   left %@  right %@", t, a,
+                                 arm(.leftShoulder, .leftElbow, .leftWrist),
+                                 arm(.rightShoulder, .rightElbow, .rightWrist)))
                 }
             }
             print(String(format: "%-11@  %7d  %11d  %5.1f%%  %5.0f  %7.0f  %4.0f  %4.0f-%-4.0f  %7.2fs  %@",

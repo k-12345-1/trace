@@ -31,15 +31,20 @@ enum Squared {
 
     static func run(_ names: [String]) {
         let dir = "/Users/katierobinson/Desktop/climb-coach/Climbing App/Climbing AppTests/Fixtures/"
-        // The clips are 2160 wide by 3840 tall once rotated.
-        let k = 2160.0 / 3840.0
+        // The clips are 2160 wide by 3840 tall once rotated. K=0.5625 puts x
+        // and y in one unit. K=0.3164, which is that squared, is what the same
+        // climbing would have produced had the phone been held sideways: the
+        // normalising frame swaps, so the warp lands the other way and doubles.
+        let k = ProcessInfo.processInfo.environment["K"].flatMap(Double.init) ?? (2160.0 / 3840.0)
+        let label2 = ProcessInfo.processInfo.environment["K"] != nil
+            ? "the same climb filmed sideways" : "x and y in one unit"
         for name in names {
             guard let data = try? Data(contentsOf: URL(fileURLWithPath: dir + name + ".json")),
                   var raw = try? JSONDecoder().decode([PoseFrame].self, from: data) else { continue }
             raw = PoseTracker.smooth(PoseTracker.stabilizeIsolatedJoints(
                 PoseTracker.rejectingImpossibleMoves(raw)))
             print("\n=== \(name)")
-            for (label, frames) in [("as shipped", raw), ("x and y in one unit", squared(raw, by: k))] {
+            for (label, frames) in [("as shipped", raw), (label2, squared(raw, by: k))] {
                 let m = MetricsEngine.compute(frames: frames)
                 guard m.isTrustworthy else { print("  \(label): not trustworthy"); continue }
                 let climbing = MetricsEngine.ascent(frames)
