@@ -75,7 +75,7 @@ enum StrengthEngine {
     static let straightArmsFloor = 165.0       // finding fires below 155
     static let directCeiling = 0.10            // finding fires above 0.18
     static let stillShareCeiling = 0.08
-    static let offsetCeiling = 0.20            // finding fires above 0.35
+    static let offsetCeiling = 0.20            // hip widths; the finding fires above 0.74
     static let bracketedFloor = 0.90
     static let deadpointCeiling = 70.0         // ms; finding fires above 120
     static let smootherBy = 0.4                // log jerk below their own median
@@ -124,7 +124,7 @@ enum StrengthEngine {
             out.append(Strength(
                 kind: .overTheFeet,
                 margin: scaled(offsetCeiling - m.comOffsetFromFeet, over: offsetCeiling),
-                detail: "\(Int((m.comOffsetFromFeet * 100).rounded()))% of a torso length to the side"))
+                detail: "\(Int((m.comOffsetFromFeet * 100).rounded()))% of a hip width to the side"))
         }
 
         if m.bracketedFraction >= bracketedFloor {

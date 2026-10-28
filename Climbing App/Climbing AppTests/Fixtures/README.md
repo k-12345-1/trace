@@ -50,7 +50,7 @@ inferred from the harness's filename convention: every movie on the disk,
 plus a duration-bounded search for anything between 27 and 31 seconds
 against its 28.6 second span. It is not on this machine.
 
-### The hip cue cannot be exercised by these clips at all (2026-10-26)
+### The hip cue, and why each clip is silent (2026-10-26, corrected 2026-10-27)
 
 "Weight hanging off your arms" reads the centre of mass against the feet,
 and only during a rest. Measured across the set:
@@ -64,19 +64,70 @@ and only during a rest. Measured across the set:
       realclimb     0.883     yes
       sample0       0.000     no
 
-Six of seven read exactly zero, because the windowed stillness test finds
-no rest in those climbs and the measure is zero when the climber never
-rested. So the cue has fired once in the whole fixture set, on the one clip
-whose video is absent.
+**This section said all six zeros were the same thing and one of them is
+not.** It said the stillness test finds no rest in any of those climbs. That
+is right for five of them and wrong for katie0674, which has a rest. Taken
+apart with `HIPWHY=1 ./judge <clips>`, on the frames `compute` actually
+measures:
 
-This is stronger than "the hips were not watched". The clips cannot
-exercise the cue: there is no footage here in which it says anything, so no
-amount of looking at these eight clips will verify it. What it needs is a
-climb with a real rest in it, where the climber hangs off their arms rather
-than standing over their feet. That is a different thing to film from the
-chicken wing, and worth filming in the same session.
+      clip        pauses  pauseSec  longest still run  usable  gate
+      climb0514      0      0.00         0.40s           0     no rest, not close
+      katie0672      1      0.83         0.82s          51     measured
+      katie0673      0      0.00         0.37s           0     no rest, not close
+      katie0674      1      1.12         1.10s           3     rest, feet not planted in it
+      katie0675      0      0.00         0.32s           0     no rest, not close
+      katie0676      0      0.00         0.28s           0     no rest, not close
+      realclimb      1      1.20         0.93s          73     measured
+      sample0        0      0.00         0.30s           0     no rest, not close
 
-`HIPCHECK=1 ./judge <clips>` reproduces the table.
+Five clips never come near the 0.8 second bar: their longest unbroken stretch
+under the still speed runs 0.28 to 0.40 seconds. Those are climbs with no
+rest in them and nothing will change that.
+
+katie0674 is different. It has a 1.12 second rest at 5.90 to 7.02s, and the
+reading is zero because only 3 of the 14 tracked frames inside it have an
+ankle the plant test will accept, against `minimumStillSamples` of 15. So
+the cue is silent there on a sample count, not on a measurement.
+
+**Watched, because a zero reached by accident is worth looking at.** At 5.85,
+6.15, 6.40, 6.65, 6.90 and 7.05s in `~/Downloads/IMG_0674.mov` she is holding
+one position: right hand on a red hold at chest height, right foot on a hold,
+left knee up, hips over that foot and close to the wall. Nothing moves across
+the window. Two things follow. The rest is real, and the silence is the right
+answer, because her weight is over her foot rather than on her arms. But it
+is the right answer for the wrong reason, and on a clip where she had been
+hanging off her arms it would have been the wrong answer reached the same
+way.
+
+**One thing suspected and refuted.** Only 14 of the 68 frames in that window
+survive the `meanConfidence > 0 && com != nil` filter, with a single 0.92
+second hole in the middle, so the obvious reading was that `pauses()` had
+manufactured a rest out of a stretch nobody looked at. The frames above say
+otherwise: she is in the same position either side of the hole and through
+it. `GAPREST=1 ./judge <clips>` prints how much of each rest was tracked, and
+the other two rests in the set are 100 percent tracked with no hole over 0.02
+seconds. The gap is real and it did not cause a false rest here. It would be
+worth re-checking on any clip that does produce a surprising rest.
+
+So the count stands at two clips that exercise the cue, not one, and one of
+those two is the clip whose video is absent. What it still needs is a climb
+where somebody rests with their weight **off** their feet. That is a
+different thing to film from the chicken wing, and worth filming in the same
+session.
+
+### The strength said torso lengths and meant hip widths (2026-10-27)
+
+Found while taking the zeros apart. `comOffsetFromFeet` divides by
+`ReachEngine.squareHipWidth`, so it is in hip widths, and that is what the
+finding says ("about a hip width") and what the readout says ("hip widths
+resting"). The strength on the same screen said "9% of a torso length to the
+side", which is a different quantity and about three times the one being
+named. Fixed, and pinned by a test, because the two sentences sit a few
+pixels apart and had already drifted once.
+
+`StrengthEngine.offsetCeiling` also carried a comment saying the finding
+fires above 0.35. It fires above 0.74. The ceiling of 0.20 is unchanged; the
+comment was stale and the gap between the two bars is wider than it read.
 
 ### The foot count on sample0, and the log that disagrees with it (2026-10-26)
 
@@ -188,7 +239,7 @@ which is why the duration term has nothing to bite on here.
 |---|---|
 | realclimb's five readings | its video, which is provably not on this machine |
 | `flareHeld`, the one second | a clip of somebody sitting in a chicken wing |
-| the hip cue, every clip but one | a climb with a real rest in it, hanging off the arms |
+| the hip cue, every clip but two | a climb with a real rest in it, hanging off the arms |
 | nothing: the two-arm overlap | closed 2026-10-26, see below |
 | the cut points and the five weights | a dozen climbs graded by whoever watched them |
 
@@ -220,7 +271,12 @@ The audit harness lives outside the repo and is rebuilt from the app's own
 Analysis sources. Each section names the mode that produced its numbers:
 `TRIPFILM`, `STEPFILM`, `FOOTFILM`, `WINDOWFILM`, `HOLDVIEW`, `FLAREPEAK`,
 `FLARESPAN`, `WHICHBAR`, `TRIPGRADE`, `WEIGHTS`, `CUTSHIFT`, `WHOGRADES`,
-`SILENT`, `RELIFT`, `CEILINGS`, `READOUTS`, `HANDLOOK`, `WHOIS`, `LANDED`.
+`SILENT`, `RELIFT`, `CEILINGS`, `READOUTS`, `HANDLOOK`, `WHOIS`, `LANDED`,
+`HIPWHY`, `GAPREST`, `COMNIL`.
+
+`HIPWHY` and `GAPREST` take clip names and were added 2026-10-27 to separate
+the three reasons the hip cue can read zero; `COMNIL` counts the frames with
+no centre of mass, which is what a probe reading raw frames trips over.
 
 ---
 

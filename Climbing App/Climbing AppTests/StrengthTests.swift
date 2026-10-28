@@ -141,6 +141,18 @@ struct StrengthTests {
         #expect(out.map(\.margin) == out.map(\.margin).sorted(by: >))
     }
 
+    /// The number in this sentence is hip widths, because `comOffsetFromFeet`
+    /// divides by the hip width. It said "torso length" until 2026-10-27,
+    /// naming a quantity about three times what it was showing, while the
+    /// readout on the same screen said hip widths. Pinned so the two cannot
+    /// drift apart again.
+    @Test("Weight over the feet is stated in hip widths")
+    func overTheFeetNamesHipWidths() {
+        let s = StrengthEngine.strengths(from: metrics(offset: 0.09))
+            .first { $0.kind == .overTheFeet }
+        #expect(s?.detail == "9% of a hip width to the side")
+    }
+
     @Test("Every strength says what the number was")
     func everyStrengthCarriesItsNumber() {
         let m = metrics(elbow: 178, waste: 0.02, pauseTotal: 0, duration: 25)

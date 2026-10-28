@@ -159,7 +159,7 @@ struct Metrics: Codable {
     var pauseCount: Int
     var pauseTotal: Double
     var footAdjustments: Int
-    var comOffsetFromFeet: Double  // torso lengths the COM sits sideways of the feet
+    var comOffsetFromFeet: Double  // hip widths the COM sits sideways of the feet
     var deadpointOffsets: [Double] // seconds, signed. Negative early, positive late.
     var comPath: [CGPoint]
     var duration: Double
