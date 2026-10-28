@@ -14,7 +14,7 @@ which is the order the questions came up. This is the map.
 | climb0514 stepping too high, 3 of 7 | filmed, all seven foot moves |
 | climb0514 deadpoint, 2 of 2 | both contacts filmed |
 | katie0673 lock-off, 2.5s | filmed |
-| katie0674 bent arms | filmed, after the window was corrected |
+| katie0674 bent arms | filmed, and the angle is understated: see the last section |
 | katie0676 round trips, 12% | filmed, 4.5-6.1s |
 | katie0676 imprecise feet, 3 | all three filmed, two needed a crop to the feet |
 | katie0675 declined | the decline is right; why it is declined was diagnosed |
@@ -2404,3 +2404,91 @@ hovers either side of the bar, drifting across it, while realclimb's is an
 order of magnitude over it. A percentage alone could not tell those apart,
 and the clip that was filmed is what kept the fix to the sentence rather than
 to the detector.
+
+
+## The angle a climber is told is not the angle in the picture (2026-10-28)
+
+Joint coordinates are Vision's, normalised to the frame: x is a share of the
+width, y a share of the height. `MetricsEngine.angle(at:from:to:)` takes the
+angle on those two numbers directly, and nothing anywhere scales one against
+the other. On a frame that is not square those are different units, so the
+answer is not the angle in the picture.
+
+Every clip in this set is affected, and all of them the same way. They are
+3840x2160 in the file with a 90 degree rotation on the track, so they display
+2160 wide by 3840 tall, which means x is compressed against y by a factor of
+0.5625. Confirmed by loading each track's `preferredTransform` rather than by
+assuming, and the pose data is in the rotated frame: drawn on the rotated
+picture the skeleton sits on her body, and on the unrotated one it lies
+across an empty wall.
+
+**Watched, on katie0674.** The frames behind its bent-arms finding, with the
+tracked joints drawn on them, against the two ways of measuring the same
+three points:
+
+      time    arm      Trace says   the picture   elbow/wrist confidence
+      7.56s   right        85           114            0.65 / 0.36
+      7.56s   left         34            53            0.73 / 0.40
+      7.96s   right        81           109            0.82 / 0.38
+      7.96s   left         54            82            0.80 / 0.51
+      8.36s   right        58            81            0.77 / 0.41
+      8.36s   left         51            70            0.53 / 0.24
+
+The finding reads "your arms sat at about 83 degrees". In the frames it
+points at, the arm it is measuring is at about 114.
+
+**A straight arm is not affected, which is why this never showed up.** On
+katie0673 at 2.1 to 3.0s she has one arm straight to a hold and the other
+folded across her chest. The straight one reads 159 against 158, 169 against
+166, 158 against 167. Collinear points stay collinear under a scaling of one
+axis, so the error is zero at 180 degrees and largest in the middle of the
+range. It cannot have been absorbed by tuning the thresholds, because it is
+a warp of the scale rather than an offset on it.
+
+**What it changes.** `SQUARED=1 ./judge <clips>` runs each clip as shipped
+and again with x put in the same unit as y:
+
+      clip        as shipped                        x and y in one unit
+      katie0674   costly, "about 83 degrees"        moderate, "about 105 degrees"
+      katie0673   no bent-arms finding              minor, "about 71 degrees"
+      climb0514   "3 of 7 foot moves"               "3 of 10 foot moves"
+      katie0672   over the feet, 9% of a hip width  1% of a hip width
+      katie0676   one strength                      three strengths
+
+It is not only angles. Any length that mixes the two axes is stretched the
+same way, which is why the move count and the centre-of-mass offset move too.
+
+**Not fixed here, and why.** The correction is one multiply at ingest, in
+`PoseTracker` where `Joint(x:y:)` is built, and every reading downstream
+would then be in one unit. But `bentArmsBelow`, the severity bands at 90,
+105 and 120, `straightArmsFloor` and the step and landing bars were all
+tuned by eye against the distorted readings, on these clips, and the table
+above shows the readings move by 10 to 30 degrees in the middle of the
+range. Correcting the geometry under thresholds calibrated to the old
+geometry would change which climbers are told what, in both directions, with
+nothing yet establishing that the new answers are better ones. Re-baselining
+those bars needs the same thing the grade cut points need: climbs graded by
+somebody who watched them. That is the blocked item this now joins.
+
+So the geometry is wrong, it is measured, and the fix is a one-line change
+waiting on the calibration rather than on more code.
+
+**Two probes left behind.** `ELBOWN=1 ./judge <clips>` prints what each
+clip's static elbow is actually built from, which is a separate thing worth
+knowing: katie0674's is 52 samples with a standard deviation of 42 degrees
+and a spread from 36 to 178, so its mean describes no moment of the climb,
+and sample0's is 9 samples scattered across 14 seconds. There is no floor
+under that number, unlike the hip cue beside it, which wants fifteen.
+
+`ELBOWWIN=1 ./judge <clips>` compares the stillness test behind the
+bent-arms sentence with the one behind the number it sits next to.
+`MetricsEngine.staticElbow` was moved to a windowed speed because a body
+mid-move dips under a frame-to-frame bar whenever the series flattens; the
+comment there records that it read arms as ten degrees more bent than they
+were on katie0674. `FindingEngine.worstStaticElbowWindow` and
+`FindingEngine.staticElbowAngle(in:)`, which choose the stretch the climber
+is sent to watch and the angle the sentence quotes, were left on the
+frame-to-frame test. On most clips the two agree within a few degrees. On
+realclimb they pick different stretches and disagree by 61: 12.24-13.39s at
+46 degrees against 10.04-10.89s at 108. realclimb is the clip whose video is
+not on this machine, so which of those is right cannot be watched.
