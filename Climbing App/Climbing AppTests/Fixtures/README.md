@@ -2550,3 +2550,56 @@ also silence sample0's bent-arms finding, which was filmed and is correct.
 Both defects are real, they are measured, and the second one has to be
 answered before the first can land, because landing the first alone ships a
 sentence this audit has already watched being wrong.
+
+
+## The one-arm defect, answered (2026-10-28)
+
+Requiring both arms was refused twice: of the climb-wide mean it gives
+katie0674 138 degrees against a filmed 114, and of the window it starves the
+search, handing katie0674 a 0.05 second window from four frames and losing
+sample0's filmed and correct finding entirely. Window coverage is not the
+discriminator either. Both katie0673's window and katie0674's have both arms
+readable in zero percent of their frames, and one reading is right while the
+other is wrong.
+
+What separates them is which arm the gate threw away. `holdingElbow` returns
+the straighter of the arms that pass `armIsRigid` and `plausibleElbow`, and
+when the gate rejects an arm the remaining one is returned as though it were
+the straightest available. Measuring the discarded arm anyway, over each
+finding's own window, with x and y in one unit:
+
+      clip        reported   discarded arm   fires   footage says
+      climb0514     113          65  (-48)   no
+      katie0672     143         151   (+8)   no
+      katie0673      73          87  (+15)   yes     wrong, she is straight-armed
+      katie0674     112          55  (-57)   yes     right, 114 / 109 / 81 filmed
+      katie0676     156         100  (-56)   no
+      sample0       152          44 (-109)   no
+      realclimb      72         108  (+36)   yes     cannot be watched
+
+The sign separates the two cases footage settles, by 72 degrees. When the
+discarded arm is more bent than the kept one, the kept one really is the
+straighter arm and the sentence is right: katie0674. When the discarded arm
+is straighter, the climber may be hanging off the arm Trace could not see and
+the sentence is about the wrong arm: katie0673, where she is on the pink hold
+at 158 to 167 in the picture while Trace reports 73.
+
+So the rule is not "require both arms". It is: a frame must not contribute a
+bent reading when the arm the gate discarded, whose joints are present, reads
+materially straighter than the one it kept. That is not a measurement of the
+discarded arm, which is why it was discarded. It is a refusal to claim
+bentness the data contradicts. Anything between about 0 and 15 degrees
+separates the verified cases; 10 sits in the middle of a 72 degree gap.
+
+Checked against the clips that stay silent: climb0514, katie0676 and sample0
+are all strongly negative and untouched, and katie0672 at +8 sits under a ten
+degree bar, so none of them changes.
+
+**Two caveats, both real.** The bar is calibrated on exactly two cases where
+footage settles the answer. And the rule would suppress realclimb's bent-arms
+finding, at +36, which cannot be watched because its video is not on this
+machine, so that suppression is consistent with the rule and unverified
+against footage.
+
+Not implemented. Katie asked for the measurement without the code change
+while 1.0 is in App Store review.
