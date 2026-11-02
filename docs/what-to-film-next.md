@@ -170,7 +170,54 @@ A dedicated route photograph would still be more convenient, since it would
 show the whole wall unoccluded at once. It is not needed, and asking for it
 here was me not noticing that the footage already answers the question.
 
+## 6. One climb filmed twice, portrait and landscape (added 2026-10-28)
+
+**The cheapest thing on this list and the one that settles the most.** The
+same climb, same angle, same distance, filmed once with the phone upright and
+once on its side. Two takes of a warm-up would do; it does not need to be the
+same ascent.
+
+Joint coordinates are normalised to the frame, x as a share of the width and y
+as a share of the height, and every angle Trace reports is taken on those two
+numbers with nothing scaling one against the other. On a frame that is not
+square they are different units. Measured on katie0674: the bent-arms finding
+says 83 degrees where the frames measure 114, with the tracked joints drawn on
+them.
+
+Simulating the other orientation says the coaching changes: katie0674's costly
+bent-arms finding becomes no finding at all, and climb0514 gains a hip finding
+that does not exist in its real reading. That is a calculation, not a
+measurement. Two real takes of one climb turn it into a measurement, and they
+also give the corrected geometry something to be checked against: both takes
+should produce the same angles once x and y are in one unit, and they
+currently will not.
+
+Film it before changing any code. It is the control the fix needs.
+
+## 7. A rest taken off the feet (added 2026-10-28)
+
+A rest where the climber hangs from their arms with their weight *outside*
+their feet, rather than standing over them.
+
+"Weight hanging off your arms" reads the centre of mass against the base of
+support during a rest, and it has never fired on a readable clip. Every rest
+in the set is taken over the feet, which is the correct answer each time and
+therefore no test of the cue. A climber shaking out on a steep wall with their
+hips off to one side, held for a second or more, is what it needs.
+
+This pairs with the chicken wing in section 2: both want somebody resting in a
+position rather than passing through one, and one session on something
+overhanging would plausibly produce both.
+
 ## What is not on this list
+
+**The arm that is not detected.** Also not waiting on footage. When one arm
+is unreadable `holdingElbow` returns the other, and nothing downstream knows,
+so a climber hanging straight-armed from an untracked arm is reported as
+whatever the folded arm is doing. katie0673 at 2.86 to 3.66s is that case and
+is already on disk and already filmed: her left arm is straight on the pink
+hold at 158 to 167 degrees in the picture while Trace reads the right at 52
+to 81. The counterexample exists; what is missing is the fix.
 
 **Grip.** It is not waiting on footage, and the reason has now been checked by
 eye rather than argued from confidence numbers.
