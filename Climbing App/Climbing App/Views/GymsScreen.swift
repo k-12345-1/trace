@@ -621,9 +621,19 @@ struct RouteDetailScreen: View {
                     if let line {
                         Path { p in
                             // Through the hand holds in the order the plan
-                            // uses them, or by height when there is no plan.
-                            let plan = seq?.plan
-                            let points = (plan.map { $0.handOrder.map { line.holds[$0] } } ?? line.hands).map {
+                            // uses them, and not at all when there is no plan.
+                            //
+                            // It used to fall back to the holds by height,
+                            // which draws a line saying go to the next hold
+                            // up. That is not a sequence a climber would
+                            // choose and it is drawn identically to one that
+                            // is: on a reachy wall the hand often leaves hold
+                            // three for hold six, and the line said four.
+                            // `BetaEngine` already discards a plan it cannot
+                            // make a body hold, and says the honest answer is
+                            // then to show no sequence. This is that answer.
+                            guard let plan = seq?.plan else { return }
+                            let points = plan.handOrder.map { line.holds[$0] }.map {
                                 CGPoint(x: r.minX + $0.midX * r.width,
                                         y: r.minY + $0.midY * r.height)
                             }
@@ -653,7 +663,10 @@ struct RouteDetailScreen: View {
                         let plan = seq?.plan
                         let handSet = Set(line.hands)
                         ForEach(Array(line.holds.enumerated()), id: \.offset) { i, hold in
-                            let number = plan.map { $0.order.firstIndex(of: i) } ?? line.hands.firstIndex(of: hold)
+                            // Numbered by the plan only. Numbering by height
+                            // instead put 1 to n up the wall, which reads as a
+                            // sequence whatever the line does.
+                            let number = plan?.order.firstIndex(of: i)
                             if let number {
                                 let isHand = handSet.contains(hold)
                                 Text("\(number + 1)")

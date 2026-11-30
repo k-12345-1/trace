@@ -357,6 +357,27 @@ enum BetaEngine {
                 let feetFrom = all.filter { $0 != aCenter && $0 != bCenter }
                 stances.append(stance(leftHand: l, rightHand: r, feetFrom: feetFrom, span: span, shape: shape, mat: mat))
             }
+            // The ladder pairs hand holds by height and never asks whether a
+            // body can span the pair, so some of its stances are positions
+            // nobody can hold. `plan` discards a sequence for exactly that
+            // and leaves the route unread, which is the honest answer; the
+            // ladder then drew one anyway. Measured over six layouts of forty
+            // walls each, the worst arm it drew was 4.1 times its own length,
+            // against 2.3 on the planned routes and 2.18 on the six real
+            // walls the limit was set from.
+            //
+            // So the ladder is held to the same bar, cut at the first stance
+            // an arm cannot make, and dropped entirely when that leaves too
+            // little to be worth drawing.
+            let armLimit = shape.arm * span * armMayStretch
+            func overstretched(_ s: Pose) -> Bool {
+                max(hypot(s.leftShoulder.x - s.leftHand.x, s.leftShoulder.y - s.leftHand.y),
+                    hypot(s.rightShoulder.x - s.rightHand.x, s.rightShoulder.y - s.rightHand.y)) > armLimit
+            }
+            if let bad = stances.firstIndex(where: overstretched) {
+                guard bad >= shortestKeptPlan else { return nil }
+                stances = Array(stances.prefix(bad))
+            }
         }
         return Sequence(stances: stances, plan: plan, span: span, shape: shape)
     }
