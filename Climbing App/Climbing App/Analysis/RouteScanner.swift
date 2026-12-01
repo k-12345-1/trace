@@ -21,7 +21,10 @@ enum RouteScanner {
         var id = UUID()
         var rect: CGRect
         var area: Double
-        /// The hold's outline, normalised, as the convex hull of its pixels.
+        /// The hold's outline, normalised: the traced boundary of its pixels,
+        /// smoothed and thinned, so a concave hold keeps its concavities. It
+        /// said convex hull here for a long time after it stopped being one,
+        /// and that sent a reading of the chalk problem down the wrong path.
         /// Empty for a hold placed by hand with nothing under it.
         var outline: [CGPoint] = []
     }
@@ -90,9 +93,40 @@ enum RouteScanner {
 
     /// Every blob close enough to one color to be a hold of it.
     static func holds(in bmp: Bitmap, target: Lab, tolerance: Double) -> [Hold] {
-        var mask = [Bool](repeating: false, count: bmp.width * bmp.height)
-        for i in 0..<(bmp.width * bmp.height) {
-            mask[i] = bmp.lab(at: i).distance(to: target) < tolerance
+        let n = bmp.width * bmp.height
+        var mask = [Bool](repeating: false, count: n)
+        var chalked = [Bool](repeating: false, count: n)
+        for i in 0..<n {
+            let lab = bmp.lab(at: i)
+            mask[i] = lab.distance(to: target) < tolerance
+            if !mask[i] { chalked[i] = isChalked(lab, route: target) }
+        }
+        // Grow each patch of real colour into the chalk against it.
+        //
+        // This path is the one a tap runs and it had no notion of chalk at
+        // all: a ball of colour in Lab, and a chalked lip sits outside it, so
+        // a hold came back with the part a hand had touched bitten out of it.
+        //
+        // Grown rather than matched. Letting chalked pixels into the mask
+        // outright let them form blobs of their own, and on the orange route
+        // that turned ten holds into thirty-one: bare wall, the red holds and
+        // chalk marks on a panel, because the line from a saturated colour to
+        // white passes through a lit grey wall. A pixel only joins a hold it
+        // is touching, and the growth stops after `chalkReach` steps so a
+        // chalk streak cannot carry a hold across the wall.
+        for _ in 0..<chalkReach {
+            var added = false
+            var next = mask
+            for i in 0..<n where chalked[i] && !mask[i] {
+                let x = i % bmp.width
+                if (x > 0 && mask[i - 1]) || (x < bmp.width - 1 && mask[i + 1])
+                    || (i >= bmp.width && mask[i - bmp.width])
+                    || (i + bmp.width < n && mask[i + bmp.width]) {
+                    next[i] = true; added = true
+                }
+            }
+            mask = next
+            if !added { break }
         }
         return holds(in: bmp, mask: &mask)
     }
@@ -1062,7 +1096,11 @@ enum RouteScanner {
                 let chroma = (lab.a * lab.a + lab.b * lab.b).squareRoot()
                 out[i] = chroma < paleChroma && lab.l > route.l + shadeLift && !isGround(lab, wall)
             } else {
-                out[i] = isChalk(lab)
+                // Chalk proper, or the hold's colour with chalk over it. The
+                // second is held off the wall's own colours, because the line
+                // to white passes through pale grey and a gym wall is pale
+                // grey.
+                out[i] = isChalk(lab) || (isChalked(lab, route: route) && !isGround(lab, wall))
             }
         }
         return out
@@ -1144,6 +1182,51 @@ enum RouteScanner {
     /// White pixels, the colour chalk comes in.
     static func isChalk(_ c: Lab) -> Bool {
         c.l >= chalkLightness && (c.a * c.a + c.b * c.b).squareRoot() < paleChroma
+    }
+
+    /// How much lighter than its hold a pixel must be before chalk is the
+    /// explanation rather than the light.
+    static let chalkLift = 6.0
+    /// A route with less colour than this is not given the chalk test at all.
+    static let chalkMinChroma = 25.0
+    /// How far a hold may grow into the chalk touching it, in scan pixels.
+    /// Far enough to take a chalked lip, short enough that a chalk streak
+    /// across a panel cannot drag the hold along it.
+    static let chalkReach = 6
+    /// How far off the line from the hold's colour to white a pixel may sit
+    /// and still be that colour under chalk. Wide enough for the hue to
+    /// wander as the dusting thickens, tight enough that another hold's
+    /// colour is not on it.
+    static let chalkTube = 14.0
+    /// Chalk thick enough to be past this share of the way to white is
+    /// simply white, and `isChalk` already has it. Stopping short keeps the
+    /// test off the pale grey the wall is made of.
+    static let chalkMostlyWhite = 0.85
+
+    /// A pixel of the hold's own colour with chalk on it.
+    ///
+    /// Chalk is a white layer over the hold, so a chalked pixel sits on the
+    /// line from the hold's colour toward white. `isChalk` wants a pale
+    /// neutral and the route's own test wants the colour itself, and a thin
+    /// dusting over a saturated hold is neither: lighter than the hold, still
+    /// far too colourful to be called chalk. Those pixels belonged to nothing
+    /// and the traced boundary walked around them into the hold, which is why
+    /// a chalked lip came out bitten off.
+    static func isChalked(_ c: Lab, route: Lab) -> Bool {
+        // Only for a hold with a colour. On a black, white or grey route the
+        // line to white is the grey axis itself, and a gym wall is grey: the
+        // test cannot tell the hold from the panel behind it, so it does not
+        // try.
+        guard (route.a * route.a + route.b * route.b).squareRoot() >= chalkMinChroma else { return false }
+        guard c.l > route.l + chalkLift else { return false }
+        let wl = 100.0 - route.l, wa = -route.a, wb = -route.b
+        let len2 = wl * wl + wa * wa + wb * wb
+        guard len2 > 1e-9 else { return false }
+        let t = ((c.l - route.l) * wl + (c.a - route.a) * wa + (c.b - route.b) * wb) / len2
+        guard t > 0, t < chalkMostlyWhite else { return false }
+        let pl = route.l + wl * t, pa = route.a + wa * t, pb = route.b + wb * t
+        let dl = c.l - pl, da = c.a - pa, db = c.b - pb
+        return (dl * dl + da * da + db * db).squareRoot() < chalkTube
     }
 
     /// Give a coloured blob the chalk sitting on it: every chalk pixel

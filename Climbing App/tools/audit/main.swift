@@ -292,6 +292,9 @@ struct Judge {
         if ProcessInfo.processInfo.environment["GAPREST"] != nil {
             GapRest.run(Array(CommandLine.arguments.dropFirst())); return
         }
+        if let wo = ProcessInfo.processInfo.environment["WALLOUT"] {
+            WallOutline.run(wo); return
+        }
         if ProcessInfo.processInfo.environment["LADDER2"] != nil {
             LadderRate.run(Array(CommandLine.arguments.dropFirst())); return
         }
