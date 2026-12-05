@@ -292,6 +292,9 @@ struct Judge {
         if ProcessInfo.processInfo.environment["GAPREST"] != nil {
             GapRest.run(Array(CommandLine.arguments.dropFirst())); return
         }
+        if ProcessInfo.processInfo.environment["SPANGAP"] != nil {
+            SpanGap.run(Array(CommandLine.arguments.dropFirst())); return
+        }
         if let fs = ProcessInfo.processInfo.environment["FIGSHOT"] {
             FigureShot.run(fs); return
         }

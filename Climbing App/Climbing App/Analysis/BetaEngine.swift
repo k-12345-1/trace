@@ -180,8 +180,28 @@ enum BetaEngine {
         }
     }
 
-    /// Consecutive hand holds on a gym boulder, as a fraction of a span.
-    static let spansPerGap = 2.6
+    /// A climber's arm span against the gaps between the holds their hands
+    /// use, measured off the clips rather than guessed.
+    ///
+    /// It was 2.6, and nothing recorded where 2.6 came from. `SPANGAP=1
+    /// ./judge` takes it off the footage: a hand on a hold is a hand that
+    /// stops, so a run of frames where a wrist stays inside a fifth of an arm
+    /// is a hold, and the gaps between one hand's successive holds are the
+    /// gaps a real climber spanned. Measured in square units, because a
+    /// distance mixing the axes is otherwise stretched by the frame's shape.
+    ///
+    ///     climb0514 2.50   katie0672 1.85   katie0673 1.98
+    ///     katie0676 1.88   sample0   2.37   realclimb 1.71
+    ///
+    /// Median 1.98 over seven clips, 1.93 leaving out katie0674, whose 4.40
+    /// comes of a tracked arm much shorter than the rest and gaps so small
+    /// that hand adjustments counted as separate holds.
+    ///
+    /// At 2.6 the drawn body was about a third too large against the holds,
+    /// which is not only a look: a hold that should be a reach away sits
+    /// inside a bent arm, so the solver folds the arms to reach what is
+    /// already close, and the figure curls up instead of climbing.
+    static let spansPerGap = 2.0
     /// How far past straight an arm is ever drawn, measured rather than
     /// enforced.
     ///
