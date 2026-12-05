@@ -94,7 +94,14 @@ enum FigureGeometry {
         }
 
         // The trunk: shoulders, a waist, and a pelvis with width.
-        let shoulderR = max(3.5, unit * 0.04 * build)
+        //
+        // The trunk runs from outside one shoulder to outside the other, so
+        // its top is `shoulderWidth` plus two of these. At 0.04 that came to
+        // 0.30 of a span across, against a real shoulder breadth over the
+        // deltoids of about 0.24, and the figure read as a slab. It also put
+        // the top of the disc above the underside of the head, which is what
+        // sank the head into the chest.
+        let shoulderR = max(3, unit * 0.022 * build)
         let down = CGPoint(x: hp.x - neckMid.x, y: hp.y - neckMid.y)
         let waist = CGPoint(x: neckMid.x + down.x * 0.62, y: neckMid.y + down.y * 0.62)
         let waistHalf = hipHalf * 0.78
@@ -121,9 +128,15 @@ enum FigureGeometry {
         let headR = max(4.5, unit * shape.headRadius)
         let neckTop = CGPoint(x: neckMid.x + (hd.x - neckMid.x) * 0.72,
                               y: neckMid.y + (hd.y - neckMid.y) * 0.72)
-        out.append(Part(path: capsule(neckMid, neckTop, 0.026, 0.024), depth: 1))
-        out.append(Part(path: CGPath(ellipseIn: CGRect(x: hd.x - headR * 0.88, y: hd.y - headR * 1.05,
-                                                       width: headR * 1.76, height: headR * 2.1),
+        out.append(Part(path: capsule(neckMid, neckTop, 0.024, 0.022), depth: 1))
+        // Lifted clear of the shoulders. A head's top sits about 0.18 of a
+        // span above the shoulder line on a real body; drawn where the pose
+        // put it, it reached 0.146 and the shoulders ate the rest.
+        let lift = headR * 0.55
+        let hc = CGPoint(x: hd.x + (hd.x - neckMid.x) / max(hypot(hd.x - neckMid.x, hd.y - neckMid.y), 0.001) * lift,
+                         y: hd.y + (hd.y - neckMid.y) / max(hypot(hd.x - neckMid.x, hd.y - neckMid.y), 0.001) * lift)
+        out.append(Part(path: CGPath(ellipseIn: CGRect(x: hc.x - headR * 0.88, y: hc.y - headR * 1.08,
+                                                       width: headR * 1.76, height: headR * 2.16),
                                      transform: nil), depth: 2))
 
         // Arms last: in front of the chest, which is where they are.

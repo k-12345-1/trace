@@ -35,21 +35,20 @@ enum FigureShot {
 
         let w = img.width, h = img.height
         let rect = CGRect(x: 0, y: 0, width: Double(w), height: Double(h))
-        // Three stances across the route, drawn on their own copy of the wall.
-        let picks = [0, seq.stances.count / 2, seq.stances.count - 1]
-        for (n, i) in picks.enumerated() where i < seq.stances.count {
+        // A contact sheet: several stances, each cropped to the figure, so
+        // the body can be looked at rather than hunted for on a wall.
+        let count = min(5, seq.stances.count)
+        let picks = (0..<count).map { $0 * (seq.stances.count - 1) / max(count - 1, 1) }
+        var tiles: [CGImage] = []
+        for i in picks {
             guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
                                       space: CGColorSpaceCreateDeviceRGB(),
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { continue }
             ctx.draw(img, in: rect)
-            // The app's y runs down the photo; CoreGraphics runs up.
             ctx.translateBy(x: 0, y: CGFloat(h)); ctx.scaleBy(x: 1, y: -1)
             let ps = FigureGeometry.parts(seq.stances[i], rect: rect, span: seq.span, shape: seq.shape)
             let unit = rect.width * seq.span
             let line = max(1.2, unit * 0.007)
-            // A white halo round the whole body first, to lift it off the
-            // photograph, then each part filled and outlined in turn so the
-            // boundaries inside the figure survive.
             ctx.setLineJoin(.round); ctx.setLineCap(.round)
             for part in ps {
                 ctx.addPath(part.path); ctx.setStrokeColor(casing)
@@ -60,13 +59,41 @@ enum FigureShot {
                 ctx.addPath(part.path); ctx.setStrokeColor(ink)
                 ctx.setLineWidth(line); ctx.strokePath()
             }
-            guard let out = ctx.makeImage() else { continue }
-            let dir = "/private/tmp/claude-501/-Users-katierobinson-Desktop-Lineage-Health/dfec78bb-da0f-4cc1-89f2-ee41b33963c3/scratchpad/fig"
-            try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-            let path = "\(dir)/\(name)-\(want)-\(n).png"
-            try? NSBitmapImageRep(cgImage: out).representation(using: .png, properties: [:])?
-                .write(to: URL(fileURLWithPath: path))
-            print("  wrote \(path)  (stance \(i))")
+            guard let full = ctx.makeImage() else { continue }
+            // Crop to the figure, with room round it.
+            var box = ps[0].path.boundingBox
+            for part in ps { box = box.union(part.path.boundingBox) }
+            // The paths are built with y running down from the top of the
+            // photo, which is also how cropping counts, so no flip here. The
+            // flip is only for drawing.
+            let m = max(box.width, box.height) * 0.18
+            let x0 = max(0, box.minX - m), y0 = max(0, box.minY - m)
+            let crop = CGRect(x: x0, y: y0,
+                              width: min(Double(w) - x0, box.width + m * 2),
+                              height: min(Double(h) - y0, box.height + m * 2))
+            if let c = full.cropping(to: crop) { tiles.append(c) }
         }
+        guard !tiles.isEmpty else { print("  nothing to draw"); return }
+        let th = 760.0
+        let widths = tiles.map { th * Double($0.width) / Double($0.height) }
+        let gap = 18.0
+        let sheetW = widths.reduce(0, +) + gap * Double(tiles.count - 1)
+        guard let sheet = CGContext(data: nil, width: Int(sheetW), height: Int(th), bitsPerComponent: 8,
+                                    bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+        sheet.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        sheet.fill(CGRect(x: 0, y: 0, width: sheetW, height: th))
+        var x = 0.0
+        for (t, tw) in zip(tiles, widths) {
+            sheet.draw(t, in: CGRect(x: x, y: 0, width: tw, height: th))
+            x += tw + gap
+        }
+        guard let out = sheet.makeImage() else { return }
+        let dir = "/private/tmp/claude-501/-Users-katierobinson-Desktop-Lineage-Health/dfec78bb-da0f-4cc1-89f2-ee41b33963c3/scratchpad/fig"
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        let path = "\(dir)/\(name)-\(want)-sheet.png"
+        try? NSBitmapImageRep(cgImage: out).representation(using: .png, properties: [:])?
+            .write(to: URL(fileURLWithPath: path))
+        print("  wrote \(path)  (\(tiles.count) stances)")
     }
 }
