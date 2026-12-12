@@ -57,6 +57,19 @@ struct ClimbNotes: Codable, Equatable {
         case jugs, crimps, slopers, pinches, pockets, volumes
         var id: String { rawValue }
         var label: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
+        /// Must match the app's own values: BetaEngine.gripByHold reads this,
+        /// and the harness builds the Analysis sources against this stub, so
+        /// a missing member here is a build failure rather than a wrong plan.
+        var grip: Double {
+            switch self {
+            case .jugs: return 1.0
+            case .volumes: return 0.8
+            case .pockets: return 0.7
+            case .crimps: return 0.55
+            case .pinches: return 0.5
+            case .slopers: return 0.35
+            }
+        }
     }
 
     enum WallAngle: String, Codable, CaseIterable, Identifiable {

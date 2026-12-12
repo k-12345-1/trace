@@ -107,7 +107,17 @@ enum HoldShapeEngine {
         let range = max(hi - lo, 8)
         let lip = (mean(top) - mean(bottom)) / range
         let w = Double(rect.width), h = Double(rect.height)
-        let stretch = w >= h ? (w / max(h, 0.0001) - 1) : -(h / max(w, 0.0001) - 1)
+        // Stretch is measured in pixels, not in the normalised frame, and
+        // only stretch: size is a ratio of two normalised areas, so the frame
+        // cancels there and pixels would not.
+        //
+        // Normalised coordinates divide x by the width and y by the height,
+        // so on a landscape photo a square hold comes out taller than it is
+        // wide. A 420 by 315 wall stretched every hold by a third, which is
+        // most of the way to the pinch prototype, and pinches duly came out
+        // the commonest hold on half the routes. They are one of the rarest.
+        let pw = w * Double(bmp.width), ph = h * Double(bmp.height)
+        let stretch = pw >= ph ? (pw / max(ph, 0.0001) - 1) : -(ph / max(pw, 0.0001) - 1)
         return Features(
             size: log(max(w * h, 1e-6) / middleArea),
             stretch: max(-2, min(2, stretch)),

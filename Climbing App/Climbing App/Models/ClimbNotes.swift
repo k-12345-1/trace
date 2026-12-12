@@ -57,6 +57,25 @@ struct ClimbNotes: Codable, Equatable {
         case jugs, crimps, slopers, pinches, pockets, volumes
         var id: String { rawValue }
         var label: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
+
+        /// How well it holds a hand, 1 being a hold you could rest on.
+        ///
+        /// This is what the type is for: the planner would rather send a hand
+        /// to a jug than a sloper, and will pay a little extra reach to do
+        /// it, which is what a climber does. The numbers are ordinary
+        /// climbing sense, a jug over an edge over a pocket over a crimp or
+        /// pinch over a sloper, and they are only ever compared with each
+        /// other, so what matters is the order and the gaps, not the scale.
+        var grip: Double {
+            switch self {
+            case .jugs: return 1.0
+            case .volumes: return 0.8
+            case .pockets: return 0.7
+            case .crimps: return 0.55
+            case .pinches: return 0.5
+            case .slopers: return 0.35
+            }
+        }
     }
 
     enum WallAngle: String, Codable, CaseIterable, Identifiable {

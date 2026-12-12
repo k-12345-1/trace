@@ -45,6 +45,20 @@
 				<string>CA92.1</string>
 			</array>
 		</dict>
+		<!-- File timestamp: the modification date of a gym's own picture,
+		     which keys the image cache in GymPicture so a changed photo is
+		     reloaded rather than served stale. The file is one this app wrote,
+		     inside its own container, which is what C617.1 describes.
+		     Undeclared, this fails the upload as ITMS-91053 and no reviewer
+		     ever sees the build. -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
 	</array>
 </dict>
 </plist>

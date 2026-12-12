@@ -366,7 +366,33 @@ enum BetaEngine {
     /// - Parameter mat: where the mat meets the wall, as a share of the
     ///   picture's height, when the wall was read. A foot never goes below
     ///   it: the feet start on the wall, not on the mat.
-    static func read(line: LineEngine.Line, shape: Shape, wallHeight: Double? = nil, mat: Double? = nil) -> Sequence? {
+    /// How well each hold holds, keyed by the hold itself.
+    ///
+    /// The climber's answer where there is one, the scanner's guess where
+    /// there is not, and nothing at all for a hold with neither, so a route
+    /// nobody has looked at plans as it always did instead of planning on
+    /// half an opinion.
+    ///
+    /// Keyed by the hold and not by its place in the list because the line
+    /// reorders the holds: an array in the route's order hung every type on
+    /// the wrong hold, which is a bug this code already had once. It lives
+    /// here, out of the view that calls it, so that is testable.
+    static func gripByHold(holds: [CGRect],
+                           answered: [ClimbNotes.HoldType?],
+                           guessed: [ClimbNotes.HoldType?]) -> [CGRect: Double] {
+        var out: [CGRect: Double] = [:]
+        for i in holds.indices {
+            let kind = (answered.indices.contains(i) ? answered[i] : nil)
+                ?? (guessed.indices.contains(i) ? guessed[i] : nil)
+            guard let kind else { continue }
+            out[holds[i]] = kind.grip
+        }
+        return out
+    }
+
+    /// - Parameter grip: how well each hold holds, indexed like `line.holds`.
+    static func read(line: LineEngine.Line, shape: Shape, wallHeight: Double? = nil, mat: Double? = nil,
+                     grip: [Double]? = nil) -> Sequence? {
         let hands = line.hands.map { CGPoint(x: $0.midX, y: $0.midY) }
         let all = line.holds.map { CGPoint(x: $0.midX, y: $0.midY) }
         guard hands.count >= 2 else { return nil }
@@ -379,7 +405,7 @@ enum BetaEngine {
             span = min(max(span, wallHeight * spanOverWall.lowerBound), wallHeight * spanOverWall.upperBound)
         }
 
-        let plan = self.plan(line: line, span: span, shape: shape, mat: mat)
+        let plan = self.plan(line: line, span: span, shape: shape, mat: mat, grip: grip)
         var stances: [Pose] = []
         if let plan {
             for p in plan.states {
@@ -481,6 +507,28 @@ enum BetaEngine {
             let kept = stances.filter { !undrawable($0) }
             if kept.count >= shortestKeptPlan { stances = kept }
         }
+        // A step that goes nowhere is not a step. Measured over the six real
+        // walls, 29 of 473 steps repeated the stance before them exactly:
+        // same limbs, same body, drawn twice, a stutter in the playback. The
+        // other 95 still steps shift the body without moving a limb, which
+        // is a weight shift and a real thing a climber does, so those stay.
+        // Only an exact repeat goes, which is why this is an equality test
+        // and not a "close enough to merge" tolerance.
+        if stances.count > 1 {
+            var kept = [stances[0]]
+            for p in stances.dropFirst() {
+                let q = kept[kept.count - 1]
+                let e = 1e-3
+                func near(_ u: CGPoint, _ v: CGPoint) -> Bool { abs(u.x - v.x) < e && abs(u.y - v.y) < e }
+                let repeated = near(p.leftHand, q.leftHand) && near(p.rightHand, q.rightHand)
+                    && near(p.leftFoot, q.leftFoot) && near(p.rightFoot, q.rightFoot)
+                    && near(p.hips, q.hips) && near(p.head, q.head)
+                    && near(p.leftElbow, q.leftElbow) && near(p.rightElbow, q.rightElbow)
+                    && near(p.leftKnee, q.leftKnee) && near(p.rightKnee, q.rightKnee)
+                if !repeated { kept.append(p) }
+            }
+            stances = kept
+        }
         return Sequence(stances: stances, plan: plan, span: span, shape: shape)
     }
 
@@ -520,6 +568,12 @@ enum BetaEngine {
     /// footage: half the planned stances had a foot off the holds, and the
     /// climbers on film almost never did.
     static let smearCost = 1.0
+    /// What a hand pays for a hold that holds nothing, against one that
+    /// holds everything. A climber will reach further for a jug than take a
+    /// sloper under their nose, and at this price so will the planner: it is
+    /// worth about a third of a span of extra reach, which is roughly the
+    /// detour a person makes for a bucket.
+    static let gripCost = 0.5
     static let hipsOffCost = 1.2
     /// Hanging below the top hand further than a climber stands costs
     /// this per torso of extra drop. On three real climbs the hips sat a
@@ -559,7 +613,10 @@ enum BetaEngine {
     /// to any hold below the hips within a leg's stretch that no other limb
     /// is on, or come off to smear. The finish is both hands on the finish
     /// holds, or matched on the top hold when none were marked.
-    static func plan(line: LineEngine.Line, span: Double, shape: Shape, mat: Double? = nil) -> Plan? {
+    /// - Parameter grip: how well each hold holds, indexed like `line.holds`,
+    ///   1 being a jug. Nil where nobody has said, which plans as before.
+    static func plan(line: LineEngine.Line, span: Double, shape: Shape, mat: Double? = nil,
+                     grip: [Double]? = nil) -> Plan? {
         let all = line.holds.map { CGPoint(x: $0.midX, y: $0.midY) }
         let handIndex = line.hands.compactMap { line.holds.firstIndex(of: $0) }
         let isHandHold = Set(handIndex)
@@ -709,6 +766,12 @@ enum BetaEngine {
                     guard feetHold else { continue }
                     let reach = distance(all[j], all[current]) / max(arm, 1e-6)
                     var c = reachCost * reach * reach
+                    // What the hand is reaching for, not just how far. A
+                    // sloper is a worse place to arrive than a jug, so the
+                    // planner will go further to a better hold.
+                    if let grip, grip.count == n, j != staying {
+                        c += gripCost * max(0, 1 - grip[j])
+                    }
                     // The same hand again costs more each time: once is a
                     // bump, twice is a lock-off held while the other arm
                     // does nothing, which the planner used to prefer.

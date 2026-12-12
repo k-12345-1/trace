@@ -1,17 +1,17 @@
 import Foundation
 import CoreGraphics
 
-/// How many limbs move at once, measured.
+/// How many limbs move at once, and whether a still step is a weight shift.
 ///
 /// Real climbing keeps three points of contact and moves one limb at a
-/// time; that is the first thing any coaching source says about movement,
-/// and nothing in the suite checks it. This counts, for every step of
-/// every route the scanner finds on the six real walls, how many of the
-/// four limbs change position by more than a hold's width.
+/// time. A step where no limb moves is not automatically wrong: a climber
+/// does shift weight over the feet without moving one. So a still step is
+/// split by whether the body goes anywhere.
 enum Limbs {
     static func run(_ names: [String]) {
         var hist: [Int: Int] = [:]
-        var steps = 0, routes = 0
+        var steps = 0, routes = 0, shift = 0, dead = 0
+        var shiftBy: [Double] = []
         for name in ["gymwall", "wall2", "wall3", "wall4", "wall5", "wall6"] {
             guard let img = WallOutline.image(name) else { continue }
             for s in RouteScanner.palette(in: img) {
@@ -28,6 +28,13 @@ enum Limbs {
                     }
                     hist[moved, default: 0] += 1
                     steps += 1
+                    if moved == 0 {
+                        // Did the body go anywhere, if the limbs did not?
+                        let d = max(hypot(a.hips.x - b.hips.x, a.hips.y - b.hips.y),
+                                    hypot(a.head.x - b.head.x, a.head.y - b.head.y)) / seq.span
+                        shiftBy.append(d)
+                        if d > 0.02 { shift += 1 } else { dead += 1 }
+                    }
                 }
             }
         }
@@ -36,6 +43,13 @@ enum Limbs {
             let c = hist[n] ?? 0
             print(String(format: "  %d limbs move  %4d  %5.1f%%", n, c,
                          steps > 0 ? Double(c) * 100 / Double(steps) : 0))
+        }
+        print("still steps: \(shift) shift the body, \(dead) go nowhere at all")
+        let s = shiftBy.sorted()
+        if !s.isEmpty {
+            func q(_ f: Double) -> Double { s[min(s.count - 1, max(0, Int(f * Double(s.count))))] }
+            print(String(format: "  body movement on a still step, spans: min %.4f med %.4f max %.4f",
+                         s.first ?? 0, q(0.5), s.last ?? 0))
         }
     }
 }
