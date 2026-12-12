@@ -401,6 +401,28 @@ enum BetaEngine {
                 stances = Array(stances.prefix(bad))
             }
         }
+        // A step that goes nowhere is not a step. Measured over the six real
+        // walls, 29 of 473 steps repeated the stance before them exactly:
+        // same limbs, same body, drawn twice, a stutter in the playback. The
+        // other 95 still steps shift the body without moving a limb, which
+        // is a weight shift and a real thing a climber does, so those stay.
+        // Only an exact repeat goes, which is why this is an equality test
+        // and not a "close enough to merge" tolerance.
+        if stances.count > 1 {
+            var kept = [stances[0]]
+            for p in stances.dropFirst() {
+                let q = kept[kept.count - 1]
+                let e = 1e-3
+                func near(_ u: CGPoint, _ v: CGPoint) -> Bool { abs(u.x - v.x) < e && abs(u.y - v.y) < e }
+                let repeated = near(p.leftHand, q.leftHand) && near(p.rightHand, q.rightHand)
+                    && near(p.leftFoot, q.leftFoot) && near(p.rightFoot, q.rightFoot)
+                    && near(p.hips, q.hips) && near(p.head, q.head)
+                    && near(p.leftElbow, q.leftElbow) && near(p.rightElbow, q.rightElbow)
+                    && near(p.leftKnee, q.leftKnee) && near(p.rightKnee, q.rightKnee)
+                if !repeated { kept.append(p) }
+            }
+            stances = kept
+        }
         return Sequence(stances: stances, plan: plan, span: span, shape: shape)
     }
 
