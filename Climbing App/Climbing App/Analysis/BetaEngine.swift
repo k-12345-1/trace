@@ -1197,14 +1197,24 @@ enum BetaEngine {
         let hipHalf = shape.hipWidth * span / 2
         let torso = shape.torso * span
         let u = shape.upperArm * span, f = shape.forearm * span
-        let armFar = u + f
-        // The band the body is planned within stays the body's own: what the
-        // climber can reach does not change because the picture is a
-        // projection. Only the drawing foreshortens.
-        let armNear = (u * u + f * f - 2 * u * f * cos(tightestElbow * .pi / 180)).squareRoot()
+        // How far out of the picture the body leans, 1 being square on. One
+        // number for the whole body, because a body leans as one piece: the
+        // torso and both arms foreshorten together, which is the difference
+        // between a lean and a torso that has simply been cut short.
+        //
+        // Set by the feet. A foot high on the wall is a body leant out, and
+        // this is how far it has to lean for the hips to come above that
+        // foot. Everything else follows from it.
+        var leanOut = 1.0
+        if let f = [leftFoot, rightFoot].compactMap({ $0 }).min(by: { $0.y < $1.y }) {
+            let want = (f.y - highestFoot * span - start.y) / Swift.max(torso, 1e-9)
+            leanOut = Swift.max(leastSeen, Swift.min(1.0, want))
+        }
+        let armFar = (u + f) * leanOut
+        let armNear = (u * u + f * f - 2 * u * f * cos(tightestElbow * .pi / 180)).squareRoot() * leanOut
         let t = shape.thigh * span, sh = shape.shin * span
         let legFar = t + sh
-        let legNear = (t * t + sh * sh - 2 * t * sh * cos(tightestKnee * .pi / 180)).squareRoot()
+        let legNear = (t * t + sh * sh - 2 * t * sh * cos(tightestKnee * .pi / 180)).squareRoot() * leanOut
 
         var neck = start
         var leftReaches = leftFoot != nil, rightReaches = rightFoot != nil
@@ -1308,14 +1318,15 @@ enum BetaEngine {
         // body leans out and the torso foreshortens, which raises the hips
         // without the body growing or shrinking: the same torso, seen at an
         // angle. It never draws longer than it is.
-        var drawn = torso
-        if lean.y > 1e-9 {
-            for foot in [leftReaches ? leftFoot : nil, rightReaches ? rightFoot : nil] {
-                guard let f = foot else { continue }
-                drawn = min(drawn, (f.y - highestFoot * span - neck.y) / lean.y)
-            }
-        }
-        drawn = max(drawn, torso * leastSeen)
+        // One lean, for every bone, set before the body is placed.
+        //
+        // Re-deriving it here from the settled neck is the obvious next step
+        // and it is wrong done this way: the arms have already been placed at
+        // the old lean, so shortening only the torso puts the body back out
+        // of proportion with itself and the stance statistics move straight
+        // back out of band. It wants settling and re-deriving until the lean
+        // stops moving, two or three rounds, not one correction at the end.
+        let drawn = torso * leanOut
         let hips = CGPoint(x: neck.x + lean.x * drawn, y: neck.y + lean.y * drawn)
         let heldLeft = pull(CGPoint(x: neck.x - half, y: neck.y), leftHand, armNear, armFar) == nil
         let heldRight = pull(CGPoint(x: neck.x + half, y: neck.y), rightHand, armNear, armFar) == nil
