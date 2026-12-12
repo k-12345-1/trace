@@ -1188,28 +1188,62 @@ enum BetaEngine {
         var holds: Bool
     }
 
+    /// Settles the body, and settles how far it leans, together.
+    ///
+    /// The lean has to be chosen before the body is placed, because every
+    /// bone foreshortens by it, but it is the settled neck that says how far
+    /// the body must lean for the hips to clear the feet. So it is a fixed
+    /// point: place the body, ask the lean again, place it again. It moves
+    /// very little after the second round, and stopping early when it stops
+    /// moving costs nothing.
+    ///
+    /// Correcting the torso alone at the end instead, which is the obvious
+    /// shortcut, leaves the arms placed at the old lean and puts the figure
+    /// out of proportion with itself.
     static func settle(neck start: CGPoint, lean: (x: Double, y: Double),
                        leftHand: CGPoint, rightHand: CGPoint,
                        leftFoot: CGPoint?, rightFoot: CGPoint?,
                        smearing: Bool, floorY: Double,
                        span: Double, shape: Shape) -> Settled {
+        let torso = shape.torso * span
+        /// How far the body must lean for the hips to come above the feet,
+        /// given where the neck is.
+        func leanFor(_ neckY: Double) -> Double {
+            guard lean.y > 1e-9 else { return 1.0 }
+            var k = 1.0
+            for foot in [leftFoot, rightFoot] {
+                guard let f = foot else { continue }
+                k = Swift.min(k, (f.y - highestFoot * span - neckY) / (lean.y * torso))
+            }
+            return Swift.max(leastSeen, Swift.min(1.0, k))
+        }
+        var leanOut = leanFor(Double(start.y))
+        var out = settleOnce(neck: start, lean: lean, leftHand: leftHand, rightHand: rightHand,
+                             leftFoot: leftFoot, rightFoot: rightFoot, smearing: smearing,
+                             floorY: floorY, span: span, shape: shape, leanOut: leanOut)
+        for _ in 0..<3 {
+            let again = leanFor(Double(out.neck.y))
+            if abs(again - leanOut) < 1e-4 { break }
+            leanOut = again
+            out = settleOnce(neck: start, lean: lean, leftHand: leftHand, rightHand: rightHand,
+                             leftFoot: leftFoot, rightFoot: rightFoot, smearing: smearing,
+                             floorY: floorY, span: span, shape: shape, leanOut: leanOut)
+        }
+        return out
+    }
+
+    static func settleOnce(neck start: CGPoint, lean: (x: Double, y: Double),
+                           leftHand: CGPoint, rightHand: CGPoint,
+                           leftFoot: CGPoint?, rightFoot: CGPoint?,
+                           smearing: Bool, floorY: Double,
+                           span: Double, shape: Shape, leanOut: Double) -> Settled {
         let half = shape.shoulderWidth * span / 2
         let hipHalf = shape.hipWidth * span / 2
         let torso = shape.torso * span
         let u = shape.upperArm * span, f = shape.forearm * span
-        // How far out of the picture the body leans, 1 being square on. One
-        // number for the whole body, because a body leans as one piece: the
-        // torso and both arms foreshorten together, which is the difference
-        // between a lean and a torso that has simply been cut short.
-        //
-        // Set by the feet. A foot high on the wall is a body leant out, and
-        // this is how far it has to lean for the hips to come above that
-        // foot. Everything else follows from it.
-        var leanOut = 1.0
-        if let f = [leftFoot, rightFoot].compactMap({ $0 }).min(by: { $0.y < $1.y }) {
-            let want = (f.y - highestFoot * span - start.y) / Swift.max(torso, 1e-9)
-            leanOut = Swift.max(leastSeen, Swift.min(1.0, want))
-        }
+        // leanOut is given: one number for the whole body, because a body
+        // leans as one piece and the torso and both arms foreshorten
+        // together. Its caller settles it against where the neck ends up.
         let armFar = (u + f) * leanOut
         let armNear = (u * u + f * f - 2 * u * f * cos(tightestElbow * .pi / 180)).squareRoot() * leanOut
         let t = shape.thigh * span, sh = shape.shin * span
@@ -1318,14 +1352,6 @@ enum BetaEngine {
         // body leans out and the torso foreshortens, which raises the hips
         // without the body growing or shrinking: the same torso, seen at an
         // angle. It never draws longer than it is.
-        // One lean, for every bone, set before the body is placed.
-        //
-        // Re-deriving it here from the settled neck is the obvious next step
-        // and it is wrong done this way: the arms have already been placed at
-        // the old lean, so shortening only the torso puts the body back out
-        // of proportion with itself and the stance statistics move straight
-        // back out of band. It wants settling and re-deriving until the lean
-        // stops moving, two or three rounds, not one correction at the end.
         let drawn = torso * leanOut
         let hips = CGPoint(x: neck.x + lean.x * drawn, y: neck.y + lean.y * drawn)
         let heldLeft = pull(CGPoint(x: neck.x - half, y: neck.y), leftHand, armNear, armFar) == nil
