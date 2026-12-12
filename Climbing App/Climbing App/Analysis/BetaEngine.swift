@@ -220,6 +220,18 @@ enum BetaEngine {
     /// bound the tests hold the figure to, so it sits just above that and well
     /// under the limit at which a plan is discarded. If it ever needs raising
     /// again, something has gone backwards.
+    /// The tightest a real elbow and knee actually shut, as against
+    /// `tightestElbow` and `tightestKnee`, which are how tight the figure is
+    /// drawn and a matter of taste.
+    ///
+    /// Enforcing the drawing preference as if it were a joint left the elbow
+    /// out of range in 37 per cent of stances, because a hand near its own
+    /// shoulder genuinely does close the arm past a hundred degrees and no
+    /// amount of moving the body changes that. A joint limit belongs to the
+    /// body; the drawn angle belongs to the picture.
+    static let elbowShut = 40.0
+    static let kneeShut = 35.0
+
     static let armStretchSeen = 2.0
 
     /// How far past straight an arm may be drawn before the plan is not shown
@@ -972,7 +984,7 @@ enum BetaEngine {
         func elbow(_ hand: CGPoint, _ shoulder: CGPoint, out: Double) -> CGPoint {
             Self.twoLink(from: shoulder, to: hand,
                          first: shape.upperArm * span, second: shape.forearm * span,
-                         out: out, lean: 0.6, tightest: tightestElbow)
+                         out: out, lean: 0.6, tightest: elbowShut)
         }
 
         func foot(_ pick: (offset: Int, element: CGPoint)?, side: Double) -> (CGPoint, Bool) {
@@ -998,7 +1010,7 @@ enum BetaEngine {
         func knee(_ f: CGPoint, from hip: CGPoint, side: Double) -> CGPoint {
             Self.twoLink(from: hip, to: f,
                          first: shape.thigh * span, second: shape.shin * span,
-                         out: side, lean: -0.5, tightest: tightestKnee)
+                         out: side, lean: -0.5, tightest: kneeShut)
         }
 
         // The hand stays on its hold. Pulling the contact in to the arm's
@@ -1108,20 +1120,20 @@ enum BetaEngine {
             leftHand: lhc, rightHand: rhc,
             leftElbow: twoLink(from: ls, to: lhc, first: shape.upperArm * span,
                                second: shape.forearm * span, out: -1, lean: 0.6,
-                               tightest: tightestElbow),
+                               tightest: elbowShut),
             rightElbow: twoLink(from: rs, to: rhc, first: shape.upperArm * span,
                                 second: shape.forearm * span, out: 1, lean: 0.6,
-                                tightest: tightestElbow),
+                                tightest: elbowShut),
             leftShoulder: ls, rightShoulder: rs,
             head: CGPoint(x: neck.x - lean.x / leanLen * shape.headRadius * span * 1.6,
                           y: neck.y - lean.y / leanLen * shape.headRadius * span * 1.6),
             hips: hips, leftHip: lHip, rightHip: rHip,
             leftKnee: twoLink(from: lHip, to: lfc, first: shape.thigh * span,
                               second: shape.shin * span, out: -1, lean: -0.5,
-                              tightest: tightestKnee),
+                              tightest: kneeShut),
             rightKnee: twoLink(from: rHip, to: rfc, first: shape.thigh * span,
                                second: shape.shin * span, out: 1, lean: -0.5,
-                               tightest: tightestKnee),
+                               tightest: kneeShut),
             leftFoot: lfc, rightFoot: rfc,
             leftFootOnHold: t < 0.5 ? a.leftFootOnHold : b.leftFootOnHold,
             rightFootOnHold: t < 0.5 ? a.rightFootOnHold : b.rightFootOnHold)
@@ -1163,10 +1175,10 @@ enum BetaEngine {
         let torso = shape.torso * span
         let u = shape.upperArm * span, f = shape.forearm * span
         let armFar = u + f
-        let armNear = (u * u + f * f - 2 * u * f * cos(tightestElbow * .pi / 180)).squareRoot()
+        let armNear = (u * u + f * f - 2 * u * f * cos(elbowShut * .pi / 180)).squareRoot()
         let t = shape.thigh * span, sh = shape.shin * span
         let legFar = t + sh
-        let legNear = (t * t + sh * sh - 2 * t * sh * cos(tightestKnee * .pi / 180)).squareRoot()
+        let legNear = (t * t + sh * sh - 2 * t * sh * cos(kneeShut * .pi / 180)).squareRoot()
 
         var neck = start
         var leftReaches = leftFoot != nil, rightReaches = rightFoot != nil
