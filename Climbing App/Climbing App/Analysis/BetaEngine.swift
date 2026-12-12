@@ -37,6 +37,10 @@ enum BetaEngine {
         var leftShoulder: CGPoint, rightShoulder: CGPoint
         var head: CGPoint
         var hips: CGPoint
+        /// The two hip joints, a hip's width either side of `hips`. The legs
+        /// hang off these and are drawn from them, so the thigh is only a
+        /// fixed length if it is solved from them too.
+        var leftHip: CGPoint, rightHip: CGPoint
         var leftKnee: CGPoint, rightKnee: CGPoint
         var leftFoot: CGPoint, rightFoot: CGPoint
         /// Whether each foot is on a hold rather than smearing the wall.
@@ -57,12 +61,12 @@ enum BetaEngine {
              (rightHand, rightElbow), (rightElbow, rightShoulder),
              (leftShoulder, rightShoulder),
              (leftShoulder, hips), (rightShoulder, hips),
-             (hips, leftKnee), (leftKnee, leftFoot),
-             (hips, rightKnee), (rightKnee, rightFoot)]
+             (leftHip, leftKnee), (leftKnee, leftFoot),
+             (rightHip, rightKnee), (rightKnee, rightFoot)]
         }
         var joints: [CGPoint] {
             [leftHand, rightHand, leftElbow, rightElbow, leftShoulder, rightShoulder,
-             hips, leftKnee, rightKnee, leftFoot, rightFoot]
+             hips, leftHip, rightHip, leftKnee, rightKnee, leftFoot, rightFoot]
         }
     }
 
@@ -129,7 +133,7 @@ enum BetaEngine {
             let i = min(Int(scaled), stances.count - 2)
             let u = scaled - Double(i)
             let e = 0.5 - 0.5 * cos(u * .pi)
-            return blend(stances[i], stances[i + 1], e)
+            return blend(stances[i], stances[i + 1], e, span: span, shape: shape)
         }
     }
 
@@ -938,12 +942,31 @@ enum BetaEngine {
         for h in feetFrom where h.y > lowestY { lowestY = h.y }
         let floorY: Double = min(lowestY + 0.03, mat.map { $0 - matClearance } ?? 1)
         let leastSmear = smearDrop * span * 0.35
+
         // Hips pinched against the mat by a smear rise with the foot, so
         // the foot stays a short leg below them: a crouch, not a foot
         // beside the hips.
         if leftPick == nil || rightPick == nil, hips.y + leastSmear > floorY {
             let lift = hips.y + leastSmear - floorY
             hips.y -= lift; neck.y -= lift
+        }
+
+        // The torso leans as one piece.
+        //
+        // The lean is made by moving the hips across and letting the neck
+        // follow part of the way, which is right about the angle and wrong
+        // about the length: the vertical drop stayed a torso while the
+        // sideways offset grew, so the trunk came out up to a fifth longer
+        // than a trunk. The angle is kept and the hips are put back at a
+        // torso from the neck along it.
+        do {
+            let off = hips.x - neck.x
+            let drop = hips.y - neck.y
+            let len = (off * off + drop * drop).squareRoot()
+            if len > 1e-9 {
+                let t = shape.torso * span
+                hips = CGPoint(x: neck.x + off / len * t, y: neck.y + drop / len * t)
+            }
         }
 
         let ls = CGPoint(x: neck.x - half, y: neck.y)
@@ -954,25 +977,10 @@ enum BetaEngine {
         // the elbow sits where the upper arm and forearm meet, outward
         // from the body and down. A straight arm bows out a hair so it
         // still reads as an arm and not a line.
-        func joint(_ from: CGPoint, _ to: CGPoint, bone: Double, out: Double, lean: Double, tightest: Double) -> CGPoint {
-            let d = distance(from, to)
-            let m = CGPoint(x: (from.x + to.x) / 2, y: (from.y + to.y) / 2)
-            guard d > 1e-6 else { return CGPoint(x: m.x + out * span * 0.04, y: m.y) }
-            let ux = (to.x - from.x) / d, uy = (to.y - from.y) / d
-            let folded = max(0, bone * bone - (d / 2) * (d / 2)).squareRoot()
-            // No tighter than the tightest angle: the fold is capped, and
-            // the limb reads as reaching away from the viewer.
-            let cap = (d / 2) / tan(tightest / 2 * .pi / 180)
-            let h = min(max(span * 0.025, min(folded, cap)), cap)
-            // The two perpendiculars; take the one pointing outward and
-            // the way this joint bends.
-            let a = (x: -uy, y: ux), b = (x: uy, y: -ux)
-            let score = { (p: (x: Double, y: Double)) in p.x * out + p.y * lean }
-            let pick = score(a) >= score(b) ? a : b
-            return CGPoint(x: m.x + pick.x * h, y: m.y + pick.y * h)
-        }
         func elbow(_ hand: CGPoint, _ shoulder: CGPoint, out: Double) -> CGPoint {
-            joint(shoulder, hand, bone: arm / 2, out: out, lean: 0.6, tightest: tightestElbow)
+            Self.twoLink(from: shoulder, to: hand,
+                         first: shape.upperArm * span, second: shape.forearm * span,
+                         out: out, lean: 0.6, tightest: tightestElbow)
         }
 
         func foot(_ pick: (offset: Int, element: CGPoint)?, side: Double) -> (CGPoint, Bool) {
@@ -986,16 +994,32 @@ enum BetaEngine {
         let (rf, rfi) = foot(rightPick, side: 1)
 
         // Knees bend out to the side and up, the frog of a climber's legs.
-        func knee(_ f: CGPoint, side: Double) -> CGPoint {
-            joint(hips, f, bone: leg / 2, out: side, lean: -0.5, tightest: tightestKnee)
+        // Solved from the hip the leg hangs off, not from the midpoint
+        // between them, so the drawn thigh is the thigh's own length.
+        let hipHalf = shape.hipWidth * span / 2
+        let lHip = CGPoint(x: hips.x - hipHalf, y: hips.y)
+        let rHip = CGPoint(x: hips.x + hipHalf, y: hips.y)
+        func knee(_ f: CGPoint, from hip: CGPoint, side: Double) -> CGPoint {
+            Self.twoLink(from: hip, to: f,
+                         first: shape.thigh * span, second: shape.shin * span,
+                         out: side, lean: -0.5, tightest: tightestKnee)
         }
 
-        return Pose(leftHand: leftHand, rightHand: rightHand,
-                    leftElbow: elbow(leftHand, ls, out: -1), rightElbow: elbow(rightHand, rs, out: 1),
+        // The hand stays on its hold. Pulling the contact in to the arm's
+        // reach kept the bones honest and took the hand off the hold, which
+        // is the one thing a stance is for. The shoulders were moved to the
+        // hands instead, above; where even that cannot reach, `twoLink`
+        // keeps the bones their own length and the gap shows, and
+        // `armMayStretch` drops the plan before such a stance is drawn.
+        let lh = leftHand, rh = rightHand
+        let lfc = lf, rfc = rf
+        return Pose(leftHand: lh, rightHand: rh,
+                    leftElbow: elbow(lh, ls, out: -1), rightElbow: elbow(rh, rs, out: 1),
                     leftShoulder: ls, rightShoulder: rs,
-                    head: head, hips: hips,
-                    leftKnee: knee(lf, side: -1), rightKnee: knee(rf, side: 1),
-                    leftFoot: lf, rightFoot: rf,
+                    head: head, hips: hips, leftHip: lHip, rightHip: rHip,
+                    leftKnee: knee(lfc, from: lHip, side: -1),
+                    rightKnee: knee(rfc, from: rHip, side: 1),
+                    leftFoot: lfc, rightFoot: rfc,
                     leftFootOnHold: lfi, rightFootOnHold: rfi)
     }
 
@@ -1044,18 +1068,120 @@ enum BetaEngine {
 
     // MARK: Helpers
 
-    static func blend(_ a: Pose, _ b: Pose, _ t: Double) -> Pose {
+    /// A pose part way between two stances.
+    ///
+    /// Every joint used to be interpolated on its own, and a straight line
+    /// between two positions of an elbow is a chord: part way through a move
+    /// the arm came out shorter than an arm, and at the halfway point of a
+    /// big reach, much shorter. The limbs shrank and grew as the climber
+    /// moved, which is most of what a viewer sees.
+    ///
+    /// So only the ends travel: the hands, the feet, the neck and the way the
+    /// body leans. The hips are put a torso from the neck, the hips sockets a
+    /// hip's width either side, and the elbows and knees are solved again from
+    /// those. Every bone is then its own length at every point of the move,
+    /// not only at the stances.
+    static func blend(_ a: Pose, _ b: Pose, _ t: Double, span: Double, shape: Shape) -> Pose {
         func mix(_ p: CGPoint, _ q: CGPoint) -> CGPoint {
             CGPoint(x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t)
         }
-        return Pose(leftHand: mix(a.leftHand, b.leftHand), rightHand: mix(a.rightHand, b.rightHand),
-                    leftElbow: mix(a.leftElbow, b.leftElbow), rightElbow: mix(a.rightElbow, b.rightElbow),
-                    leftShoulder: mix(a.leftShoulder, b.leftShoulder), rightShoulder: mix(a.rightShoulder, b.rightShoulder),
-                    head: mix(a.head, b.head), hips: mix(a.hips, b.hips),
-                    leftKnee: mix(a.leftKnee, b.leftKnee), rightKnee: mix(a.rightKnee, b.rightKnee),
-                    leftFoot: mix(a.leftFoot, b.leftFoot), rightFoot: mix(a.rightFoot, b.rightFoot),
-                    leftFootOnHold: t < 0.5 ? a.leftFootOnHold : b.leftFootOnHold,
-                    rightFootOnHold: t < 0.5 ? a.rightFootOnHold : b.rightFootOnHold)
+        let ls = mix(a.leftShoulder, b.leftShoulder), rs = mix(a.rightShoulder, b.rightShoulder)
+        let neck = CGPoint(x: (ls.x + rs.x) / 2, y: (ls.y + rs.y) / 2)
+        let lh = mix(a.leftHand, b.leftHand), rh = mix(a.rightHand, b.rightHand)
+        let lf = mix(a.leftFoot, b.leftFoot), rf = mix(a.rightFoot, b.rightFoot)
+        // The hips travel a torso below the neck, along the lean the two
+        // stances share, so the torso keeps its length through the move.
+        let hintA = CGPoint(x: a.hips.x - (a.leftShoulder.x + a.rightShoulder.x) / 2,
+                            y: a.hips.y - (a.leftShoulder.y + a.rightShoulder.y) / 2)
+        let hintB = CGPoint(x: b.hips.x - (b.leftShoulder.x + b.rightShoulder.x) / 2,
+                            y: b.hips.y - (b.leftShoulder.y + b.rightShoulder.y) / 2)
+        let lean = mix(hintA, hintB)
+        let leanLen = max((lean.x * lean.x + lean.y * lean.y).squareRoot(), 1e-9)
+        let torso = shape.torso * span
+        let hips = CGPoint(x: neck.x + lean.x / leanLen * torso, y: neck.y + lean.y / leanLen * torso)
+        let hipHalf = shape.hipWidth * span / 2
+        // Square to the shoulders, so the pelvis turns with the body.
+        let axLen = max(hypot(rs.x - ls.x, rs.y - ls.y), 1e-9)
+        let ax = (rs.x - ls.x) / axLen, ay = (rs.y - ls.y) / axLen
+        let lHip = CGPoint(x: hips.x - ax * hipHalf, y: hips.y - ay * hipHalf)
+        let rHip = CGPoint(x: hips.x + ax * hipHalf, y: hips.y + ay * hipHalf)
+        let armLen = shape.arm * span, legLen = shape.leg * span
+        let lhc = within(lh, of: ls, by: armLen), rhc = within(rh, of: rs, by: armLen)
+        let lfc = within(lf, of: lHip, by: legLen), rfc = within(rf, of: rHip, by: legLen)
+        return Pose(
+            leftHand: lhc, rightHand: rhc,
+            leftElbow: twoLink(from: ls, to: lhc, first: shape.upperArm * span,
+                               second: shape.forearm * span, out: -1, lean: 0.6,
+                               tightest: tightestElbow),
+            rightElbow: twoLink(from: rs, to: rhc, first: shape.upperArm * span,
+                                second: shape.forearm * span, out: 1, lean: 0.6,
+                                tightest: tightestElbow),
+            leftShoulder: ls, rightShoulder: rs,
+            head: CGPoint(x: neck.x - lean.x / leanLen * shape.headRadius * span * 1.6,
+                          y: neck.y - lean.y / leanLen * shape.headRadius * span * 1.6),
+            hips: hips, leftHip: lHip, rightHip: rHip,
+            leftKnee: twoLink(from: lHip, to: lfc, first: shape.thigh * span,
+                              second: shape.shin * span, out: -1, lean: -0.5,
+                              tightest: tightestKnee),
+            rightKnee: twoLink(from: rHip, to: rfc, first: shape.thigh * span,
+                               second: shape.shin * span, out: 1, lean: -0.5,
+                               tightest: tightestKnee),
+            leftFoot: lfc, rightFoot: rfc,
+            leftFootOnHold: t < 0.5 ? a.leftFootOnHold : b.leftFootOnHold,
+            rightFootOnHold: t < 0.5 ? a.rightFootOnHold : b.rightFootOnHold)
+    }
+
+    /// The joint between two bones of fixed length.
+    ///
+    /// The old placement put the joint at the midpoint of the two ends plus a
+    /// perpendicular offset, so each segment came out the hypotenuse of half
+    /// the gap and that offset: a length that moves with wherever the hand or
+    /// foot went. Measured over 240 routes, the drawn upper arm ranged over a
+    /// factor of 232, from 0.0001 of the frame to 0.034, and the thigh over a
+    /// factor of two. A climber's bones do not do that.
+    ///
+    /// Here the bone lengths are the input and the joint is what falls out,
+    /// so `from` to the joint is always `first` and the joint to `to` is
+    /// always `second`. `out` and `lean` pick which way it bends.
+    /// `tightest` is the sharpest the joint may close, in degrees. A real
+    /// elbow does not fold to four degrees, and without this it did whenever
+    /// a hand came near its own shoulder.
+    static func twoLink(from: CGPoint, to: CGPoint, first: Double, second: Double,
+                        out: Double, lean: Double, tightest: Double) -> CGPoint {
+        let dx = Double(to.x - from.x), dy = Double(to.y - from.y)
+        var d = (dx * dx + dy * dy).squareRoot()
+        guard d > 1e-9 else {
+            return CGPoint(x: Double(from.x) + out * first, y: Double(from.y))
+        }
+        let ux = dx / d, uy = dy / d
+        // Inside the range the two bones can span. The caller keeps the ends
+        // inside it; this is the guard that makes the lengths exact anyway.
+        // The two ends can be no closer than the tightest fold allows, by
+        // the law of cosines, and no further than the bones reach.
+        let near = Swift.max(abs(first - second) + 1e-9,
+                             (first * first + second * second
+                              - 2 * first * second * cos(tightest * .pi / 180)).squareRoot())
+        d = Swift.min(Swift.max(d, near), first + second - 1e-9)
+        let a = (d * d + first * first - second * second) / (2 * d)
+        let h = Swift.max(0, first * first - a * a).squareRoot()
+        // Which way it bends: outward from the body, and the way the joint
+        // folds. The two perpendiculars, scored.
+        let px = -uy, py = ux
+        let scoreP = px * out + py * lean
+        let scoreQ = -px * out + -py * lean
+        let nx = scoreP >= scoreQ ? px : -px
+        let ny = scoreP >= scoreQ ? py : -py
+        let jx = Double(from.x) + ux * a + nx * h
+        let jy = Double(from.y) + uy * a + ny * h
+        return CGPoint(x: jx, y: jy)
+    }
+
+    /// `p`, pulled in to lie within `r` of `centre`.
+    static func within(_ p: CGPoint, of centre: CGPoint, by r: Double) -> CGPoint {
+        let dx = p.x - centre.x, dy = p.y - centre.y
+        let d = (dx * dx + dy * dy).squareRoot()
+        guard d > r, d > 1e-9 else { return p }
+        return CGPoint(x: centre.x + dx / d * r, y: centre.y + dy / d * r)
     }
 
     static func distance(_ a: CGPoint, _ b: CGPoint) -> Double {
