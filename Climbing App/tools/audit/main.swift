@@ -412,6 +412,9 @@ struct Judge {
         if ProcessInfo.processInfo.environment["LADDERPLAN"] != nil {
             LadderPlan.run(Array(CommandLine.arguments.dropFirst())); return
         }
+        if ProcessInfo.processInfo.environment["ARMMIN"] != nil {
+            ArmMin.run(Array(CommandLine.arguments.dropFirst())); return
+        }
         if ProcessInfo.processInfo.environment["RATE"] != nil {
             Rate.run(Array(CommandLine.arguments.dropFirst())); return
         }
