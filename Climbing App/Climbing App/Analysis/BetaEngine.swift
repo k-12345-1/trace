@@ -772,11 +772,23 @@ enum BetaEngine {
         // than thrown away: what is kept is every position a climber could
         // hold, and what is dropped is the part the search was guessing at.
         let armLimit = arm * armMayStretch
+        // And a near side. armMayStretch guards the far one, the hand out of
+        // reach; nothing guarded the other, the hand drawn closer to its own
+        // shoulder than the elbow can fold. twoLink cannot draw that without
+        // inflating the gap it solves for, which places the joint for a tip
+        // that is not there and draws the second bone short: that is the
+        // whole of the 1.6 degree elbow and the 6.6 degree knee, and lowering
+        // either cap only moved the number, because the tip is nearer than
+        // any cap allows. It is not a stance a rigid body can hold, so it is
+        // dropped, which is what the far side has always done.
+        let u = shape.upperArm * span, fo = shape.forearm * span
+        let armFloor = (u * u + fo * fo
+                        - 2 * u * fo * cos(tightestElbow * .pi / 180)).squareRoot()
         func possible(_ p: Position) -> Bool {
             let s = pose(p)
-            return max(hypot(s.leftShoulder.x - s.leftHand.x, s.leftShoulder.y - s.leftHand.y),
-                       hypot(s.rightShoulder.x - s.rightHand.x, s.rightShoulder.y - s.rightHand.y))
-                <= armLimit
+            let l = hypot(s.leftShoulder.x - s.leftHand.x, s.leftShoulder.y - s.leftHand.y)
+            let r = hypot(s.rightShoulder.x - s.rightHand.x, s.rightShoulder.y - s.rightHand.y)
+            return max(l, r) <= armLimit && min(l, r) >= armFloor
         }
         //
         // And if cutting leaves almost nothing, the plan is thrown away

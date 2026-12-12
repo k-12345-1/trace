@@ -126,17 +126,31 @@ struct StanceStatsTests {
     static func summary(_ xs: [Double]) -> String {
         let s = xs.sorted()
         func q(_ p: Double) -> Double { s[Int(p * Double(s.count - 1))] }
-        return String(format: "n=%4d  p10=%6.2f p25=%6.2f med=%6.2f p75=%6.2f p90=%6.2f", s.count, q(0.1), q(0.25), q(0.5), q(0.75), q(0.9))
+        return String(format: "n=%4d  min=%6.3f p10=%6.2f p25=%6.2f med=%6.2f p75=%6.2f p90=%6.2f max=%6.2f",
+                      s.count, s.first ?? .nan, q(0.1), q(0.25), q(0.5), q(0.75), q(0.9), s.last ?? .nan)
     }
 
     @Test("The planner's figure stands the way real climbers stand")
     func plannerStandsLikeAClimber() throws {
         var all: [String: [Double]] = [:]
         var stances = 0
-        for (_, _, seq, _) in try Self.sequences() {
-            for p in seq.stances {
+        for (name, hex, seq, _) in try Self.sequences() {
+            for (i, p) in seq.stances.enumerated() {
                 stances += 1
-                for (k, v) in Self.measures(p) { all[k, default: []].append(contentsOf: v) }
+                let m = Self.measures(p)
+                // Say where a joint drawn past its cap actually came from.
+                // Two fixes aimed at settle and at the tween both left the
+                // minimum identical to the last digit, so neither path is
+                // the one. This names the route and stance instead.
+                for a in m["elbow angle"] ?? [] where a < BetaEngine.tightestElbow - 1 {
+                    print(String(format: "PAST CAP elbow %.2f  %@ %@ stance %d of %d",
+                                 a, name, hex, i, seq.stances.count))
+                }
+                for a in m["knee angle"] ?? [] where a < BetaEngine.tightestKnee - 1 {
+                    print(String(format: "PAST CAP knee  %.2f  %@ %@ stance %d of %d",
+                                 a, name, hex, i, seq.stances.count))
+                }
+                for (k, v) in m { all[k, default: []].append(contentsOf: v) }
             }
         }
         #expect(stances > 300)
