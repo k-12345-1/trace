@@ -84,8 +84,14 @@ struct StanceStatsTests {
         func add(_ k: String, _ v: Double) { m[k, default: []].append(v) }
         add("elbow angle", angle(at: p.leftElbow, p.leftShoulder, p.leftHand))
         add("elbow angle", angle(at: p.rightElbow, p.rightShoulder, p.rightHand))
-        add("knee angle", angle(at: p.leftKnee, p.hips, p.leftFoot))
-        add("knee angle", angle(at: p.rightKnee, p.hips, p.rightFoot))
+        // At the hip socket, not the pelvis centre. The thigh runs from the
+        // socket, so that is where the angle is: measured from the centre it
+        // is out by half a hip width, and near the fold floor, where the
+        // angle runs away with distance, that reads as a collapse the figure
+        // does not have. The climbers' quartiles above were measured the
+        // anatomical way, so this is the measure they belong to.
+        add("knee angle", angle(at: p.leftKnee, p.leftHip, p.leftFoot))
+        add("knee angle", angle(at: p.rightKnee, p.rightHip, p.rightFoot))
         let top = min(p.leftHand.y, p.rightHand.y)
         add("hips below top hand / torso", (p.hips.y - top) / torso)
         add("top hand above shoulders / torso", (sh.y - top) / torso)
