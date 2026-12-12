@@ -102,6 +102,19 @@ struct StanceStatsTests {
         add("top hand to lowest foot / torso", (max(p.leftFoot.y, p.rightFoot.y) - top) / torso)
         add("smeared feet", Double((p.leftFootOnHold ? 0 : 1) + (p.rightFootOnHold ? 0 : 1)))
         add("torso lean deg", Double(atan2(abs(sh.x - p.hips.x), max(1e-6, p.hips.y - sh.y))) * 180 / Double.pi)
+        // DIAGNOSTIC, not an assertion. How folded each limb is drawn: the
+        // span from root to tip over the two drawn bones laid end to end.
+        // 1 is straight, 0 is shut flat. The cap at ten degrees puts the
+        // floor near 0.087, so anything at or under that is a limb drawn
+        // shut past what a joint does, and p10 says how common it is.
+        func fold(_ root: CGPoint, _ mid: CGPoint, _ tip: CGPoint) -> Double {
+            let bones = d(root, mid) + d(mid, tip)
+            return bones > 1e-9 ? d(root, tip) / bones : 1
+        }
+        add("arm fold", fold(p.leftShoulder, p.leftElbow, p.leftHand))
+        add("arm fold", fold(p.rightShoulder, p.rightElbow, p.rightHand))
+        add("leg fold", fold(p.leftHip, p.leftKnee, p.leftFoot))
+        add("leg fold", fold(p.rightHip, p.rightKnee, p.rightFoot))
         return m
     }
 
