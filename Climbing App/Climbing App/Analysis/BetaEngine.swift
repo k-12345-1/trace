@@ -943,94 +943,23 @@ enum BetaEngine {
         let floorY: Double = min(lowestY + 0.03, mat.map { $0 - matClearance } ?? 1)
         let leastSmear = smearDrop * span * 0.35
 
-        // The lean the torso has before the shoulders move, so the trunk can
-        // be put back along it afterwards. Taken after, a neck that dropped
-        // below the old hips reads as a lean pointing upward.
-        let leanBefore: (x: Double, y: Double) = {
+        // The body, solved against its contacts rather than nudged toward
+        // them one constraint at a time. See `settle`.
+        let leanDir: (x: Double, y: Double) = {
             let dx = hips.x - neck.x, dy = hips.y - neck.y
             let len = (dx * dx + dy * dy).squareRoot()
             return len > 1e-9 ? (dx / len, dy / len) : (0, 1)
         }()
-
-        // The shoulders go where the hands can be held.
-        //
-        // The hang model puts the neck a drop below the hands, which is right
-        // when the hands are inside the arms' range and wrong when they are
-        // not: the arm then had to stretch, or fold past a real elbow, to
-        // cover the difference. A climber moves their body instead.
-        do {
-            let u = shape.upperArm * span, f = shape.forearm * span
-            let far = u + f
-            // The legs stop the body sinking. With a foot on a hold the hips
-            // stay above it, so the neck can only drop so far: without this
-            // the body sank past its own feet to open a folded arm.
-            let lowestNeck: Double = {
-                let planted = [leftPick?.element, rightPick?.element].compactMap { $0 }
-                guard let highestFootY = planted.map(\.y).min() else { return .infinity }
-                return highestFootY - highestFoot * span - shape.torso * span
-            }()
-            let near = (u * u + f * f - 2 * u * f * cos(tightestElbow * .pi / 180)).squareRoot()
-            for _ in 0..<24 {
-                let lsP = CGPoint(x: neck.x - half, y: neck.y)
-                let rsP = CGPoint(x: neck.x + half, y: neck.y)
-                let dL = distance(leftHand, lsP), dR = distance(rightHand, rsP)
-                let eL = max(dL - far, near - dL), eR = max(dR - far, near - dR)
-                let worst = max(eL, eR)
-                guard worst > 1e-6 else { break }
-                let onLeft = eL >= eR
-                let target = onLeft ? leftHand : rightHand
-                let src = onLeft ? lsP : rsP
-                let d = onLeft ? dL : dR
-                guard d > 1e-9 else { break }
-                if d > far {
-                    neck.x += (target.x - src.x) / d * worst
-                    neck.y += (target.y - src.y) / d * worst
-                } else {
-                    // Too close to hold: the body hangs down and the arm
-                    // opens. Pushing straight away put the shoulder above
-                    // the hand, which is not a hang.
-                    let want = neck.y + worst
-                    neck.y = min(want, lowestNeck)
-                    if neck.y >= want - 1e-9 { } else { break }
-                }
-            }
-        }
-
-        // The torso leans as one piece.
-        //
-        // The lean is made by moving the hips across and letting the neck
-        // follow part of the way, which is right about the angle and wrong
-        // about the length: the vertical drop stayed a torso while the
-        // sideways offset grew, so the trunk came out up to a fifth longer
-        // than a trunk. The angle is kept and the hips are put back at a
-        // torso from the neck along it.
-        do {
-            let t = shape.torso * span
-            hips = CGPoint(x: neck.x + leanBefore.x * t, y: neck.y + leanBefore.y * t)
-        }
-
-        // The feet were chosen against where the body was before it settled.
-        // A hold the leg can no longer get to is not a foot on a hold; it is
-        // a smear, and saying so is the whole point of the flag.
-        if leftPick != nil || rightPick != nil {
-            func stillReaches(_ p: (offset: Int, element: CGPoint)?) -> (offset: Int, element: CGPoint)? {
-                guard let p, footReachable(p.element, hips: hips, highestHips: highestHips,
-                                           span: span, leg: leg) else { return nil }
-                return p
-            }
-            leftPick = stillReaches(leftPick)
-            rightPick = stillReaches(rightPick)
-        }
-
-        // Hips pinched against the mat by a smear rise with the foot, so the
-        // foot stays a short leg below them: a crouch, not a foot beside the
-        // hips. After the body has settled, not before, or the smear is
-        // placed against hips it no longer has. Both ends move together, so
-        // the torso keeps its length.
-        if leftPick == nil || rightPick == nil, hips.y + leastSmear > floorY {
-            let lift = hips.y + leastSmear - floorY
-            hips.y -= lift; neck.y -= lift
-        }
+        let settled = Self.settle(neck: neck, lean: leanDir,
+                                  leftHand: leftHand, rightHand: rightHand,
+                                  leftFoot: leftPick?.element, rightFoot: rightPick?.element,
+                                  smearing: leftPick == nil || rightPick == nil,
+                                  floorY: floorY, span: span, shape: shape)
+        neck = settled.neck
+        hips = settled.hips
+        // A foot the solved body cannot reach is a smear, and says so.
+        if !settled.leftFootReaches { leftPick = nil }
+        if !settled.rightFootReaches { rightPick = nil }
 
         let ls = CGPoint(x: neck.x - half, y: neck.y)
         let rs = CGPoint(x: neck.x + half, y: neck.y)
@@ -1051,7 +980,11 @@ enum BetaEngine {
             // But always under the hips, by at least a short leg.
             let drop = hips.y + smearDrop * span
             let least = hips.y + leastSmear
-            return (CGPoint(x: hips.x + side * smearOut * span, y: max(min(drop, floorY), least)), false)
+            // The mat is the hard limit. Keeping the foot a short leg below
+            // the hips mattered more than the floor did, so on a body that
+            // sat low the smear went through it.
+            let y = min(max(min(drop, floorY), least), floorY)
+            return (CGPoint(x: hips.x + side * smearOut * span, y: y), false)
         }
         let (lf, lfi) = foot(leftPick, side: -1)
         let (rf, rfi) = foot(rightPick, side: 1)
@@ -1192,6 +1125,153 @@ enum BetaEngine {
             leftFoot: lfc, rightFoot: rfc,
             leftFootOnHold: t < 0.5 ? a.leftFootOnHold : b.leftFootOnHold,
             rightFootOnHold: t < 0.5 ? a.rightFootOnHold : b.rightFootOnHold)
+    }
+
+    /// Where the body can be, given where its contacts are.
+    ///
+    /// A stance is five constraints on one body: each hand on its hold, every
+    /// bone its own length, no joint folded past a real one, planted feet on
+    /// their holds and below the hips, and a smear above the mat. They are
+    /// coupled, and applying them one after another lets the last undo the
+    /// first: moving the shoulders to a hand invalidates the feet already
+    /// chosen, dropping the body to open an elbow sinks the hips past those
+    /// feet, stopping the sink puts the elbow back where it was.
+    ///
+    /// So they are solved rather than sequenced. The body is rigid, the
+    /// contacts are pinned, and the only freedom is where the body sits; each
+    /// unsatisfied constraint asks for the smallest move that would satisfy
+    /// it, the asks are averaged, and the body takes that step. Twenty passes
+    /// is plenty. What is left over at the end says which constraints could
+    /// not be met: a foot out of reach becomes a smear, and a hand still out
+    /// of reach means no body can hold this stance.
+    struct Settled {
+        var neck: CGPoint
+        var hips: CGPoint
+        var leftFootReaches: Bool
+        var rightFootReaches: Bool
+        /// True when every hand could be held.
+        var holds: Bool
+    }
+
+    static func settle(neck start: CGPoint, lean: (x: Double, y: Double),
+                       leftHand: CGPoint, rightHand: CGPoint,
+                       leftFoot: CGPoint?, rightFoot: CGPoint?,
+                       smearing: Bool, floorY: Double,
+                       span: Double, shape: Shape) -> Settled {
+        let half = shape.shoulderWidth * span / 2
+        let hipHalf = shape.hipWidth * span / 2
+        let torso = shape.torso * span
+        let u = shape.upperArm * span, f = shape.forearm * span
+        let armFar = u + f
+        let armNear = (u * u + f * f - 2 * u * f * cos(tightestElbow * .pi / 180)).squareRoot()
+        let t = shape.thigh * span, sh = shape.shin * span
+        let legFar = t + sh
+        let legNear = (t * t + sh * sh - 2 * t * sh * cos(tightestKnee * .pi / 180)).squareRoot()
+
+        var neck = start
+        var leftReaches = leftFoot != nil, rightReaches = rightFoot != nil
+
+        /// The move that would bring `joint` into [near, far] of `contact`.
+        func pull(_ joint: CGPoint, _ contact: CGPoint, _ near: Double, _ far: Double) -> (x: Double, y: Double)? {
+            let dx = contact.x - joint.x, dy = contact.y - joint.y
+            let d = (dx * dx + dy * dy).squareRoot()
+            guard d > 1e-9 else { return (near, 0) }
+            if d > far { return (dx / d * (d - far), dy / d * (d - far)) }
+            if d < near { return (-dx / d * (near - d), -dy / d * (near - d)) }
+            return nil
+        }
+
+        // The constraints are not equal. A hand is on its hold and the
+        // shoulders hang below it: those are what a stance is. A foot on a
+        // hold is a preference, and a climber who cannot reach it smears.
+        // Averaged together, a pull up and a pull down cancel and neither is
+        // met, so the hard ones are enforced after every step and the soft
+        // ones only move the body inside what they leave.
+        let ceiling = min(leftHand.y, rightHand.y) - armFar * standingLift
+        // And a floor: the hips cannot go below where a smearing foot would
+        // have to pass through the mat. A body is between its hands and the
+        // ground, and both ends of that are clamps rather than votes.
+        let hipFloor = floorY - smearDrop * span * 0.35
+        let neckFloor = hipFloor - lean.y * torso
+        func enforceHard() {
+            for _ in 0..<12 {
+                var asks: [(x: Double, y: Double)] = []
+                if let a = pull(CGPoint(x: neck.x - half, y: neck.y), leftHand, armNear, armFar) { asks.append(a) }
+                if let a = pull(CGPoint(x: neck.x + half, y: neck.y), rightHand, armNear, armFar) { asks.append(a) }
+                let n = Double(max(asks.count, 1))
+                neck.x += asks.map(\.x).reduce(0, +) / n * 0.8
+                neck.y += asks.map(\.y).reduce(0, +) / n * 0.8
+                // The hang is a clamp, not a vote. Averaged in with the arms
+                // it cancelled against them and the shoulders ended up above
+                // the hands, which is not a hang at any price.
+                neck.y = max(neck.y, ceiling)
+                if neckFloor > ceiling { neck.y = min(neck.y, neckFloor) }
+                if asks.isEmpty { return }
+            }
+        }
+
+        enforceHard()
+        for pass in 0..<16 {
+            let hips = CGPoint(x: neck.x + lean.x * torso, y: neck.y + lean.y * torso)
+            var asks: [(x: Double, y: Double)] = []
+            if leftReaches, let lf = leftFoot {
+                if let a = pull(CGPoint(x: hips.x - hipHalf, y: hips.y), lf, legNear, legFar) { asks.append(a) }
+                let want = lf.y - highestFoot * span
+                if hips.y > want { asks.append((0, want - hips.y)) }
+                // And stand on it. Within a leg's reach is satisfied by
+                // hanging low off the hands, which is not what a foot on a
+                // hold is for: the leg straightens and carries the body.
+                let tall = lf.y - legFar * 0.95
+                if hips.y > tall { asks.append((0, (tall - hips.y) * 0.5)) }
+            }
+            if rightReaches, let rf = rightFoot {
+                if let a = pull(CGPoint(x: hips.x + hipHalf, y: hips.y), rf, legNear, legFar) { asks.append(a) }
+                let want = rf.y - highestFoot * span
+                if hips.y > want { asks.append((0, want - hips.y)) }
+                let tall = rf.y - legFar * 0.95
+                if hips.y > tall { asks.append((0, (tall - hips.y) * 0.5)) }
+            }
+            // Whether anything is smearing is decided as we go: a foot the
+            // solver has just written off is a smear, and it needs the mat
+            // kept under it like any other.
+            if smearing || !leftReaches || !rightReaches {
+                let lowest = hips.y + smearDrop * span * 0.35
+                if lowest > floorY { asks.append((0, floorY - lowest)) }
+            }
+            if !asks.isEmpty {
+                let n = Double(asks.count)
+                neck.x += asks.map(\.x).reduce(0, +) / n * 0.5
+                neck.y += asks.map(\.y).reduce(0, +) / n * 0.5
+                // The hands and the hang come first, always.
+                enforceHard()
+            }
+            // What the hard constraints leave no room for is a smear.
+            // Late, and only for a foot that is clearly out, not one a hair
+            // short: demoting before the body has settled threw away feet it
+            // was about to reach.
+            if pass == 14 {
+                let h = CGPoint(x: neck.x + lean.x * torso, y: neck.y + lean.y * torso)
+                let slack = span * 0.01
+                func out(_ foot: CGPoint, _ hip: CGPoint) -> Bool {
+                    let d = distance(foot, hip)
+                    // Slack on the reach, which the solver can still close,
+                    // but none on being below the hips: a foot level with
+                    // them is not a foot on a hold, at any tolerance.
+                    return d > legFar + slack || d < legNear - slack
+                        || hip.y > foot.y - highestFoot * span
+                }
+                if leftReaches, let lf = leftFoot,
+                   out(lf, CGPoint(x: h.x - hipHalf, y: h.y)) { leftReaches = false }
+                if rightReaches, let rf = rightFoot,
+                   out(rf, CGPoint(x: h.x + hipHalf, y: h.y)) { rightReaches = false }
+            }
+        }
+        let hips = CGPoint(x: neck.x + lean.x * torso, y: neck.y + lean.y * torso)
+        let heldLeft = pull(CGPoint(x: neck.x - half, y: neck.y), leftHand, armNear, armFar) == nil
+        let heldRight = pull(CGPoint(x: neck.x + half, y: neck.y), rightHand, armNear, armFar) == nil
+        return Settled(neck: neck, hips: hips,
+                       leftFootReaches: leftReaches, rightFootReaches: rightReaches,
+                       holds: heldLeft && heldRight)
     }
 
     /// The joint between two bones of fixed length.
