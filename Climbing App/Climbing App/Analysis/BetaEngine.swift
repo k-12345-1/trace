@@ -333,7 +333,9 @@ enum BetaEngine {
     /// - Parameter mat: where the mat meets the wall, as a share of the
     ///   picture's height, when the wall was read. A foot never goes below
     ///   it: the feet start on the wall, not on the mat.
-    static func read(line: LineEngine.Line, shape: Shape, wallHeight: Double? = nil, mat: Double? = nil) -> Sequence? {
+    /// - Parameter grip: how well each hold holds, indexed like `line.holds`.
+    static func read(line: LineEngine.Line, shape: Shape, wallHeight: Double? = nil, mat: Double? = nil,
+                     grip: [Double]? = nil) -> Sequence? {
         let hands = line.hands.map { CGPoint(x: $0.midX, y: $0.midY) }
         let all = line.holds.map { CGPoint(x: $0.midX, y: $0.midY) }
         guard hands.count >= 2 else { return nil }
@@ -346,7 +348,7 @@ enum BetaEngine {
             span = min(max(span, wallHeight * spanOverWall.lowerBound), wallHeight * spanOverWall.upperBound)
         }
 
-        let plan = self.plan(line: line, span: span, shape: shape, mat: mat)
+        let plan = self.plan(line: line, span: span, shape: shape, mat: mat, grip: grip)
         var stances: [Pose] = []
         if let plan {
             for p in plan.states {
@@ -438,6 +440,12 @@ enum BetaEngine {
     /// footage: half the planned stances had a foot off the holds, and the
     /// climbers on film almost never did.
     static let smearCost = 1.0
+    /// What a hand pays for a hold that holds nothing, against one that
+    /// holds everything. A climber will reach further for a jug than take a
+    /// sloper under their nose, and at this price so will the planner: it is
+    /// worth about a third of a span of extra reach, which is roughly the
+    /// detour a person makes for a bucket.
+    static let gripCost = 0.5
     static let hipsOffCost = 1.2
     /// Hanging below the top hand further than a climber stands costs
     /// this per torso of extra drop. On three real climbs the hips sat a
@@ -477,7 +485,10 @@ enum BetaEngine {
     /// to any hold below the hips within a leg's stretch that no other limb
     /// is on, or come off to smear. The finish is both hands on the finish
     /// holds, or matched on the top hold when none were marked.
-    static func plan(line: LineEngine.Line, span: Double, shape: Shape, mat: Double? = nil) -> Plan? {
+    /// - Parameter grip: how well each hold holds, indexed like `line.holds`,
+    ///   1 being a jug. Nil where nobody has said, which plans as before.
+    static func plan(line: LineEngine.Line, span: Double, shape: Shape, mat: Double? = nil,
+                     grip: [Double]? = nil) -> Plan? {
         let all = line.holds.map { CGPoint(x: $0.midX, y: $0.midY) }
         let handIndex = line.hands.compactMap { line.holds.firstIndex(of: $0) }
         let isHandHold = Set(handIndex)
@@ -627,6 +638,12 @@ enum BetaEngine {
                     guard feetHold else { continue }
                     let reach = distance(all[j], all[current]) / max(arm, 1e-6)
                     var c = reachCost * reach * reach
+                    // What the hand is reaching for, not just how far. A
+                    // sloper is a worse place to arrive than a jug, so the
+                    // planner will go further to a better hold.
+                    if let grip, grip.count == n, j != staying {
+                        c += gripCost * max(0, 1 - grip[j])
+                    }
                     // The same hand again costs more each time: once is a
                     // bump, twice is a lock-off held while the other arm
                     // does nothing, which the planner used to prefer.

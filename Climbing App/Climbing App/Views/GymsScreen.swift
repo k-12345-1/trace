@@ -431,7 +431,13 @@ struct RouteDetailScreen: View {
     @State private var planned: (line: LineEngine.Line, seq: BetaEngine.Sequence?)?
     private var line: LineEngine.Line? { planned?.line }
     private var seq: BetaEngine.Sequence? { planned?.seq }
-    private var planKey: String { "\(live.holds.count)-\(live.startHolds ?? [])-\(live.finishHolds ?? [])" }
+    /// Re-plans when the holds, the stickers, or what anyone says the holds
+    /// are changes: a hold renamed from sloper to jug is a different route to
+    /// climb, so the plan must be made again.
+    private var planKey: String {
+        let kinds = (live.holdKinds ?? []).map { $0?.rawValue ?? "?" }.joined(separator: ",")
+        return "\(live.holds.count)-\(live.startHolds ?? [])-\(live.finishHolds ?? [])-\(kinds)-\(guessedKinds.count)"
+    }
 
     var body: some View {
         ZStack {
@@ -551,6 +557,20 @@ struct RouteDetailScreen: View {
             let holds = live.holds, starts = live.startHolds ?? [], finishes = live.finishHolds ?? []
             let shape = store.figureShape
             let photoPath = live.photoURL.path, outlines = live.outlines ?? []
+            // What the holds hold, in the holds' order: the climber's answer
+            // where there is one, the scanner's guess where there is not, and
+            // nothing at all until the guess has been made, which plans as it
+            // always did rather than planning on half an opinion.
+            // Keyed by the hold itself, not by its place in the route's list:
+            // the line reorders the holds, so a grip array in the route's
+            // order would have hung every type on the wrong hold.
+            let route = live, guesses = guessedKinds
+            var gripOf: [CGRect: Double] = [:]
+            for i in route.holds.indices {
+                guard let k = route.kind(at: i)
+                        ?? (guesses.indices.contains(i) ? guesses[i] : nil) else { continue }
+                gripOf[route.holds[i]] = k.grip
+            }
             let result = await Task.detached(priority: .userInitiated) { () -> (LineEngine.Line, BetaEngine.Sequence?)? in
                 guard let l = LineEngine.read(holds: holds, starts: starts, finishes: finishes, outlines: outlines) else { return nil }
                 // The wall's height in the picture sizes the climber: from
@@ -567,7 +587,10 @@ struct RouteDetailScreen: View {
                     wallHeight = floor - top
                     if r.floor != nil { mat = floor }
                 }
-                return (l, BetaEngine.read(line: l, shape: shape, wallHeight: wallHeight, mat: mat))
+                // Now the line exists, in the line's own order.
+                let grip = gripOf.isEmpty ? nil : l.holds.map { gripOf[$0] ?? 1 }
+                return (l, BetaEngine.read(line: l, shape: shape, wallHeight: wallHeight, mat: mat,
+                                           grip: grip))
             }.value
             planned = result
         }
