@@ -333,6 +333,30 @@ enum BetaEngine {
     /// - Parameter mat: where the mat meets the wall, as a share of the
     ///   picture's height, when the wall was read. A foot never goes below
     ///   it: the feet start on the wall, not on the mat.
+    /// How well each hold holds, keyed by the hold itself.
+    ///
+    /// The climber's answer where there is one, the scanner's guess where
+    /// there is not, and nothing at all for a hold with neither, so a route
+    /// nobody has looked at plans as it always did instead of planning on
+    /// half an opinion.
+    ///
+    /// Keyed by the hold and not by its place in the list because the line
+    /// reorders the holds: an array in the route's order hung every type on
+    /// the wrong hold, which is a bug this code already had once. It lives
+    /// here, out of the view that calls it, so that is testable.
+    static func gripByHold(holds: [CGRect],
+                           answered: [ClimbNotes.HoldType?],
+                           guessed: [ClimbNotes.HoldType?]) -> [CGRect: Double] {
+        var out: [CGRect: Double] = [:]
+        for i in holds.indices {
+            let kind = (answered.indices.contains(i) ? answered[i] : nil)
+                ?? (guessed.indices.contains(i) ? guessed[i] : nil)
+            guard let kind else { continue }
+            out[holds[i]] = kind.grip
+        }
+        return out
+    }
+
     /// - Parameter grip: how well each hold holds, indexed like `line.holds`.
     static func read(line: LineEngine.Line, shape: Shape, wallHeight: Double? = nil, mat: Double? = nil,
                      grip: [Double]? = nil) -> Sequence? {

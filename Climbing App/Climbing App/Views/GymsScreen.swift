@@ -565,12 +565,9 @@ struct RouteDetailScreen: View {
             // the line reorders the holds, so a grip array in the route's
             // order would have hung every type on the wrong hold.
             let route = live, guesses = guessedKinds
-            var gripOf: [CGRect: Double] = [:]
-            for i in route.holds.indices {
-                guard let k = route.kind(at: i)
-                        ?? (guesses.indices.contains(i) ? guesses[i] : nil) else { continue }
-                gripOf[route.holds[i]] = k.grip
-            }
+            let gripOf = BetaEngine.gripByHold(holds: route.holds,
+                                               answered: route.holds.indices.map { route.kind(at: $0) },
+                                               guessed: guesses)
             let result = await Task.detached(priority: .userInitiated) { () -> (LineEngine.Line, BetaEngine.Sequence?)? in
                 guard let l = LineEngine.read(holds: holds, starts: starts, finishes: finishes, outlines: outlines) else { return nil }
                 // The wall's height in the picture sizes the climber: from
