@@ -340,7 +340,7 @@ enum BetaEngine {
     /// own climber, filmed from the floor, the elbow at rest sat at about
     /// a hundred and fifty with the lower quartile near a hundred and
     /// ten.
-    static let tightestElbow = 110.0
+    static let tightestElbow = 60.0
     static let tightestKnee = 90.0
     /// Where a smeared foot goes when there is no hold for it.
     static let smearDrop = 0.44
