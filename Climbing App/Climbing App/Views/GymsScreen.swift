@@ -419,6 +419,12 @@ struct RouteDetailScreen: View {
 
     private var live: Route { store.routes.first { $0.id == route.id } ?? route }
     @State private var looksLike: String?
+    /// What the scanner makes of each hold, in the holds' order. A guess
+    /// until the climber says otherwise; `live.kind(at:)` is the answer.
+    @State private var guessedKinds: [ClimbNotes.HoldType?] = []
+    @State private var showTypes = false
+    /// The hold the climber is naming.
+    @State private var naming: Int?
     /// The line and the planned sequence, read once per route rather than
     /// once per place on the page that draws them. The plan is a search
     /// and on a route of twenty holds it takes a second or two.
@@ -588,9 +594,49 @@ struct RouteDetailScreen: View {
                 HoldShapeEngine.features(of: holds, colour: colour, in: image)
             }.value
             looksLike = HoldShapeEngine.guess(features, prototypes: p, grade: Grade.parse(live.grade)).sentence
+            // The same classification, kept per hold instead of tallied. It
+            // has always been computed; only the tally was ever shown.
+            let prior = HoldShapeEngine.prior(for: Grade.parse(live.grade))
+            guessedKinds = features.map { f in
+                f.map { HoldShapeEngine.classify($0, prototypes: p, prior: prior) }
+            }
+        }
+        // Naming a hold. The guess is a prior; this is the answer, and it is
+        // what the planner reads, because the climber has touched the wall
+        // and the scanner has seen one flat photograph of it.
+        .confirmationDialog(
+            namingTitle,
+            isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } }),
+            titleVisibility: .visible
+        ) {
+            ForEach(ClimbNotes.HoldType.allCases) { kind in
+                Button(kind.label) {
+                    if let i = naming { var r = live; r.setKind(kind, at: i); store.save(r) }
+                    naming = nil
+                }
+            }
+            if let i = naming, live.kind(at: i) != nil {
+                Button("Clear", role: .destructive) {
+                    var r = live; r.setKind(nil, at: i); store.save(r); naming = nil
+                }
+            }
+            Button("Cancel", role: .cancel) { naming = nil }
+        } message: {
+            Text("What is this hold? Trace guesses from the shape, which a photo only half shows. Your answer is what it climbs by.")
         }
         .toolbar(.hidden, for: .navigationBar)
         .preferredColorScheme(.light)
+    }
+
+    /// Names the hold being asked about by its number on the wall, so the
+    /// dialog is about a hold the climber can see and not just "a hold".
+    private var namingTitle: String {
+        guard let i = naming else { return "Hold" }
+        if let said = live.kind(at: i) { return "Hold \(i + 1): \(said.label)" }
+        if guessedKinds.indices.contains(i), let g = guessedKinds[i] {
+            return "Hold \(i + 1): looks like a \(g.rawValue.dropLast())"
+        }
+        return "Hold \(i + 1)"
     }
 
     /// The photo fills the width. Its height follows its own shape, capped so
@@ -652,6 +698,33 @@ struct RouteDetailScreen: View {
                             let shape = HoldOutline(outline: live.outline(at: i) ?? [], box: hold, frame: r)
                             shape.stroke(ink.casing, style: StrokeStyle(lineWidth: 4.5, lineJoin: .round))
                                 .overlay(shape.stroke(ink.color, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round)))
+                        }
+                    }
+
+                    if showTypes {
+                        // What each hold is, under each hold. A guess is
+                        // outlined and a little faded; an answer the climber
+                        // has given is filled in, because the difference
+                        // between the two is the whole point of asking.
+                        ForEach(Array(live.holds.enumerated()), id: \.offset) { i, hold in
+                            let said = live.kind(at: i)
+                            let kind = said ?? (guessedKinds.indices.contains(i) ? guessedKinds[i] : nil)
+                            if let kind {
+                                Text(kind.label)
+                                    .font(Theme.mono(9, weight: said == nil ? .medium : .bold))
+                                    .foregroundStyle(said == nil ? Theme.ink.opacity(0.8) : Theme.chalk)
+                                    .padding(.horizontal, 5).padding(.vertical, 2)
+                                    .background(
+                                        Capsule().fill(said == nil ? Theme.chalk.opacity(0.85) : Theme.blue)
+                                            .overlay(Capsule().stroke(Theme.ink.opacity(said == nil ? 0.5 : 0),
+                                                                      lineWidth: 1))
+                                    )
+                                    .position(x: r.minX + hold.midX * r.width,
+                                              y: r.minY + (hold.midY + hold.height / 2) * r.height + 9)
+                                    .onTapGesture { naming = i }
+                                    .accessibilityLabel(
+                                        "\(kind.label)\(said == nil ? ", a guess" : ""). Tap to change.")
+                            }
                         }
                     }
 
@@ -722,6 +795,8 @@ struct RouteDetailScreen: View {
                         lineToggle("number", on: showNumbers && showLine,
                                    label: showNumbers ? "Hide numbers" : "Show numbers") { showNumbers.toggle() }
                             .disabled(!showLine)
+                        lineToggle("hand.raised", on: showTypes,
+                                   label: showTypes ? "Hide hold types" : "Show hold types") { showTypes.toggle() }
                         lineToggle(showLine ? "eye" : "eye.slash", on: showLine,
                                    label: showLine ? "Hide on photo" : "Show on photo") { showLine.toggle() }
                     }

@@ -57,6 +57,30 @@ struct Route: Codable, Identifiable, Hashable {
     var startHolds: [Int]? = nil
     /// And the finish stickers.
     var finishHolds: [Int]? = nil
+    /// What kind of hold each one is, in the holds' order.
+    ///
+    /// The scanner guesses from the shape, which a flat photo only half
+    /// supports, and the climber corrects. A correction is worth more than
+    /// the guess, so anything stored here is taken as true and the guess is
+    /// not consulted again for that hold. Nil on routes scanned before this
+    /// was read; nil for a hold nobody has ruled on.
+    var holdKinds: [ClimbNotes.HoldType?]? = nil
+
+    /// What kind of hold this one is, where anyone has said.
+    func kind(at i: Int) -> ClimbNotes.HoldType? {
+        guard let holdKinds, holdKinds.count == holds.count else { return nil }
+        return holdKinds[i]
+    }
+
+    /// Record the climber's answer for one hold, making the array if the
+    /// route predates it.
+    mutating func setKind(_ kind: ClimbNotes.HoldType?, at i: Int) {
+        var k = holdKinds ?? []
+        if k.count != holds.count { k = Array(repeating: nil, count: holds.count) }
+        guard holds.indices.contains(i) else { return }
+        k[i] = kind
+        holdKinds = k
+    }
 
     /// The outline for a hold, when there is one worth drawing.
     func outline(at i: Int) -> [CGPoint]? {
