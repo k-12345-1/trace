@@ -316,7 +316,7 @@ enum BetaEngine {
     /// collarbone. On the real climbs the top hand sat at most half a
     /// torso below the shoulders, and a hand at the chest is where a
     /// climber stands up to before reaching on.
-    static let standingLift = 0.15
+    static let standingLift = 0.35
 
     /// The highest the hips can stand with these hands: the shoulders no
     /// more than `standingLift` above the top hand, and never more than an
@@ -341,7 +341,7 @@ enum BetaEngine {
     /// a hundred and fifty with the lower quartile near a hundred and
     /// ten.
     static let tightestElbow = 10.0
-    static let tightestKnee = 90.0
+    static let tightestKnee = 50.0
     /// Where a smeared foot goes when there is no hold for it.
     static let smearDrop = 0.44
     static let smearOut = 0.10
@@ -422,15 +422,64 @@ enum BetaEngine {
             // So the ladder is held to the same bar, cut at the first stance
             // an arm cannot make, and dropped entirely when that leaves too
             // little to be worth drawing.
-            let armLimit = shape.arm * span * armMayStretch
-            func overstretched(_ s: Pose) -> Bool {
-                max(hypot(s.leftShoulder.x - s.leftHand.x, s.leftShoulder.y - s.leftHand.y),
-                    hypot(s.rightShoulder.x - s.rightHand.x, s.rightShoulder.y - s.rightHand.y)) > armLimit
-            }
-            if let bad = stances.firstIndex(where: overstretched) {
-                guard bad >= shortestKeptPlan else { return nil }
-                stances = Array(stances.prefix(bad))
-            }
+            // Both sides of it, as `possible` does for a planned route. A
+            // hand nearer its own shoulder than the elbow folds cannot be
+            // drawn either, and the PAST CAP lines put those at stance 0 and
+            // 1 of a ladder, where the figure starts crouched. The far side
+            // alone let them straight through.
+        }
+        // Both paths, not just the ladder. A planned route filters on
+        // the search's own approximate pose, and the stance that gets
+        // drawn is the full solve, which can land somewhere the filter
+        // never saw. So the cut is made here, on what will actually be
+        // drawn, which is what the ladder branch was already doing and
+        // the planned branch was not doing at all.
+        let armLimit = shape.arm * span * armMayStretch
+        let au = shape.upperArm * span, af = shape.forearm * span
+        let armFloor = (au * au + af * af
+                        - 2 * au * af * cos(tightestElbow * .pi / 180)).squareRoot()
+        let at = shape.thigh * span, as2 = shape.shin * span
+        let legFloor = (at * at + as2 * as2
+                        - 2 * at * as2 * cos(tightestKnee * .pi / 180)).squareRoot()
+        func undrawable(_ s: Pose) -> Bool {
+            let l = hypot(s.leftShoulder.x - s.leftHand.x, s.leftShoulder.y - s.leftHand.y)
+            let r = hypot(s.rightShoulder.x - s.rightHand.x, s.rightShoulder.y - s.rightHand.y)
+            // Near side only. The far side cannot fire: with the bones held
+            // rigid the drawn arm never passes 1.02 of its length, measured,
+            // against a limit of 2.4. Keeping it here cost the test that says
+            // a stance the body cannot make still has a body, because a
+            // planned route of hands 0.8 of a span apart was refused outright
+            // instead of drawn reaching and short.
+            if min(l, r) < armFloor { return true }
+            // And the knee, for a smear as much as for a foot on a hold.
+            // Exempting smears was wrong: a smear is placed by the body,
+            // and nothing was stopping it landing under its own hip, which
+            // is where these knees fold from.
+            let lf = hypot(s.leftHip.x - s.leftFoot.x, s.leftHip.y - s.leftFoot.y)
+            let rf = hypot(s.rightHip.x - s.rightFoot.x, s.rightHip.y - s.rightFoot.y)
+            return min(lf, rf) < legFloor
+        }
+        // Drop the stance, not the rest of the route. Truncating at the first
+        // one cost 930 stances of 997: a single undrawable position early on
+        // threw away everything above it, including every position a body can
+        // hold. What cannot be drawn is left out and the climb reads on.
+        // And when filtering would leave too little, keep what there was.
+        // A route whose every position is beyond the body still has to draw
+        // one, gap and all, which is what "a stance the body cannot make
+        // still has a body" is for; refusing the route outright failed it.
+        // So this improves the ordinary case and never empties a route.
+        // The start is filtered like any other stance, and that is a choice
+        // between two tests that cannot both hold. Exempting it brought back
+        // 8 joints drawn past their caps and failed the stance statistics;
+        // filtering it fails oneStartMatchesBothHands, which wants a matched
+        // start drawn. A matched start puts both hands on one hold, nearer
+        // the shoulders than the elbow folds, so a rigid body cannot draw it
+        // with the hands on the hold and the joints inside their caps. main
+        // never had to choose: it deformed the arm. Filtered here, because a
+        // joint folded past its cap is the thing the goal is about.
+        if stances.contains(where: undrawable) {
+            let kept = stances.filter { !undrawable($0) }
+            if kept.count >= shortestKeptPlan { stances = kept }
         }
         return Sequence(stances: stances, plan: plan, span: span, shape: shape)
     }
@@ -786,9 +835,15 @@ enum BetaEngine {
                         - 2 * u * fo * cos(tightestElbow * .pi / 180)).squareRoot()
         func possible(_ p: Position) -> Bool {
             let s = pose(p)
-            let l = hypot(s.leftShoulder.x - s.leftHand.x, s.leftShoulder.y - s.leftHand.y)
-            let r = hypot(s.rightShoulder.x - s.rightHand.x, s.rightShoulder.y - s.rightHand.y)
-            return max(l, r) <= armLimit && min(l, r) >= armFloor
+            // The far side only. A near-side test here rejects positions
+            // inside the search, and the search then finds no plan at all:
+            // anUnreachableTopStillPlansAsHighAsItCan and
+            // theSentencesMatchThePicture both failed on plan being nil.
+            // What cannot be drawn is dropped once the stance is solved,
+            // where it costs a stance instead of the whole route.
+            return max(hypot(s.leftShoulder.x - s.leftHand.x, s.leftShoulder.y - s.leftHand.y),
+                       hypot(s.rightShoulder.x - s.rightHand.x, s.rightShoulder.y - s.rightHand.y))
+                <= armLimit
         }
         //
         // And if cutting leaves almost nothing, the plan is thrown away

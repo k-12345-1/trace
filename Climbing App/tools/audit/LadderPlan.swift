@@ -1,13 +1,9 @@
 import Foundation
 import CoreGraphics
 
-/// The exact ladder the failing test uses, and what the planner makes of it.
-///
-/// The test wants handOrder to cover at least 6 of its 7 holds. On the branch
-/// it reports 4. armMayStretch cannot be the cause: it allows 2.4 arms and a
-/// rigid body draws about one, so the gate never trips. This prints what the
-/// plan actually contains and how far each drawn arm reaches, so the cut can
-/// be found rather than guessed at.
+/// The ladder the last failing test uses, and whether any stance gets both
+/// feet onto holds. The route has seven hand holds and no foot holds, so a
+/// foot on a hold means a foot on a hand hold.
 enum LadderPlan {
     static func run(_ names: [String]) {
         func hold(_ x: Double, _ y: Double) -> CGRect {
@@ -16,25 +12,21 @@ enum LadderPlan {
         let holds = [hold(0.45, 0.90), hold(0.55, 0.80), hold(0.45, 0.70),
                      hold(0.55, 0.60), hold(0.45, 0.50), hold(0.55, 0.40),
                      hold(0.45, 0.30)]
-        guard let line = LineEngine.read(holds: holds) else { print("no line"); return }
-        print("hand holds: \(line.hands.count)  foot holds: \(line.feet.count)")
-        guard let seq = BetaEngine.read(line: line) else { print("no sequence"); return }
-        print("stances: \(seq.stances.count)")
-        if let plan = seq.plan {
-            print("plan states: \(plan.states.count)  handOrder: \(plan.handOrder.count)")
-        } else {
-            print("plan: none")
+        guard let line = LineEngine.read(holds: holds),
+              let seq = BetaEngine.read(line: line) else { print("no sequence"); return }
+        let leg = seq.shape.leg * seq.span
+        let t = seq.shape.thigh, s = seq.shape.shin
+        let floor = (t * t + s * s - 2 * t * s * cos(BetaEngine.tightestKnee * .pi / 180)).squareRoot() / seq.shape.leg
+        print("stances \(seq.stances.count)  leg floor \(String(format: "%.3f", floor)) of a leg")
+        var both = 0
+        for (i, p) in seq.stances.enumerated() {
+            let lf = hypot(p.leftHip.x - p.leftFoot.x, p.leftHip.y - p.leftFoot.y) / leg
+            let rf = hypot(p.rightHip.x - p.rightFoot.x, p.rightHip.y - p.rightFoot.y) / leg
+            if p.leftFootOnHold && p.rightFootOnHold { both += 1 }
+            print(String(format: "  %2d  L %@ %.3f   R %@ %.3f", i,
+                         p.leftFootOnHold ? "hold" : "smear", lf,
+                         p.rightFootOnHold ? "hold" : "smear", rf))
         }
-        let arm = seq.shape.arm * seq.span
-        var worst = 0.0
-        for (i, s) in seq.stances.enumerated() {
-            let l = hypot(s.leftShoulder.x - s.leftHand.x, s.leftShoulder.y - s.leftHand.y) / arm
-            let r = hypot(s.rightShoulder.x - s.rightHand.x, s.rightShoulder.y - s.rightHand.y) / arm
-            worst = Swift.max(worst, Swift.max(l, r))
-            let onHold = s.leftFootOnHold || s.rightFootOnHold
-            print(String(format: "  %2d  armL %.2f  armR %.2f  foot on hold %@",
-                         i, l, r, onHold ? "yes" : "no"))
-        }
-        print(String(format: "worst arm %.2f arms (gate allows %.2f)", worst, BetaEngine.armMayStretch))
+        print("stances with both feet on holds: \(both)")
     }
 }
