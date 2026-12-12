@@ -403,6 +403,9 @@ struct Judge {
         if ProcessInfo.processInfo.environment["TECH"] != nil {
             Tech.run(Array(CommandLine.arguments.dropFirst())); return
         }
+        if ProcessInfo.processInfo.environment["LEANSPREAD"] != nil {
+            LeanSpread.run(Array(CommandLine.arguments.dropFirst())); return
+        }
         if ProcessInfo.processInfo.environment["RATE"] != nil {
             Rate.run(Array(CommandLine.arguments.dropFirst())); return
         }
