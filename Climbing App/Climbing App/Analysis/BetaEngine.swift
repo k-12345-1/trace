@@ -341,7 +341,7 @@ enum BetaEngine {
     /// a hundred and fifty with the lower quartile near a hundred and
     /// ten.
     static let tightestElbow = 10.0
-    static let tightestKnee = 50.0
+    static let tightestKnee = 40.0
     /// Where a smeared foot goes when there is no hold for it.
     static let smearDrop = 0.44
     static let smearOut = 0.10
@@ -1066,6 +1066,7 @@ enum BetaEngine {
             // And never with a foot more than a high step above the hips:
             // the hips come up over it, the hands lower on the body.
             target = min(target, highFoot - highestFoot * span)
+
             hips.y = target
             neck.y = target - torso
         }
