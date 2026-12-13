@@ -15,9 +15,29 @@ import Foundation
 /// other credentials, which is what makes the screen an honest rehearsal of the
 /// real thing rather than a screen with a shortcut on it.
 enum DemoAccount {
-    static let email = "trace@climb.co"
+    static let email = "demo@trace.co"
     static let password = "ClimbOn!"
     static let name = "Demo climber"
+
+    /// The demo climber as an account, carrying the address rather than the
+    /// empty one every local account has.
+    ///
+    /// The address is the whole point of it. Pro without paying is granted by
+    /// matching an account's email against `Subscription.comped`, and a local
+    /// account has no email by definition, so the demo climber could not be
+    /// comped while it was made with `Account.local`. It is the same account
+    /// in every other way: nothing is sent anywhere, and everything it records
+    /// stays on the phone.
+    static func account() -> Account {
+        Account(id: UUID().uuidString, email: email, name: name)
+    }
+
+    /// Whether what was typed on the local start screen names the demo
+    /// climber. Case and whitespace are forgiven, as they are at sign-in.
+    static func named(_ typed: String) -> Bool {
+        typed.trimmingCharacters(in: .whitespacesAndNewlines)
+            .caseInsensitiveCompare(email) == .orderedSame
+    }
 
     /// Whether the pair typed into the form is the demo pair.
     ///

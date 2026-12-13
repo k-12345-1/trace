@@ -239,7 +239,20 @@ final class Store: ObservableObject {
     func continueLocally(name: String) {
         session = nil
         Keychain.clear()
+        // Typing the demo climber's address where the name goes starts the
+        // demo climber, who has Pro without paying for it. There is no sign-in
+        // in this build, so this screen is the only way in and therefore the
+        // only place such a thing can live.
+        //
+        // Debug only, for the same reason the demo pair on the sign-in screen
+        // is: shipped, a name anybody could guess that hands out a paid
+        // subscription is a hole in the subscription rather than a way to
+        // demonstrate the app. Xcode builds Debug, which is where it is wanted.
+        #if DEBUG
+        account = DemoAccount.named(name) ? DemoAccount.account() : .local(name: name)
+        #else
         account = .local(name: name)
+        #endif
         staySignedIn = true
         persistAccount()
     }
@@ -256,7 +269,7 @@ final class Store: ObservableObject {
     /// here, because that was always true.
     func signedInAsDemo() {
         session = nil
-        account = Account.local(name: DemoAccount.name)
+        account = DemoAccount.account()
         staySignedIn = nil
         persistAccount()
     }

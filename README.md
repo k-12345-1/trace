@@ -150,9 +150,11 @@ xcodebuild test -project "Climbing App/Climbing App.xcodeproj" -scheme "Climbing
 geometry or the color maths; the rest run the engines over six photographed walls
 and five tracked climbs kept as fixtures.
 
-**Signing in.** Trace asks for an account. Until the server issues them, a demo pair
-signs in locally with no request made: email `trace@climb.co`, password `ClimbOn!`.
-Debug builds only.
+**The demo climber.** There is no sign-in: the app opens on a screen that asks what
+to call you. Type `demo@trace.co` there and you start the demo climber, who has Pro
+without paying for it. Debug builds only, so a guessable name cannot hand out a
+subscription in a shipped one. Where a server exists the same climber answers to
+`demo@trace.co` / `ClimbOn!` on the sign-in screen, also Debug only.
 
 ## Layout
 

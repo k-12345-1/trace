@@ -102,7 +102,12 @@ final class Subscription: ObservableObject {
     /// app can be used and demonstrated without a live subscription on every
     /// phone it is installed on. An address here is not a secret and the App
     /// Store sees it as nothing: StoreKit is never asked.
-    nonisolated static let comped: Set<String> = ["knrobinson1023@gmail.com"]
+    /// The demo climber is here too. In a shipped build nothing can hold this
+    /// address, because the only way to take it is Debug-only, so the entry
+    /// costs a release build nothing and keeps the two halves of the demo
+    /// climber in one file's reach of each other.
+    nonisolated static let comped: Set<String> = ["knrobinson1023@gmail.com",
+                                                  DemoAccount.email]
 
     // MARK: Whose subscription it is
 

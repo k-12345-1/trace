@@ -167,20 +167,20 @@ struct PatternTests {
 struct DemoAccountTests {
 
     @Test func theCredentialsAreTheOnesGivenOut() {
-        #expect(DemoAccount.email == "trace@climb.co")
+        #expect(DemoAccount.email == "demo@trace.co")
         #expect(DemoAccount.password == "ClimbOn!")
     }
 
     @Test func theAddressForgivesCaseAndWhitespace() {
         // iOS autocapitalizes the first letter of an email field, so a demo that
         // rejected "Trace@climb.co" would be unusable on the device it is for.
-        #expect(DemoAccount.matches(email: "  Trace@Climb.co ", password: "ClimbOn!"))
+        #expect(DemoAccount.matches(email: "  Demo@Trace.co ", password: "ClimbOn!"))
     }
 
     @Test func thePasswordDoesNot() {
-        #expect(!DemoAccount.matches(email: "trace@climb.co", password: "climbon!"))
-        #expect(!DemoAccount.matches(email: "trace@climb.co", password: "ClimbOn"))
-        #expect(!DemoAccount.matches(email: "trace@climb.co", password: " ClimbOn!"))
+        #expect(!DemoAccount.matches(email: "demo@trace.co", password: "climbon!"))
+        #expect(!DemoAccount.matches(email: "demo@trace.co", password: "ClimbOn"))
+        #expect(!DemoAccount.matches(email: "demo@trace.co", password: " ClimbOn!"))
     }
 
     @Test func anotherAddressIsNotTheDemo() {
