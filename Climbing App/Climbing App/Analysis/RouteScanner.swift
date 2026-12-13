@@ -2130,27 +2130,120 @@ enum RouteScanner {
     /// Everything written on the wall, read off the photograph: the start
     /// and finish stickers with their kind, and where every piece of writing
     /// is, so no sticker is taken for a hold. Empty where nothing can be read.
+    /// How wide a piece of the photograph is handed to the text reader.
+    ///
+    /// A gym sticker is a few dozen pixels of writing in a photograph two
+    /// thousand pixels tall, and the text reader given the whole picture finds
+    /// none of it: on the six wall fixtures it returned two words in total,
+    /// and on the fourth wall, which carries three Finish stickers, four
+    /// Starts and four grades, it returned nothing at all. Given the same
+    /// picture in pieces about this wide it reads them. Nothing was wrong with
+    /// the reader; it was being asked to find small writing in a large frame.
+    static let readingTile = 400.0
+
+    /// Each piece is handed over at twice its size, which is the difference
+    /// between finding Start and finding Start, V3 and V4.
+    static let readingZoom = 2.0
+
+    /// A ceiling on the work, so a very large photograph cannot turn into
+    /// hundreds of passes. Forty pieces is about a second and a half.
+    static let readingTiles = 40
+
+    /// Read the gym's own writing: start and finish stickers, and grades.
+    ///
+    /// Returns the tags it could make sense of, and the box of every piece of
+    /// writing it saw, which is what `withoutStickers` uses to drop a sticker
+    /// that would otherwise be scanned as a hold.
     static func readTags(in image: CGImage) async -> (tags: [Tag], text: [CGRect]) {
-        await withCheckedContinuation { continuation in
-            let request = VNRecognizeTextRequest { request, _ in
-                let observations = request.results as? [VNRecognizedTextObservation] ?? []
-                var tags: [Tag] = []
-                var boxes: [CGRect] = []
-                for o in observations {
-                    guard let text = o.topCandidates(1).first?.string.lowercased() else { continue }
-                    let b = o.boundingBox
-                    boxes.append(CGRect(x: b.minX, y: 1 - b.maxY, width: b.width, height: b.height))
-                    let point = CGPoint(x: b.midX, y: 1 - b.midY)
-                    if let kind = Tag.kind(of: text) { tags.append(Tag(kind: kind, point: point)) }
-                }
-                continuation.resume(returning: (tags, boxes))
-            }
-            request.recognitionLevel = .accurate
-            request.usesLanguageCorrection = false
-            let handler = VNImageRequestHandler(cgImage: image, orientation: .up)
-            do { try handler.perform([request]) }
-            catch { continuation.resume(returning: ([], [])) }
+        let W = Double(image.width), H = Double(image.height)
+        var cols = max(1, Int((W / readingTile).rounded()))
+        var rows = max(1, Int((H / readingTile).rounded()))
+        while cols * rows > readingTiles, cols > 1 || rows > 1 {
+            if cols >= rows { cols -= 1 } else { rows -= 1 }
         }
+        let tw = W / Double(cols), th = H / Double(rows)
+
+        var seen: [(text: String, box: CGRect)] = []
+        for c in 0..<cols {
+            for r in 0..<rows {
+                // A quarter of a tile of overlap on each side, so a word lying
+                // on a seam is whole inside one of the pieces that share it.
+                let rect = CGRect(x: max(0, Double(c) * tw - tw / 4),
+                                  y: max(0, Double(r) * th - th / 4),
+                                  width: min(W, tw * 1.5), height: min(H, th * 1.5))
+                    .intersection(CGRect(x: 0, y: 0, width: W, height: H))
+                guard !rect.isEmpty, let piece = image.cropping(to: rect) else { continue }
+                for found in readPiece(zoomed(piece) ?? piece) {
+                    // Vision measures from the bottom of the piece it was
+                    // given. Everything downstream measures from the top of
+                    // the whole photograph.
+                    let b = found.box
+                    let box = CGRect(x: (b.minX * rect.width + rect.minX) / W,
+                                     y: ((1 - b.maxY) * rect.height + rect.minY) / H,
+                                     width: b.width * rect.width / W,
+                                     height: b.height * rect.height / H)
+                    // The overlap means the same writing is read twice, and
+                    // the two reads need not agree: one tile said "finish"
+                    // and its neighbour "finisn". Matching on the words would
+                    // keep both, so they are matched on the ground they cover.
+                    //
+                    // Where two reads cover the same ground, the one that says
+                    // something Trace understands wins, because a tag that is
+                    // read as a tag is worth more than whichever was seen
+                    // first, and a misread is exactly what this is resolving.
+                    if let i = seen.firstIndex(where: { overlapping($0.box, box) }) {
+                        if Tag.kind(of: seen[i].text) == nil, Tag.kind(of: found.text) != nil {
+                            seen[i] = (found.text, box)
+                        }
+                        continue
+                    }
+                    seen.append((found.text, box))
+                }
+            }
+        }
+
+        var tags: [Tag] = []
+        for s in seen where Tag.kind(of: s.text) != nil {
+            tags.append(Tag(kind: Tag.kind(of: s.text)!,
+                            point: CGPoint(x: s.box.midX, y: s.box.midY)))
+        }
+        return (tags, seen.map(\.box))
+    }
+
+    /// Whether two boxes cover enough of the same ground to be one piece of
+    /// writing read twice. Measured against the smaller of the two, because a
+    /// tile that caught only half a word reports a box half the size.
+    private static func overlapping(_ a: CGRect, _ b: CGRect) -> Bool {
+        let o = a.intersection(b)
+        guard !o.isNull, !o.isEmpty else { return false }
+        let area = o.width * o.height
+        return area >= 0.5 * min(a.width * a.height, b.width * b.height)
+    }
+
+    /// One piece, read. The text comes back lowercased, with Vision's own
+    /// bottom-left box, because the caller is what knows where the piece was.
+    private static func readPiece(_ piece: CGImage) -> [(text: String, box: CGRect)] {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        do { try VNImageRequestHandler(cgImage: piece, orientation: .up).perform([request]) }
+        catch { return [] }
+        return (request.results ?? []).compactMap { o in
+            guard let t = o.topCandidates(1).first?.string.lowercased() else { return nil }
+            return (t, o.boundingBox)
+        }
+    }
+
+    private static func zoomed(_ piece: CGImage) -> CGImage? {
+        let w = Int(Double(piece.width) * readingZoom), h = Int(Double(piece.height) * readingZoom)
+        guard w > 0, h > 0,
+              let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8,
+                                bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        c.interpolationQuality = .high
+        c.draw(piece, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return c.makeImage()
     }
 
     static func grades(in strings: [String]) -> [String] {

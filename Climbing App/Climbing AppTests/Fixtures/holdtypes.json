@@ -214,5 +214,6 @@
         }
       ]
     }
-  ]
+  ],
+  "the_stickers_are_now_caught_upstream": "The three holds excluded here as stickers, the pink route's Start tag and the yellow route's Finish and V6, are no longer the scanner's problem. readTags was reading nothing on these walls, so withoutStickers had nothing to drop them with; it now reads them and drops all three. They stay excluded in this fixture because the HOLDSHEET probe enters below withoutStickers, calling detectHolds directly, so the sheets these labels were written from still contain them. A probe that ran the whole scan would not."
 }
