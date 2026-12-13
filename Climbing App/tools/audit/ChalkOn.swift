@@ -23,7 +23,8 @@ enum ChalkOn {
             let n = bmp.width * bmp.height
             var holds = 0, plain = 0, grew = 0
             var area = 0.0, plainArea = 0.0
-            for s in RouteScanner.palette(in: img) {
+            let picked = RouteScanner.palette(in: img).max { $0.score < $1.score }
+            for s in [picked].compactMap({ $0 }) {
                 // With the growth: what the app draws.
                 let withChalk = RouteScanner.holds(in: bmp, target: s.lab, tolerance: 30)
                 // Colour alone: the same mask, never grown.
@@ -43,7 +44,7 @@ enum ChalkOn {
                          (wall as NSString).utf8String!, holds, plain, area, plainArea,
                          plainArea > 0 ? (area - plainArea) / plainArea * 100 : 0, grew))
         }
-        print(String(format: "TOTAL holds %d (colour alone %d)  area %+.1f%%  routes grown %d",
+        print(String(format: "TOP ROUTE ONLY: holds %d (colour alone %d)  area %+.1f%%  walls grown %d",
                      gHolds, gPlain, gPlainArea > 0 ? (gArea - gPlainArea) / gPlainArea * 100 : 0, gGrew))
     }
 }
