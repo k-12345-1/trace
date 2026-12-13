@@ -436,7 +436,7 @@ struct RouteDetailScreen: View {
     /// climb, so the plan must be made again.
     private var planKey: String {
         let kinds = (live.holdKinds ?? []).map { $0?.rawValue ?? "?" }.joined(separator: ",")
-        return "\(live.holds.count)-\(live.startHolds ?? [])-\(live.finishHolds ?? [])-\(kinds)-\(guessedKinds.count)"
+        return "\(live.holds.count)-\(live.startHolds ?? [])-\(live.finishHolds ?? [])-\(live.downHolds ?? [])-\(kinds)-\(guessedKinds.count)"
     }
 
     var body: some View {
@@ -554,9 +554,18 @@ struct RouteDetailScreen: View {
         .reachesTheTop()
         .task(id: planKey) {
             // Off the main thread: the search is the slow part of the page.
-            let holds = live.holds, starts = live.startHolds ?? [], finishes = live.finishHolds ?? []
+            // The down climb is not the route. It is how everybody gets
+            // off the wall, usually its own set of holds in its own colour
+            // that the gym leaves up for every problem on that stretch, so
+            // planning a sequence through them climbs something nobody set.
+            // They come out before the line is read.
+            //
+            // Dropping holds moves every index after them, so the start and
+            // finish stickers are moved with them rather than left pointing
+            // at whatever slid into the gap.
+            let (holds, starts, finishes, outlines) = live.withoutTheDownClimb()
             let shape = store.figureShape
-            let photoPath = live.photoURL.path, outlines = live.outlines ?? []
+            let photoPath = live.photoURL.path
             // What the holds hold, in the holds' order: the climber's answer
             // where there is one, the scanner's guess where there is not, and
             // nothing at all until the guess has been made, which plans as it
@@ -635,6 +644,17 @@ struct RouteDetailScreen: View {
                     naming = nil
                 }
             }
+            // The way down, which is a role and not a shape, so it is its
+            // own answer rather than a seventh entry in the list of types.
+            // A down-climb hold is usually a jug, and filing it as one would
+            // tell the planner there is a good grip here on a hold that is
+            // not part of the problem.
+            if let i = naming {
+                let down = live.isDown(at: i)
+                Button(down ? "Part of the route after all" : "This is the down climb") {
+                    var r = live; r.setDown(!down, at: i); store.save(r); naming = nil
+                }
+            }
             if let i = naming, live.kind(at: i) != nil {
                 Button("Clear", role: .destructive) {
                     var r = live; r.setKind(nil, at: i); store.save(r); naming = nil
@@ -652,6 +672,7 @@ struct RouteDetailScreen: View {
     /// dialog is about a hold the climber can see and not just "a hold".
     private var namingTitle: String {
         guard let i = naming else { return "Hold" }
+        if live.isDown(at: i) { return "Hold \(i + 1): the down climb" }
         if let said = live.kind(at: i) { return "Hold \(i + 1): \(said.label)" }
         if guessedKinds.indices.contains(i), let g = guessedKinds[i] {
             return "Hold \(i + 1): looks like a \(g.rawValue.dropLast())"
@@ -716,8 +737,17 @@ struct RouteDetailScreen: View {
                         let ink = RouteInk(hex: live.colorHex)
                         ForEach(Array(live.holds.enumerated()), id: \.offset) { i, hold in
                             let shape = HoldOutline(outline: live.outline(at: i) ?? [], box: hold, frame: r)
-                            shape.stroke(ink.casing, style: StrokeStyle(lineWidth: 4.5, lineJoin: .round))
-                                .overlay(shape.stroke(ink.color, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round)))
+                            // The down climb is drawn in the route's colour
+                            // but broken and faint: it is on the wall and
+                            // worth seeing, and it is not the problem.
+                            if live.isDown(at: i) {
+                                shape.stroke(ink.color.opacity(0.55),
+                                             style: StrokeStyle(lineWidth: 2, lineJoin: .round,
+                                                                dash: [4, 4]))
+                            } else {
+                                shape.stroke(ink.casing, style: StrokeStyle(lineWidth: 4.5, lineJoin: .round))
+                                    .overlay(shape.stroke(ink.color, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round)))
+                            }
                         }
                     }
 
@@ -761,6 +791,11 @@ struct RouteDetailScreen: View {
                             let said = live.kind(at: i)
                             let kind = said ?? (guessedKinds.indices.contains(i) ? guessedKinds[i] : nil)
                             let forFoot = footSet.contains(hold)
+                            // A down climb is the way off the wall, not part
+                            // of the problem, so it says that instead of what
+                            // shape it is. It is out of the line entirely, so
+                            // it carries no number and no print either.
+                            let isDown = live.isDown(at: i)
                             // A hold the shape reader could not place, which a
                             // hold the climber added by hand always is, still
                             // gets a label, because the label is the only way
@@ -770,25 +805,32 @@ struct RouteDetailScreen: View {
                             // wants to name.
                             do {
                                 HStack(spacing: 3) {
-                                    if forFoot {
+                                    if isDown {
+                                        Image(systemName: "arrow.down")
+                                            .font(Theme.mono(8, weight: .bold))
+                                    } else if forFoot {
                                         Image(systemName: "shoeprints.fill")
                                             .font(Theme.mono(8, weight: .bold))
                                     }
-                                    Text(kind?.label ?? "Name it")
+                                    Text(isDown ? "Down" : (kind?.label ?? "Name it"))
                                 }
-                                    .font(Theme.mono(9, weight: said == nil ? .medium : .bold))
-                                    .foregroundStyle(said == nil ? Theme.ink.opacity(0.8) : Theme.chalk)
+                                    .font(Theme.mono(9, weight: said == nil && !isDown ? .medium : .bold))
+                                    .foregroundStyle(isDown ? Theme.chalk
+                                                     : said == nil ? Theme.ink.opacity(0.8) : Theme.chalk)
                                     .padding(.horizontal, 5).padding(.vertical, 2)
                                     .background(
-                                        Capsule().fill(said == nil ? Theme.chalk.opacity(0.85) : Theme.blue)
-                                            .overlay(Capsule().stroke(Theme.ink.opacity(said == nil ? 0.5 : 0),
+                                        Capsule().fill(isDown ? Theme.ink.opacity(0.55)
+                                                       : said == nil ? Theme.chalk.opacity(0.85) : Theme.blue)
+                                            .overlay(Capsule().stroke(Theme.ink.opacity(said == nil && !isDown ? 0.5 : 0),
                                                                       lineWidth: 1))
                                     )
                                     .position(x: r.minX + hold.midX * r.width,
                                               y: r.minY + (hold.midY + hold.height / 2) * r.height + 9)
                                     .onTapGesture { naming = i }
                                     .accessibilityLabel(
-                                        "\(kind?.label ?? "Not named")\(forFoot ? ", a foot hold" : "")\(kind != nil && said == nil ? ", a guess" : ""). Tap to change.")
+                                        isDown
+                                        ? "Down climb, not part of the route. Tap to change."
+                                        : "\(kind?.label ?? "Not named")\(forFoot ? ", a foot hold" : "")\(kind != nil && said == nil ? ", a guess" : ""). Tap to change.")
                             }
                         }
                     }

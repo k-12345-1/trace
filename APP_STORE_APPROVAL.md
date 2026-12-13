@@ -1,6 +1,6 @@
 # App Store submission audit — Trace
 
-Audited 2026-12-13 · **0 HARD BLOCK · 0 LIKELY REJECTION · 3 RISK FLAG** (one fixed)
+Audited 2026-12-13, revised 2026-12-13 · **0 HARD BLOCK · 1 LIKELY REJECTION · 6 RISK FLAG** (one fixed)
 
 The static scans reported 2 HARD BLOCK, 1310 LIKELY REJECTION and 5 RISK FLAG.
 Every one of the blocks and likely rejections was checked against the file it
@@ -33,6 +33,27 @@ required nor useful. Adding the string would claim an access the app does not
 take.
 
 ## LIKELY REJECTION
+
+### 1. 2.1 — the App Review demo credentials point at a sign-in that no longer exists
+
+**Status: OPEN, and it is the same failure as last time.**
+
+Trace was rejected once under 2.1(a) because the reviewer's demo account threw
+an error. The fix since then was structural: `SupabaseConfig.url` and `anonKey`
+are both empty (`Auth/SupabaseConfig.swift:28,34`), so `AuthClient.isConfigured`
+is false and `ClimbingAppMain.swift:32` routes the first screen to
+`LocalStartScreen` instead of `WelcomeScreen`. **The app has no sign-in at all.**
+
+That is a good outcome, and it removes the login gate entirely. But if
+`trace@climb.co` / `ClimbOn!` are still sitting in App Review Information, the
+reviewer will go looking for a login screen, fail to find one, and be back
+where they started. Credentials in that field are an instruction to sign in.
+
+**Fix:** clear the credential fields and put a note in their place saying Trace
+has no account or login and opens straight into the app.
+
+**Source:** https://developer.apple.com/app-store/review/guidelines/#performance
+
 
 None found.
 
@@ -125,6 +146,65 @@ on a real phone, cold install, before submitting.
 
 Not a rejection risk by itself, recorded because it bears on the app's claims.
 See "What cannot be measured" below.
+
+### 5. 5.1.1 — the privacy manifest declares an email address the app never collects
+
+`PrivacyInfo.xcprivacy` declares `NSPrivacyCollectedDataTypeEmailAddress`,
+linked to the user, for app functionality. Trace collects no email, because it
+has no account. The comment above the entry explains that the email belongs to
+Supabase rather than to Trace, and there is no Supabase SDK: the project has no
+Swift Package dependencies at all, and the only `URLSession` in the whole app is
+in `AuthClient.swift:235`, which `isConfigured` makes unreachable.
+
+**Trace therefore makes no network calls of its own.** The only things that
+leave the phone are Apple's: StoreKit for the subscription, and
+`MKLocalSearchCompleter` for the place suggestions in Profile
+(`Storage/PlaceSuggest.swift:19`). Both are described accurately in the policy.
+
+Over-declaring is safer than under-declaring, so this is a flag rather than a
+block. But the App Privacy labels on the product page have to match, and
+"Email Address, linked to you" on an app that collects nothing is both wrong and
+a worse story than the truth.
+
+**Fix:** empty the `NSPrivacyCollectedDataTypes` array, and set App Privacy to
+**Data Not Collected**.
+
+### 6. 2.3.1 / 5.1.1 — both legal documents describe an account the app does not have
+
+The Terms and the Privacy Policy still describe the account era, in six places:
+
+| Document | Says | Actually |
+|---|---|---|
+| Terms, "Your account" | "You need an account to use Trace. Keep your password to yourself." | No sign-in exists |
+| Terms, "Ending it" | "delete your account from Profile" | No account to delete |
+| Privacy, "What does leave the device" | "Signing in sends your email address and password to our authentication provider" | Nothing is sent |
+| Privacy, "Your control" | "Where an account record exists with our authentication provider, the same tap deletes that too" | Not applicable |
+| Privacy, "Your rights" | "the only personal data we hold is your email address and the date your account was created" | None is held |
+| Privacy, "Changes" v1.4 | "the app now reaches the network for one thing only: your account" | It reaches for nothing |
+
+A reviewer who opens Profile sees "Sign out" and "Delete account"
+(`ProfileScreen.swift:164,175`, neither gated on `isConfigured`), then reads
+Terms saying an account is required, and concludes the sign-in is broken. That
+is precisely the impression behind the original 2.1(a) rejection.
+
+The documents understate the app's privacy position. Correcting them makes the
+story stronger, not weaker.
+
+**Fix:** the exact replacement wording is drafted and awaiting approval; the
+legal copy is the developer's to agree, not the auditor's to change.
+
+### 7. Subscription: the free allowance resets when anything is deleted
+
+Not a review risk, recorded because it is a revenue hole. `Store.swift:443`
+computes `analysesUsed` as `climbs.count + scansUsed`, so deleting a climb
+hands back a free go, and `deleteEverything()` sets `scansUsed = 0`
+(`Store.swift:530`), which restores all three. The Terms forbid working around
+the subscription while the app makes it two taps.
+
+The rest of the subscription model checks out. `Store.freeAnalyses = 3` matches
+the Terms exactly ("your first three goes... a climb recorded, a clip imported,
+or a wall scanned"), entitlement is read from the StoreKit `Transaction` rather
+than a local flag, and all seven 3.1.2 paywall elements are present.
 
 ## SUBMISSION ARTIFACTS
 

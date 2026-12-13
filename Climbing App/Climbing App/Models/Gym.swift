@@ -82,6 +82,55 @@ struct Route: Codable, Identifiable, Hashable {
         holdKinds = k
     }
 
+    /// The holds that are the way back down, as indices into `holds`.
+    ///
+    /// A down climb is a role, not a shape, which is why it lives here beside
+    /// the start and finish stickers rather than in `HoldType`. A down-climb
+    /// hold is usually a jug, and filing it as one of those would hand the
+    /// planner a good grip on a hold that is not part of the problem.
+    ///
+    /// Most gyms leave one set of these on the wall for everybody, in its own
+    /// colour, so the scanner does not pick them up with the route and they
+    /// are added by hand. Nil on routes scanned before this was read.
+    var downHolds: [Int]? = nil
+
+    /// Whether this hold is part of the way down rather than the way up.
+    func isDown(at i: Int) -> Bool { downHolds?.contains(i) ?? false }
+
+    /// Mark a hold as the down climb, or stop marking it.
+    mutating func setDown(_ down: Bool, at i: Int) {
+        guard holds.indices.contains(i) else { return }
+        var d = Set(downHolds ?? [])
+        if down { d.insert(i) } else { d.remove(i) }
+        downHolds = d.sorted()
+    }
+
+    /// The route as the line reader should see it, with the down climb taken
+    /// out and the stickers moved to follow.
+    ///
+    /// Dropping a hold moves every index after it, so start and finish
+    /// indices have to move too or they end up pointing at whatever slid into
+    /// the gap: mark a hold below the start as the down climb and, without
+    /// this, the start sticker lands on the next hold up and the planner
+    /// begins the route one move in.
+    func withoutTheDownClimb()
+        -> (holds: [CGRect], starts: [Int], finishes: [Int], outlines: [[CGPoint]]) {
+        let down = Set(downHolds ?? [])
+        guard !down.isEmpty else {
+            let o = outlines ?? []
+            return (holds, startHolds ?? [], finishHolds ?? [],
+                    o.count == holds.count ? o : [])
+        }
+        let kept = holds.indices.filter { !down.contains($0) }
+        var moved: [Int: Int] = [:]
+        for (now, before) in kept.enumerated() { moved[before] = now }
+        let o = outlines ?? []
+        return (kept.map { holds[$0] },
+                (startHolds ?? []).compactMap { moved[$0] },
+                (finishHolds ?? []).compactMap { moved[$0] },
+                o.count == holds.count ? kept.map { o[$0] } : [])
+    }
+
     /// The outline for a hold, when there is one worth drawing.
     func outline(at i: Int) -> [CGPoint]? {
         guard let outlines, outlines.count == holds.count, outlines[i].count >= 3 else { return nil }
