@@ -2,6 +2,18 @@
 
 Audited 2026-12-12 · **2 HARD BLOCK** · 1 LIKELY REJECTION · 3 RISK FLAG
 
+> **Resolved 2026-12-12 (same day).** Every code-fixable blocker is cleared:
+> - **1, 3, 5 (auth / forced login / demo account):** `SupabaseConfig` emptied,
+>   so the app ships in local-only mode and `LocalStartScreen` is the front door.
+>   No server to reach, no account forced, no demo credentials needed. Reversible.
+> - **2 (ITMS-91053):** `FileTimestamp` / `C617.1` already in `PrivacyInfo.xcprivacy`.
+> - **4 (export compliance):** `INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO`
+>   added to both app build configs.
+>
+> Verified: "Supabase configuration" + "Ready to submit" suites green (12 tests).
+> What is left is portal-only and cannot be done from code — see the manual
+> checklist at the bottom.
+
 Audited against `main`. Guidelines in this skill were verified August 2026, so
 re-check anything dated at
 <https://developer.apple.com/app-store/review/guidelines/>.
@@ -125,14 +137,14 @@ required elements, listed in the checklist below.
 
 | Item | Status |
 |---|---|
-| Auth backend reachable | **GONE — blocks review (2.1(a))** |
-| Privacy manifest complete | **Missing FileTimestamp — blocks upload** |
+| Auth backend reachable | Resolved — ships local-only, no server required |
+| Privacy manifest complete | Resolved — FileTimestamp (C617.1) declared |
 | Terms of Use reachable in-app | Present: `ProfileScreen.swift:334`, `PaywallScreen.swift:46`, and the sign-in screen |
 | Privacy policy linked in-app | Present on the sign-in screen |
 | Account deletion in-app | Present: `ProfileScreen.swift:175` → `Store.deleteAccount()` |
 | Version identifiers | Present: marketing 1.0, build 3 |
-| Export compliance | Not declared |
-| Demo credentials | Cannot work while finding 1 stands |
+| Export compliance | Resolved — ITSAppUsesNonExemptEncryption = NO |
+| Demo credentials | Not needed — nothing to sign in to in local-only mode |
 | Support URL live | Unverified |
 | App Privacy labels | Unverified |
 | Age rating questionnaire | Unverified |

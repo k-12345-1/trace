@@ -20,11 +20,16 @@ import Foundation
 /// That is a supported state, not a broken one.
 enum SupabaseConfig {
     /// The project's API URL, from Settings, Data API.
-    static let url = "https://uksqwnfmqytwftpttbdk.supabase.co"
+    ///
+    /// Empty: the Supabase project that once lived at
+    /// `uksqwnfmqytwftpttbdk.supabase.co` no longer exists, so the app ships in
+    /// local-only mode. Restore the URL and `anonKey` together to switch
+    /// accounts back on; nothing else changes.
+    static let url = ""
 
     /// The anon, or publishable, key from the same page.
     ///
     /// The `sb_publishable_` form rather than the old JWT: same role, not a
     /// token, and it carries no claims to inspect.
-    static let anonKey = "sb_publishable_FYBUdavq73PfEobeGUp-Xw_8Ckk9aP7"
+    static let anonKey = ""
 }

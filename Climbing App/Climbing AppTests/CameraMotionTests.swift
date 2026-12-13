@@ -196,11 +196,16 @@ struct CameraMotionTests {
 @Suite("Supabase configuration")
 struct SupabaseConfigTests {
 
-    /// The URL is set, so the moment a key lands the app has a server.
-    @Test("The project URL is set and is https")
-    func theURLIsSet() {
-        #expect(SupabaseConfig.url.hasPrefix("https://"))
-        #expect(SupabaseConfig.url.contains(".supabase.co"))
+    /// Shipped empty on purpose: the project that once answered is gone, so the
+    /// app runs local-only rather than sending a climber at a dead host. If a URL
+    /// is ever set it must be https, because the configured check demands it.
+    @Test("The project ships local-only, or https if set")
+    func theURLIsLocalOrHTTPS() {
+        if SupabaseConfig.url.isEmpty {
+            #expect(!AuthClient.isConfigured)
+        } else {
+            #expect(SupabaseConfig.url.hasPrefix("https://"))
+        }
     }
 
     /// The service role key bypasses every policy and anyone can pull it out of
@@ -243,7 +248,7 @@ struct SupabaseConfigTests {
         #expect(!AuthClient.isConfigured)
         AuthClient.config = .init(url: "", anonKey: "some-key")
         #expect(!AuthClient.isConfigured)
-        AuthClient.config = .init(url: SupabaseConfig.url, anonKey: "some-key")
+        AuthClient.config = .init(url: "https://example.supabase.co", anonKey: "some-key")
         #expect(AuthClient.isConfigured)
     }
 }

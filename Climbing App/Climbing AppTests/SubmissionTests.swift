@@ -239,14 +239,15 @@ struct AccountRequiredTests {
                 "the skip control is back in the auth screens")
     }
 
-    /// With a server configured, `AppEntry` shows `WelcomeScreen` and never
-    /// `LocalStartScreen`, so the credential form is the whole front door. If
-    /// this were ever false the local screen would be the way in again, and the
-    /// test above would be measuring a file nobody reaches.
-    @Test("Accounts are configured, so the credential form is the front door")
-    func accountsAreOn() {
-        #expect(AuthClient.isConfigured,
-                "with no server the local start screen is the way in and the account is optional")
+    /// The project ships local-only: the Supabase backend is gone, so `AppEntry`
+    /// shows `LocalStartScreen` and the account is optional. That is what Apple
+    /// needs under 5.1.1 — an app that measures on the device may not force
+    /// registration. Restore `SupabaseConfig` and this flips back, and the
+    /// credential form becomes the front door again.
+    @Test("No server, so the account-free start screen is the front door")
+    func shipsLocalOnly() {
+        #expect(!AuthClient.isConfigured,
+                "a backend is configured; the credential form, not the local start screen, is now the way in")
     }
 
     /// And an account, once made, is a full one. This is the other half of the
