@@ -1137,62 +1137,121 @@ enum BetaEngine {
         // Experiment: keep the pick even when settle says the foot is short.
         _ = settled.leftFootReaches; _ = settled.rightFootReaches
 
-        let ls = CGPoint(x: neck.x - half, y: neck.y)
-        let rs = CGPoint(x: neck.x + half, y: neck.y)
-        let head = CGPoint(x: neck.x, y: neck.y - shape.headRadius * span * 1.6)
+        // A limb folded past its cap is a stance this body cannot hold, and
+        // the answer used to be to delete it. Deleting a stance welds the two
+        // steps either side of it into one, so the climber moved two and three
+        // limbs at once where it had moved one at a time. Measured: 55.6 per
+        // cent of steps moved a single limb against 61.7 before the rigid body
+        // went in, and the gap was these deletions.
+        //
+        // A folded limb means the body is in the wrong place, not that the
+        // stance is impossible: the hands and feet are on their holds either
+        // way. So move the body instead. The hips rise or drop until the near
+        // arm and the near leg both clear their caps, and the stance is kept.
+        let baseNeck = neck, baseHips = hips
+        func build(_ dy: Double) -> Pose {
+            let neck = CGPoint(x: baseNeck.x, y: baseNeck.y + dy)
+            let hips = CGPoint(x: baseHips.x, y: baseHips.y + dy)
+            let ls = CGPoint(x: neck.x - half, y: neck.y)
+            let rs = CGPoint(x: neck.x + half, y: neck.y)
+            let head = CGPoint(x: neck.x, y: neck.y - shape.headRadius * span * 1.6)
 
-        // Joints by two bones: an arm shorter than its reach bends, and
-        // the elbow sits where the upper arm and forearm meet, outward
-        // from the body and down. A straight arm bows out a hair so it
-        // still reads as an arm and not a line.
-        func elbow(_ hand: CGPoint, _ shoulder: CGPoint, out: Double) -> CGPoint {
-            Self.twoLink(from: shoulder, to: hand,
-                         first: shape.upperArm * span, second: shape.forearm * span,
-                         out: out, lean: 0.6, tightest: tightestElbow)
+            // Joints by two bones: an arm shorter than its reach bends, and
+            // the elbow sits where the upper arm and forearm meet, outward
+            // from the body and down. A straight arm bows out a hair so it
+            // still reads as an arm and not a line.
+            func elbow(_ hand: CGPoint, _ shoulder: CGPoint, out: Double) -> CGPoint {
+                Self.twoLink(from: shoulder, to: hand,
+                             first: shape.upperArm * span, second: shape.forearm * span,
+                             out: out, lean: 0.6, tightest: tightestElbow)
+            }
+
+            func foot(_ pick: (offset: Int, element: CGPoint)?, side: Double) -> (CGPoint, Bool) {
+                if let pick { return (pick.element, true) }
+                // But always under the hips, by at least a short leg.
+                let drop = hips.y + smearDrop * span
+                let least = hips.y + leastSmear
+                // The mat is the hard limit. Keeping the foot a short leg below
+                // the hips mattered more than the floor did, so on a body that
+                // sat low the smear went through it.
+                let y = min(max(min(drop, floorY), least), floorY)
+                return (CGPoint(x: hips.x + side * smearOut * span, y: y), false)
+            }
+            let (lf, lfi) = foot(leftPick, side: -1)
+            let (rf, rfi) = foot(rightPick, side: 1)
+
+            // Knees bend out to the side and up, the frog of a climber's legs.
+            // Solved from the hip the leg hangs off, not from the midpoint
+            // between them, so the drawn thigh is the thigh's own length.
+            let hipHalf = shape.hipWidth * span / 2
+            let lHip = CGPoint(x: hips.x - hipHalf, y: hips.y)
+            let rHip = CGPoint(x: hips.x + hipHalf, y: hips.y)
+            func knee(_ f: CGPoint, from hip: CGPoint, side: Double) -> CGPoint {
+                Self.twoLink(from: hip, to: f,
+                             first: shape.thigh * span, second: shape.shin * span,
+                             out: side, lean: -0.5, tightest: tightestKnee)
+            }
+
+            // The hand stays on its hold. Pulling the contact in to the arm's
+            // reach kept the bones honest and took the hand off the hold, which
+            // is the one thing a stance is for. The shoulders were moved to the
+            // hands instead, above; where even that cannot reach, `twoLink`
+            // keeps the bones their own length and the gap shows, and
+            // `armMayStretch` drops the plan before such a stance is drawn.
+            let lh = leftHand, rh = rightHand
+            let lfc = lf, rfc = rf
+            return Pose(leftHand: lh, rightHand: rh,
+                        leftElbow: elbow(lh, ls, out: -1), rightElbow: elbow(rh, rs, out: 1),
+                        leftShoulder: ls, rightShoulder: rs,
+                        head: head, hips: hips, leftHip: lHip, rightHip: rHip,
+                        leftKnee: knee(lfc, from: lHip, side: -1),
+                        rightKnee: knee(rfc, from: rHip, side: 1),
+                        leftFoot: lfc, rightFoot: rfc,
+                        leftFootOnHold: lfi, rightFootOnHold: rfi)
         }
 
-        func foot(_ pick: (offset: Int, element: CGPoint)?, side: Double) -> (CGPoint, Bool) {
-            if let pick { return (pick.element, true) }
-            // But always under the hips, by at least a short leg.
-            let drop = hips.y + smearDrop * span
-            let least = hips.y + leastSmear
-            // The mat is the hard limit. Keeping the foot a short leg below
-            // the hips mattered more than the floor did, so on a body that
-            // sat low the smear went through it.
-            let y = min(max(min(drop, floorY), least), floorY)
-            return (CGPoint(x: hips.x + side * smearOut * span, y: y), false)
+        let aU = shape.upperArm * span, aF = shape.forearm * span
+        let armShut = (aU * aU + aF * aF
+                       - 2 * aU * aF * cos(tightestElbow * .pi / 180)).squareRoot()
+        let tT = shape.thigh * span, sS = shape.shin * span
+        let legShut = (tT * tT + sS * sS
+                       - 2 * tT * sS * cos(tightestKnee * .pi / 180)).squareRoot()
+        func folded(_ s: Pose) -> Bool {
+            let l = hypot(s.leftShoulder.x - s.leftHand.x, s.leftShoulder.y - s.leftHand.y)
+            let r = hypot(s.rightShoulder.x - s.rightHand.x, s.rightShoulder.y - s.rightHand.y)
+            if Swift.min(l, r) < armShut { return true }
+            let lf = hypot(s.leftHip.x - s.leftFoot.x, s.leftHip.y - s.leftFoot.y)
+            let rf = hypot(s.rightHip.x - s.rightFoot.x, s.rightHip.y - s.rightFoot.y)
+            return Swift.min(lf, rf) < legShut
         }
-        let (lf, lfi) = foot(leftPick, side: -1)
-        let (rf, rfi) = foot(rightPick, side: 1)
-
-        // Knees bend out to the side and up, the frog of a climber's legs.
-        // Solved from the hip the leg hangs off, not from the midpoint
-        // between them, so the drawn thigh is the thigh's own length.
-        let hipHalf = shape.hipWidth * span / 2
-        let lHip = CGPoint(x: hips.x - hipHalf, y: hips.y)
-        let rHip = CGPoint(x: hips.x + hipHalf, y: hips.y)
-        func knee(_ f: CGPoint, from hip: CGPoint, side: Double) -> CGPoint {
-            Self.twoLink(from: hip, to: f,
-                         first: shape.thigh * span, second: shape.shin * span,
-                         out: side, lean: -0.5, tightest: tightestKnee)
+        // A foot never ends up higher above the hips than a high step, which
+        // is what the drawn figure is read against. A lift that buys a knee by
+        // raising a foot over the hips is not a repair.
+        // Both feet, not just the ones on holds. A smear is placed from the
+        // hips and then clamped to the floor, so a body settled below the
+        // floor line gets smears drawn ABOVE its own hips, which is the same
+        // defect seen from the other end. Checking only the held feet let the
+        // repair push the body down into exactly that.
+        func stepsTooHigh(_ s: Pose) -> Bool {
+            let line = s.hips.y + highestFoot * span
+            return s.leftFoot.y < line || s.rightFoot.y < line
         }
-
-        // The hand stays on its hold. Pulling the contact in to the arm's
-        // reach kept the bones honest and took the hand off the hold, which
-        // is the one thing a stance is for. The shoulders were moved to the
-        // hands instead, above; where even that cannot reach, `twoLink`
-        // keeps the bones their own length and the gap shows, and
-        // `armMayStretch` drops the plan before such a stance is drawn.
-        let lh = leftHand, rh = rightHand
-        let lfc = lf, rfc = rf
-        return Pose(leftHand: lh, rightHand: rh,
-                    leftElbow: elbow(lh, ls, out: -1), rightElbow: elbow(rh, rs, out: 1),
-                    leftShoulder: ls, rightShoulder: rs,
-                    head: head, hips: hips, leftHip: lHip, rightHip: rHip,
-                    leftKnee: knee(lfc, from: lHip, side: -1),
-                    rightKnee: knee(rfc, from: rHip, side: 1),
-                    leftFoot: lfc, rightFoot: rfc,
-                    leftFootOnHold: lfi, rightFootOnHold: rfi)
+        // One repair for both: a folded limb and a foot above the high step
+        // are each the body sitting somewhere it should not, and each is
+        // answered by moving it.
+        func wrong(_ s: Pose) -> Bool { folded(s) || stepsTooHigh(s) }
+        let first = build(0)
+        if !wrong(first) { return first }
+        // Out from where it settled, both ways, nearest first.
+        var lift = 0.01 * span
+        while lift <= 0.6 * span {
+            for dy in [lift, -lift] {
+                let moved = build(dy)
+                if !wrong(moved) { return moved }
+            }
+            lift += 0.01 * span
+        }
+        return first
     }
 
     /// Whether a foot can be on a hold given where the hands put the body:
