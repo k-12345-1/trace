@@ -726,11 +726,25 @@ struct RouteDetailScreen: View {
                         // outlined and a little faded; an answer the climber
                         // has given is filled in, because the difference
                         // between the two is the whole point of asking.
+                        // Which of them the plan stands on, in the same
+                        // words the numbers use: a hand hold is plain, a
+                        // foot hold carries the print. A climber reading
+                        // the types needs to know which holds are under
+                        // them, and the type of a foot hold is read
+                        // differently from the type of a hand hold.
+                        let footSet = Set(line?.feet ?? [])
                         ForEach(Array(live.holds.enumerated()), id: \.offset) { i, hold in
                             let said = live.kind(at: i)
                             let kind = said ?? (guessedKinds.indices.contains(i) ? guessedKinds[i] : nil)
+                            let forFoot = footSet.contains(hold)
                             if let kind {
-                                Text(kind.label)
+                                HStack(spacing: 3) {
+                                    if forFoot {
+                                        Image(systemName: "shoeprints.fill")
+                                            .font(Theme.mono(8, weight: .bold))
+                                    }
+                                    Text(kind.label)
+                                }
                                     .font(Theme.mono(9, weight: said == nil ? .medium : .bold))
                                     .foregroundStyle(said == nil ? Theme.ink.opacity(0.8) : Theme.chalk)
                                     .padding(.horizontal, 5).padding(.vertical, 2)
@@ -743,7 +757,7 @@ struct RouteDetailScreen: View {
                                               y: r.minY + (hold.midY + hold.height / 2) * r.height + 9)
                                     .onTapGesture { naming = i }
                                     .accessibilityLabel(
-                                        "\(kind.label)\(said == nil ? ", a guess" : ""). Tap to change.")
+                                        "\(kind.label)\(forFoot ? ", a foot hold" : "")\(said == nil ? ", a guess" : ""). Tap to change.")
                             }
                         }
                     }
