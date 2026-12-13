@@ -116,11 +116,11 @@ enum FigureGeometry {
         let acrossLen = max(hypot(across.x, across.y), 0.001)
         let ax = across.x / acrossLen, ay = across.y / acrossLen
 
-        // Two hip joints, a hip's width apart, square to the shoulders. The
-        // legs hang off these and not off the midpoint between them.
-        let hipHalf = max(4, unit * shape.hipWidth / 2)
-        let lHip = CGPoint(x: hp.x - ax * hipHalf, y: hp.y - ay * hipHalf)
-        let rHip = CGPoint(x: hp.x + ax * hipHalf, y: hp.y + ay * hipHalf)
+        // The two hip joints come from the pose now. They used to be worked
+        // out again here, which meant the thigh was drawn from one point and
+        // solved from another, and the drawn bone was not the solved one.
+        let lHip = at(pose.leftHip), rHip = at(pose.rightHip)
+        let hipHalf = max(4, CGFloat(hypot(rHip.x - lHip.x, rHip.y - lHip.y) / 2))
 
         var out: [Part] = []
         // Legs, each from its own hip.

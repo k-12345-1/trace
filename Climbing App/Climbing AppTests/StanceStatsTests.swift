@@ -84,8 +84,14 @@ struct StanceStatsTests {
         func add(_ k: String, _ v: Double) { m[k, default: []].append(v) }
         add("elbow angle", angle(at: p.leftElbow, p.leftShoulder, p.leftHand))
         add("elbow angle", angle(at: p.rightElbow, p.rightShoulder, p.rightHand))
-        add("knee angle", angle(at: p.leftKnee, p.hips, p.leftFoot))
-        add("knee angle", angle(at: p.rightKnee, p.hips, p.rightFoot))
+        // At the hip socket, not the pelvis centre. The thigh runs from the
+        // socket, so that is where the angle is: measured from the centre it
+        // is out by half a hip width, and near the fold floor, where the
+        // angle runs away with distance, that reads as a collapse the figure
+        // does not have. The climbers' quartiles above were measured the
+        // anatomical way, so this is the measure they belong to.
+        add("knee angle", angle(at: p.leftKnee, p.leftHip, p.leftFoot))
+        add("knee angle", angle(at: p.rightKnee, p.rightHip, p.rightFoot))
         let top = min(p.leftHand.y, p.rightHand.y)
         add("hips below top hand / torso", (p.hips.y - top) / torso)
         add("top hand above shoulders / torso", (sh.y - top) / torso)
@@ -96,6 +102,19 @@ struct StanceStatsTests {
         add("top hand to lowest foot / torso", (max(p.leftFoot.y, p.rightFoot.y) - top) / torso)
         add("smeared feet", Double((p.leftFootOnHold ? 0 : 1) + (p.rightFootOnHold ? 0 : 1)))
         add("torso lean deg", Double(atan2(abs(sh.x - p.hips.x), max(1e-6, p.hips.y - sh.y))) * 180 / Double.pi)
+        // DIAGNOSTIC, not an assertion. How folded each limb is drawn: the
+        // span from root to tip over the two drawn bones laid end to end.
+        // 1 is straight, 0 is shut flat. The cap at ten degrees puts the
+        // floor near 0.087, so anything at or under that is a limb drawn
+        // shut past what a joint does, and p10 says how common it is.
+        func fold(_ root: CGPoint, _ mid: CGPoint, _ tip: CGPoint) -> Double {
+            let bones = d(root, mid) + d(mid, tip)
+            return bones > 1e-9 ? d(root, tip) / bones : 1
+        }
+        add("arm fold", fold(p.leftShoulder, p.leftElbow, p.leftHand))
+        add("arm fold", fold(p.rightShoulder, p.rightElbow, p.rightHand))
+        add("leg fold", fold(p.leftHip, p.leftKnee, p.leftFoot))
+        add("leg fold", fold(p.rightHip, p.rightKnee, p.rightFoot))
         return m
     }
 
@@ -107,17 +126,31 @@ struct StanceStatsTests {
     static func summary(_ xs: [Double]) -> String {
         let s = xs.sorted()
         func q(_ p: Double) -> Double { s[Int(p * Double(s.count - 1))] }
-        return String(format: "n=%4d  p10=%6.2f p25=%6.2f med=%6.2f p75=%6.2f p90=%6.2f", s.count, q(0.1), q(0.25), q(0.5), q(0.75), q(0.9))
+        return String(format: "n=%4d  min=%6.3f p10=%6.2f p25=%6.2f med=%6.2f p75=%6.2f p90=%6.2f max=%6.2f",
+                      s.count, s.first ?? .nan, q(0.1), q(0.25), q(0.5), q(0.75), q(0.9), s.last ?? .nan)
     }
 
     @Test("The planner's figure stands the way real climbers stand")
     func plannerStandsLikeAClimber() throws {
         var all: [String: [Double]] = [:]
         var stances = 0
-        for (_, _, seq, _) in try Self.sequences() {
-            for p in seq.stances {
+        for (name, hex, seq, _) in try Self.sequences() {
+            for (i, p) in seq.stances.enumerated() {
                 stances += 1
-                for (k, v) in Self.measures(p) { all[k, default: []].append(contentsOf: v) }
+                let m = Self.measures(p)
+                // Say where a joint drawn past its cap actually came from.
+                // Two fixes aimed at settle and at the tween both left the
+                // minimum identical to the last digit, so neither path is
+                // the one. This names the route and stance instead.
+                for a in m["elbow angle"] ?? [] where a < BetaEngine.tightestElbow - 1 {
+                    print(String(format: "PAST CAP elbow %.2f  %@ %@ stance %d of %d",
+                                 a, name, hex, i, seq.stances.count))
+                }
+                for a in m["knee angle"] ?? [] where a < BetaEngine.tightestKnee - 1 {
+                    print(String(format: "PAST CAP knee  %.2f  %@ %@ stance %d of %d",
+                                 a, name, hex, i, seq.stances.count))
+                }
+                for (k, v) in m { all[k, default: []].append(contentsOf: v) }
             }
         }
         #expect(stances > 300)

@@ -292,6 +292,12 @@ struct Judge {
         if ProcessInfo.processInfo.environment["GAPREST"] != nil {
             GapRest.run(Array(CommandLine.arguments.dropFirst())); return
         }
+        if ProcessInfo.processInfo.environment["RESID"] != nil {
+            Residual.run(Array(CommandLine.arguments.dropFirst())); return
+        }
+        if ProcessInfo.processInfo.environment["BONES"] != nil {
+            BoneLength.run(Array(CommandLine.arguments.dropFirst())); return
+        }
         if ProcessInfo.processInfo.environment["SPANGAP"] != nil {
             SpanGap.run(Array(CommandLine.arguments.dropFirst())); return
         }
@@ -396,6 +402,18 @@ struct Judge {
         }
         if ProcessInfo.processInfo.environment["TECH"] != nil {
             Tech.run(Array(CommandLine.arguments.dropFirst())); return
+        }
+        if ProcessInfo.processInfo.environment["LEANSPREAD"] != nil {
+            LeanSpread.run(Array(CommandLine.arguments.dropFirst())); return
+        }
+        if ProcessInfo.processInfo.environment["REACH"] != nil {
+            Reach.run(Array(CommandLine.arguments.dropFirst())); return
+        }
+        if ProcessInfo.processInfo.environment["LADDERPLAN"] != nil {
+            LadderPlan.run(Array(CommandLine.arguments.dropFirst())); return
+        }
+        if ProcessInfo.processInfo.environment["ARMMIN"] != nil {
+            ArmMin.run(Array(CommandLine.arguments.dropFirst())); return
         }
         if ProcessInfo.processInfo.environment["GRIPPLAN"] != nil {
             GripPlan.run(Array(CommandLine.arguments.dropFirst())); return
