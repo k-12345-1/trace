@@ -912,10 +912,10 @@ struct ResultsScreen: View {
             ReadoutGrid {
                 Readout(label: "Entropy", value: String(format: "%.2f", climb.metrics.entropy),
                         unit: "nats", delta: entropyDelta)
-                // Per move, and a dash when there were too few moves to read.
+                // Per move, and Unknown when there were too few moves to read.
                 // The whole-climb number counted a rest as roughness.
                 Readout(label: "Smoothness",
-                        value: climb.metrics.movingJerk.map { String(format: "%.1f", $0) } ?? "—",
+                        value: climb.metrics.movingJerk.map { String(format: "%.1f", $0) } ?? "Unknown",
                         unit: climb.metrics.movingJerk == nil ? "too few moves" : "per move")
                 // Zero means MetricsEngine declined: the climb ended near where
                 // it started, so there is no straight line to compare against.
@@ -925,7 +925,7 @@ struct ResultsScreen: View {
                 // line up the wall that no boulder offers.
                 Readout(label: "Between moves",
                         value: climb.metrics.moveWaste
-                            .map { "\(Int(($0 * 100).rounded()))" } ?? "—",
+                            .map { "\(Int(($0 * 100).rounded()))" } ?? "Unknown",
                         unit: climb.metrics.moveWaste == nil ? "too few moves" : "% off the line",
                         hint: "travel not toward the next position")
                 // Which arm and over what span, because the number is neither
@@ -967,7 +967,7 @@ struct ResultsScreen: View {
                 // nothing measured from a zero.
                 Readout(label: "Weight outside feet",
                         value: climb.metrics.comOffsetFromFeet > 0
-                            ? String(format: "%.2f", climb.metrics.comOffsetFromFeet) : "—",
+                            ? String(format: "%.2f", climb.metrics.comOffsetFromFeet) : "Unknown",
                         unit: climb.metrics.comOffsetFromFeet > 0 ? "hip widths resting"
                             : climb.metrics.pauseCount > 0 ? "rest too faint to read" : "no rests")
                 // No dynamic moves is not the same as perfect timing, so it reads
@@ -989,7 +989,7 @@ struct ResultsScreen: View {
                 // unchanged; only the number of digits claimed is.
                 Readout(label: "Deadpoint",
                         value: climb.metrics.hasDynamicMoves
-                            ? String(format: "%.1f", climb.metrics.meanDeadpointError / 1000) : "—",
+                            ? String(format: "%.1f", climb.metrics.meanDeadpointError / 1000) : "Unknown",
                         unit: climb.metrics.hasDynamicMoves ? "s off" : "no dynos")
                 // Friction is bought with normal force, and normal force comes
                 // either from gravity or from a pair of contacts loaded toward
@@ -1021,7 +1021,7 @@ struct ResultsScreen: View {
                         unit: "% of the time")
                 Readout(label: "Compression",
                         value: climb.metrics.compressionFraction > 0.01
-                            ? "\(Int((climb.metrics.compressionFraction * 100).rounded()))" : "—",
+                            ? "\(Int((climb.metrics.compressionFraction * 100).rounded()))" : "None",
                         unit: climb.metrics.compressionFraction > 0.01 ? "% squeezing" : "none")
                 if let lift {
                     // A ratio, so it needs no scale and no weight. 1.4 means you

@@ -496,7 +496,7 @@ struct RouteDetailScreen: View {
 
                     MetricStrip(items: [
                         .init(value: "\(live.holds.count)", label: "Holds"),
-                        .init(value: live.grade.isEmpty ? "—" : live.grade, label: "Grade"),
+                        .init(value: live.grade.isEmpty ? "Ungraded" : live.grade, label: "Grade"),
                         .init(value: live.sent ? "Yes" : "Not yet", label: "Sent")
                     ])
                     .padding(18)

@@ -162,7 +162,9 @@ struct ClimbCardScreen: View {
     }
 
     private var bestEntropy: String {
-        guard let best = bestMeasured else { return "—" }
+        // No climb here has been measured, so there is no best to show. None
+        // rather than Unknown: nothing is missing, there is simply not one yet.
+        guard let best = bestMeasured else { return "None" }
         return String(format: "%.2f", best.metrics.entropy)
     }
 
@@ -251,7 +253,7 @@ struct ClimbCardScreen: View {
                     Readout(label: "Entropy", value: String(format: "%.2f", best.metrics.entropy),
                             unit: "H", hint: "lower is tidier")
                     Readout(label: "Smoothness",
-                            value: best.metrics.movingJerk.map { String(format: "%.1f", $0) } ?? "—",
+                            value: best.metrics.movingJerk.map { String(format: "%.1f", $0) } ?? "Unknown",
                             unit: best.metrics.movingJerk == nil ? "too few moves" : "per move",
                             hint: "lower is smoother")
                     Readout(label: "Static elbows",
