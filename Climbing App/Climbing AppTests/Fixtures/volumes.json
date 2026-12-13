@@ -1,0 +1,17 @@
+{
+  "note": "Volumes labelled by eye from the six wall fixtures. Pixel boxes [x, y, w, h] in each image's own full-resolution frame. A volume is a geometric shape bolted onto the wall, not a hold and not the wall's own planes: wall3 has none, only arêtes.",
+  "images": {
+    "gymwall.jpg": {"size": [1200, 900], "volumes": [[335, 523, 230, 165]]},
+    "wall2.jpg": {"size": [1206, 2094], "volumes": [
+      [310, 405, 205, 395], [175, 555, 150, 150], [690, 1025, 245, 180], [25, 1395, 265, 130]]},
+    "wall3.jpg": {"size": [1576, 2100], "volumes": []},
+    "wall4.jpg": {"size": [1575, 2099], "volumes": [
+      [40, 282, 225, 120], [838, 1545, 195, 165], [420, 1425, 185, 105], [920, 1865, 150, 125]]},
+    "wall5.jpg": {"size": [1576, 2100], "volumes": [
+      [0, 385, 285, 200], [755, 395, 80, 110], [1340, 755, 165, 280],
+      [915, 1495, 290, 265], [400, 1595, 205, 160], [1395, 1390, 180, 235]]},
+    "wall6.jpg": {"size": [1206, 1630], "volumes": [
+      [60, 685, 295, 220], [772, 452, 100, 72], [840, 865, 100, 140],
+      [1105, 935, 101, 80], [212, 975, 350, 350], [0, 880, 60, 120]]}
+  }
+}
