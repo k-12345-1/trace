@@ -737,13 +737,20 @@ struct RouteDetailScreen: View {
                             let said = live.kind(at: i)
                             let kind = said ?? (guessedKinds.indices.contains(i) ? guessedKinds[i] : nil)
                             let forFoot = footSet.contains(hold)
-                            if let kind {
+                            // A hold the shape reader could not place, which a
+                            // hold the climber added by hand always is, still
+                            // gets a label, because the label is the only way
+                            // to open the question. A volume is exactly that
+                            // case: too big and too wall-coloured to be
+                            // guessed, and the one hold the climber most
+                            // wants to name.
+                            do {
                                 HStack(spacing: 3) {
                                     if forFoot {
                                         Image(systemName: "shoeprints.fill")
                                             .font(Theme.mono(8, weight: .bold))
                                     }
-                                    Text(kind.label)
+                                    Text(kind?.label ?? "Name it")
                                 }
                                     .font(Theme.mono(9, weight: said == nil ? .medium : .bold))
                                     .foregroundStyle(said == nil ? Theme.ink.opacity(0.8) : Theme.chalk)
@@ -757,7 +764,7 @@ struct RouteDetailScreen: View {
                                               y: r.minY + (hold.midY + hold.height / 2) * r.height + 9)
                                     .onTapGesture { naming = i }
                                     .accessibilityLabel(
-                                        "\(kind.label)\(forFoot ? ", a foot hold" : "")\(said == nil ? ", a guess" : ""). Tap to change.")
+                                        "\(kind?.label ?? "Not named")\(forFoot ? ", a foot hold" : "")\(kind != nil && said == nil ? ", a guess" : ""). Tap to change.")
                             }
                         }
                     }
