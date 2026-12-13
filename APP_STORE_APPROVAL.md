@@ -1,6 +1,6 @@
 # App Store submission audit — Trace
 
-Audited 2026-12-13, revised 2026-12-13 · **0 HARD BLOCK · 1 LIKELY REJECTION · 6 RISK FLAG** (one fixed)
+Audited 2026-12-13, revised 2026-12-13 · **0 HARD BLOCK · 1 LIKELY REJECTION · 6 RISK FLAG** (three fixed in code, one left to do in App Store Connect)
 
 The static scans reported 2 HARD BLOCK, 1310 LIKELY REJECTION and 5 RISK FLAG.
 Every one of the blocks and likely rejections was checked against the file it
@@ -147,7 +147,7 @@ on a real phone, cold install, before submitting.
 Not a rejection risk by itself, recorded because it bears on the app's claims.
 See "What cannot be measured" below.
 
-### 5. 5.1.1 — the privacy manifest declares an email address the app never collects
+### 5. 5.1.1 — the privacy manifest declares an email address the app never collects. FIXED 2026-12-13
 
 `PrivacyInfo.xcprivacy` declares `NSPrivacyCollectedDataTypeEmailAddress`,
 linked to the user, for app functionality. Trace collects no email, because it
@@ -166,10 +166,13 @@ block. But the App Privacy labels on the product page have to match, and
 "Email Address, linked to you" on an app that collects nothing is both wrong and
 a worse story than the truth.
 
-**Fix:** empty the `NSPrivacyCollectedDataTypes` array, and set App Privacy to
-**Data Not Collected**.
+**Fixed:** `NSPrivacyCollectedDataTypes` is now an empty array, and the comment
+above it records why. `plutil -lint` passes.
 
-### 6. 2.3.1 / 5.1.1 — both legal documents describe an account the app does not have
+**Still to do, in App Store Connect:** set the App Privacy labels to
+**Data Not Collected**. Nothing in the repository can do that.
+
+### 6. 2.3.1 / 5.1.1 — both legal documents describe an account the app does not have. FIXED 2026-12-13
 
 The Terms and the Privacy Policy still describe the account era, in six places:
 
@@ -190,8 +193,16 @@ is precisely the impression behind the original 2.1(a) rejection.
 The documents understate the app's privacy position. Correcting them makes the
 story stronger, not weaker.
 
-**Fix:** the exact replacement wording is drafted and awaiting approval; the
-legal copy is the developer's to agree, not the auditor's to change.
+**Fixed:** all six passages were rewritten and the developer approved the
+wording. The Terms section "Your account" is now "No account"; the policy's
+account paragraph is gone rather than reworded, because the shorter list is the
+true one; "Your rights" now says we hold no personal data at all; and a version
+1.6 entry in Changes records the removal. Both documents are version 1.6, dated
+13 December 2026.
+
+Profile was changed with them, so the app does not contradict its own
+documents: the "Sign out" row appears only when `AuthClient.isConfigured`, and
+"Delete account" reads "Delete everything" when there is no account to delete.
 
 ### 7. Subscription: the free allowance resets when anything is deleted
 

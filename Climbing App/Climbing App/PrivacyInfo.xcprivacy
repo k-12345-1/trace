@@ -12,24 +12,12 @@
 
 	<!-- Nothing Trace records is collected, in Apple's sense of the word: no
 	     climb, clip, wall photo, measurement or location leaves the phone.
-	     An email address exists only where an account does, and an account is
-	     held by Supabase rather than by Trace, so it is declared with the
-	     account feature it belongs to. -->
+	     An email address was declared here while Trace offered a sign-in. It
+	     has none: there is no account, no server of ours, and the only code
+	     that ever reached the network is unreachable without one. So the list
+	     is empty, and the App Privacy labels say Data Not Collected. -->
 	<key>NSPrivacyCollectedDataTypes</key>
-	<array>
-		<dict>
-			<key>NSPrivacyCollectedDataType</key>
-			<string>NSPrivacyCollectedDataTypeEmailAddress</string>
-			<key>NSPrivacyCollectedDataTypeLinked</key>
-			<true/>
-			<key>NSPrivacyCollectedDataTypeTracking</key>
-			<false/>
-			<key>NSPrivacyCollectedDataTypePurposes</key>
-			<array>
-				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-			</array>
-		</dict>
-	</array>
+	<array/>
 
 	<!-- The required-reason APIs Trace actually calls.
 	     UserDefaults: whether clips play muted, and the flag that says a

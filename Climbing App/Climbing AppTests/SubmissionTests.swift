@@ -158,7 +158,20 @@ struct SubmissionTests {
 
         #expect(prose.contains("Apple Maps"), "the place completions are undisclosed")
         #expect(prose.contains("Purchases are handled by Apple"))
-        #expect(prose.contains("Signing in sends your email address"))
+        // What the policy says about an account has to track whether there is
+        // one. This assertion used to be unconditional, which was right while
+        // Trace shipped a sign-in and wrong the moment it stopped: the policy
+        // went on describing an email address and a password being sent by an
+        // app that sends neither, and nothing here objected.
+        if AuthClient.isConfigured {
+            #expect(prose.contains("Signing in sends your email address"),
+                    "there is an account, and the policy does not say what it sends")
+        } else {
+            #expect(!prose.contains("Signing in sends your email address"),
+                    "the policy describes a sign-in this build does not have")
+            #expect(!prose.contains("the date your account was created"),
+                    "the policy claims to hold data for an account that cannot exist")
+        }
 
         // Gym logos are gone from the code, so the list of what leaves must not
         // still carry them as a thing that happens.

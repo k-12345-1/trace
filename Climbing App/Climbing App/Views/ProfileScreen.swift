@@ -47,7 +47,8 @@ struct ProfileScreen: View {
         } message: {
             Text("Your climbs stay on this phone.")
         }
-        .alert("Delete your account?", isPresented: $confirmingDelete) {
+        .alert(AuthClient.isConfigured ? "Delete your account?" : "Delete everything?",
+               isPresented: $confirmingDelete) {
             Button("Delete everything", role: .destructive) { delete() }
             Button("Cancel", role: .cancel) { }
         } message: {
@@ -156,15 +157,21 @@ struct ProfileScreen: View {
             }
             .buttonStyle(.plain)
 
-            Hairline()
+            // Signing out needs somewhere to sign back in to. With no
+            // account configured there is no session to end, and offering to
+            // end one in an app that never had one reads as a login that
+            // broke rather than a login that was removed.
+            if AuthClient.isConfigured {
+                Hairline()
 
-            Button { confirmingSignOut = true } label: {
-                row(icon: AnyView(Image(systemName: "xmark")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(.white)),
-                    label: "Sign out", detail: "End your session", leaving: true)
+                Button { confirmingSignOut = true } label: {
+                    row(icon: AnyView(Image(systemName: "xmark")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(.white)),
+                        label: "Sign out", detail: "End your session", leaving: true)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
 
             Hairline()
 
@@ -172,7 +179,8 @@ struct ProfileScreen: View {
                 row(icon: AnyView(Image(systemName: "xmark")
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(.white)),
-                    label: "Delete account", detail: "Permanently remove your data",
+                    label: AuthClient.isConfigured ? "Delete account" : "Delete everything",
+                    detail: "Permanently remove your data",
                     leaving: true)
             }
             .buttonStyle(.plain)
