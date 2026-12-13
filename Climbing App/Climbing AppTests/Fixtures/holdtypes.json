@@ -1,0 +1,218 @@
+{
+  "note": "Hold types labelled by eye from contact sheets of cropped holds, one sheet per route, rendered by the HOLDSHEET probe. Each route names the tap the app's own scan path was given, so a re-run sees the same holds in the same order. 'type' null means the crop cannot be labelled, and 'why' says which reason: a gym sticker the scanner took for a hold, two holds merged into one box, or a hold cut off at the frame's edge. None of those is the classifier's mistake, so they are excluded rather than counted wrong.",
+  "a_first_pass_was_thrown_away": "The first set of labels was written off a sheet that scaled every crop to fill its cell, so every hold looked the same size on the page. Size is the feature that separates a crimp from a jug, so those labels were written blind to it, and three of the smallest holds on the blue route were labelled as large ones. The sheet now draws every crop to one shared scale and these labels were written again from it. Any future sheet must keep that property or the labels it produces are worthless.",
+  "confidence": "high = unambiguous in the photograph. medium = a climber would probably agree. low = a guess, because a flat photograph cannot show how deeply a hold is incut, which is what tells a jug from a sloper. Scored both with and without the low ones.",
+  "labelled_by": "Claude, 2026-12-13, from photographs and not from the wall. A first pass that wants a climber's correction.",
+  "routes": [
+    {
+      "wall": "wall4",
+      "colour": "pink",
+      "tap": [
+        0.562,
+        0.573
+      ],
+      "holds": [
+        {
+          "i": 0,
+          "type": "jugs",
+          "confidence": "medium"
+        },
+        {
+          "i": 1,
+          "type": "jugs",
+          "confidence": "high"
+        },
+        {
+          "i": 2,
+          "type": "jugs",
+          "confidence": "high"
+        },
+        {
+          "i": 3,
+          "type": "jugs",
+          "confidence": "medium"
+        },
+        {
+          "i": 4,
+          "type": "jugs",
+          "confidence": "low"
+        },
+        {
+          "i": 5,
+          "type": "jugs",
+          "confidence": "medium"
+        },
+        {
+          "i": 6,
+          "type": "slopers",
+          "confidence": "medium"
+        },
+        {
+          "i": 7,
+          "type": null,
+          "why": "merged: two separate chips in one box"
+        },
+        {
+          "i": 8,
+          "type": "crimps",
+          "confidence": "high"
+        },
+        {
+          "i": 9,
+          "type": null,
+          "why": "edge: cut off at the frame's edge"
+        },
+        {
+          "i": 10,
+          "type": null,
+          "why": "sticker: the route's Start tag"
+        }
+      ]
+    },
+    {
+      "wall": "wall4",
+      "colour": "blue",
+      "tap": [
+        0.761,
+        0.88
+      ],
+      "holds": [
+        {
+          "i": 0,
+          "type": "jugs",
+          "confidence": "medium"
+        },
+        {
+          "i": 1,
+          "type": "slopers",
+          "confidence": "medium"
+        },
+        {
+          "i": 2,
+          "type": "slopers",
+          "confidence": "medium"
+        },
+        {
+          "i": 3,
+          "type": "slopers",
+          "confidence": "low"
+        },
+        {
+          "i": 4,
+          "type": "jugs",
+          "confidence": "medium"
+        },
+        {
+          "i": 5,
+          "type": "jugs",
+          "confidence": "medium"
+        },
+        {
+          "i": 6,
+          "type": "pinches",
+          "confidence": "low"
+        },
+        {
+          "i": 7,
+          "type": "crimps",
+          "confidence": "medium"
+        },
+        {
+          "i": 8,
+          "type": "crimps",
+          "confidence": "medium"
+        },
+        {
+          "i": 9,
+          "type": null,
+          "why": "edge: cut off at the frame's edge"
+        }
+      ]
+    },
+    {
+      "wall": "wall4",
+      "colour": "green",
+      "tap": [
+        0.17,
+        0.475
+      ],
+      "holds": [
+        {
+          "i": 0,
+          "type": null,
+          "why": "merged: several holds in one box"
+        },
+        {
+          "i": 1,
+          "type": "slopers",
+          "confidence": "medium"
+        },
+        {
+          "i": 2,
+          "type": "slopers",
+          "confidence": "medium"
+        },
+        {
+          "i": 3,
+          "type": "crimps",
+          "confidence": "low"
+        },
+        {
+          "i": 4,
+          "type": "slopers",
+          "confidence": "medium"
+        },
+        {
+          "i": 5,
+          "type": "crimps",
+          "confidence": "medium"
+        },
+        {
+          "i": 6,
+          "type": "crimps",
+          "confidence": "low"
+        }
+      ]
+    },
+    {
+      "wall": "wall4",
+      "colour": "yellow",
+      "tap": [
+        0.181,
+        0.675
+      ],
+      "holds": [
+        {
+          "i": 0,
+          "type": "jugs",
+          "confidence": "high"
+        },
+        {
+          "i": 1,
+          "type": null,
+          "why": "merged: two holds in one box"
+        },
+        {
+          "i": 2,
+          "type": "pinches",
+          "confidence": "medium"
+        },
+        {
+          "i": 3,
+          "type": "crimps",
+          "confidence": "low"
+        },
+        {
+          "i": 4,
+          "type": null,
+          "why": "sticker: the route's Finish tag"
+        },
+        {
+          "i": 5,
+          "type": null,
+          "why": "sticker: the V6 grade tag"
+        }
+      ]
+    }
+  ]
+}

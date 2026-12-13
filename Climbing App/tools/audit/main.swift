@@ -421,6 +421,12 @@ struct Judge {
         if ProcessInfo.processInfo.environment["KINDS"] != nil {
             HoldKinds.run(Array(CommandLine.arguments.dropFirst())); return
         }
+        if ProcessInfo.processInfo.environment["HOLDSCORE"] != nil {
+            HoldScore.run(Array(CommandLine.arguments.dropFirst())); return
+        }
+        if ProcessInfo.processInfo.environment["HOLDSHEET"] != nil {
+            HoldSheet.run(Array(CommandLine.arguments.dropFirst())); return
+        }
         if ProcessInfo.processInfo.environment["TAPSCAN"] != nil {
             TapScan.run(Array(CommandLine.arguments.dropFirst())); return
         }
