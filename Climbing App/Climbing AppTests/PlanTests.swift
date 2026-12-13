@@ -240,4 +240,27 @@ struct SpanTests {
         #expect(sized.span <= 0.8 * BetaEngine.spanOverWall.upperBound + 1e-9)
         #expect(sized.span >= 0.8 * BetaEngine.spanOverWall.lowerBound - 1e-9)
     }
+
+    /// The same hold takes a hand, and later a foot.
+    ///
+    /// A ladder has nothing on it but hand holds, so the feet have no
+    /// choice but to use them: you step on what you pulled on, once you
+    /// are above it. The route drawing marks every hold a foot goes to,
+    /// and it used to read `line.feet`, which is the holds ONLY a foot
+    /// goes to and on a route like this is empty. So the print appeared
+    /// on nothing, on a route climbed entirely on shared holds.
+    @Test func aHoldTakesBothAHandAndAFoot() throws {
+        var holds: [CGRect] = []
+        for i in 0..<8 { holds.append(hold(i % 2 == 0 ? 0.42 : 0.58, 0.85 - Double(i) * 0.09)) }
+        let line = try #require(LineEngine.read(holds: holds, starts: [0, 1], finishes: [7]))
+        let plan = try #require(BetaEngine.read(line: line, shape: .average)?.plan)
+
+        let byHand = Set(plan.states.flatMap { [$0.leftHand, $0.rightHand] })
+        let byFoot = Set(plan.states.flatMap { [$0.leftFoot, $0.rightFoot] }.filter { $0 >= 0 })
+        #expect(!byHand.intersection(byFoot).isEmpty,
+                "hands \(byHand.sorted()), feet \(byFoot.sorted())")
+        // And the foot-only set is the wrong thing to have asked: there is
+        // no hold here that is for feet alone.
+        #expect(line.feet.isEmpty)
+    }
 }

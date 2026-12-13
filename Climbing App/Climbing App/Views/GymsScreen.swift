@@ -726,13 +726,37 @@ struct RouteDetailScreen: View {
                         // outlined and a little faded; an answer the climber
                         // has given is filled in, because the difference
                         // between the two is the whole point of asking.
-                        // Which of them the plan stands on, in the same
-                        // words the numbers use: a hand hold is plain, a
-                        // foot hold carries the print. A climber reading
-                        // the types needs to know which holds are under
-                        // them, and the type of a foot hold is read
-                        // differently from the type of a hand hold.
-                        let footSet = Set(line?.feet ?? [])
+                        //
+                        // A hold a foot goes to carries the print. A hold
+                        // the hands use is numbered, so one that does both
+                        // work shows a number and a print together, which
+                        // is how the drawing says so without a third mark.
+                        //
+                        // Which holds a foot goes to, taken from the plan
+                        // rather than from `line.feet`. The two are not the
+                        // same thing: `line.feet` is the holds ONLY a foot
+                        // goes to, and a route uses the same hold for both
+                        // more often than not, because you step on what you
+                        // have pulled on once you are above it. Reading the
+                        // foot-only set here put the print on the chips and
+                        // took it off every hold that does both work, which
+                        // is the half a climber most needs marked.
+                        //
+                        // The planner already had this right: a foot may go
+                        // to any hold but the two a hand is on at that
+                        // moment. With no plan there is nothing better than
+                        // the foot-only set.
+                        let footSet: Set<CGRect> = {
+                            guard let line else { return [] }
+                            var out = Set(line.feet)
+                            for p in seq?.plan?.states ?? [] {
+                                for i in [p.leftFoot, p.rightFoot]
+                                where line.holds.indices.contains(i) {
+                                    out.insert(line.holds[i])
+                                }
+                            }
+                            return out
+                        }()
                         ForEach(Array(live.holds.enumerated()), id: \.offset) { i, hold in
                             let said = live.kind(at: i)
                             let kind = said ?? (guessedKinds.indices.contains(i) ? guessedKinds[i] : nil)
