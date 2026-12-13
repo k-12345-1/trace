@@ -274,7 +274,15 @@ struct SubscriptionScreen: View {
                     MetricStrip(items: [
                         .init(value: billing.isPro ? "Pro" : "Free", label: "Plan"),
                         .init(value: billing.isComped ? "Comped"
-                                     : billing.activePriceText ?? (billing.isPro ? billing.priceText : nil) ?? "—",
+                                     // Two different silences, said differently.
+                                     // Nobody on the free plan is charged, so
+                                     // the price is None. Somebody paying whose
+                                     // price the store has not handed over is
+                                     // Unknown, which is the truth rather than
+                                     // a figure invented to fill the slot.
+                                     : billing.activePriceText
+                                       ?? (billing.isPro ? billing.priceText : "None")
+                                       ?? "Unknown",
                               label: billing.activePeriodText.map { "Price a \($0)" } ?? "Price"),
                         // What is left, not what was used. A count of three
                         // beside a plan reads as a cap of three.
