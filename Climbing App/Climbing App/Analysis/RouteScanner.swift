@@ -1192,7 +1192,7 @@ enum RouteScanner {
     /// How far a hold may grow into the chalk touching it, in scan pixels.
     /// Far enough to take a chalked lip, short enough that a chalk streak
     /// across a panel cannot drag the hold along it.
-    static let chalkReach = 6
+    static let chalkReach = 4
     /// How far off the line from the hold's colour to white a pixel may sit
     /// and still be that colour under chalk. Wide enough for the hue to
     /// wander as the dusting thickens, tight enough that another hold's
