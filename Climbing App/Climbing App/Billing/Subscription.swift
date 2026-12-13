@@ -265,16 +265,23 @@ final class Subscription: ObservableObject {
     // MARK: Display
 
     /// The price as the App Store formats it, in the person's own currency.
-    /// The hard-coded fallbacks are only ever seen offline.
-    func price(_ plan: Plan) -> String {
-        products[plan]?.displayPrice ?? (plan == .yearly ? "$30.00" : "$4.99")
-    }
+    ///
+    /// Nil when the store has not handed the products over. There used to be
+    /// hard-coded dollar figures here, on the reasoning that an offer with no
+    /// price on it is worse than an offer with a stale one. That is true in
+    /// the United States and wrong everywhere else: the fallback renders in
+    /// the wrong currency for most of the world, and a wrong price on a
+    /// subscription screen is what guideline 3.1.2 is about. The button is
+    /// disabled in this state and the screen already says the prices could
+    /// not be loaded, so showing nothing costs a sale that could not have
+    /// happened anyway.
+    func price(_ plan: Plan) -> String? { products[plan]?.displayPrice }
 
     func period(_ plan: Plan) -> String {
         plan == .yearly ? "year" : "month"
     }
 
-    var priceText: String { price(plan) }
+    var priceText: String? { price(plan) }
     var periodText: String { period(plan) }
 
     /// What the Subscription screen says, which is what is being paid for
@@ -282,7 +289,7 @@ final class Subscription: ObservableObject {
     /// monthly plan was shown the yearly price, because the paywall opens on
     /// yearly and nothing reset it afterwards.
     var activePlanName: String { active.map { $0.plan.title } ?? "Trace Pro" }
-    var activePriceText: String? { active.map { price($0.plan) } }
+    var activePriceText: String? { active.flatMap { price($0.plan) } }
     var activePeriodText: String? { active.map { period($0.plan) } }
 
     /// When it renews, as a date a person reads. Nil when the store has not
@@ -298,8 +305,13 @@ final class Subscription: ObservableObject {
     /// What a year costs when paid monthly, so the yearly saving is a number
     /// rather than a claim. Nil when the two prices are not comparable.
     var yearlySaving: Int? {
+        // Nil, not 50. The old fallback worked out the saving from the two
+        // hard-coded dollar figures, so a phone that could not reach the
+        // store showed a discount claim computed from prices it was not
+        // being offered. A saving is a comparison of two real prices or it
+        // is nothing. The paywall already draws this only when it is there.
         guard let m = products[.monthly]?.price, let y = products[.yearly]?.price else {
-            return 50   // 4.99 × 12 = 59.88 against 30.00, offline fallback
+            return nil
         }
         let full = m * 12
         guard full > y, full > 0 else { return nil }
@@ -308,7 +320,10 @@ final class Subscription: ObservableObject {
 
     /// The yearly price said per month, which is how people compare the two.
     var yearlyPerMonth: String? {
-        guard let y = products[.yearly] else { return "$2.50" }
+        // Same rule as the price itself: no product, no figure. The format
+        // style belongs to the product too, so without one there is not even
+        // a currency to render this in.
+        guard let y = products[.yearly] else { return nil }
         return y.priceFormatStyle.format(y.price / 12)
     }
 }

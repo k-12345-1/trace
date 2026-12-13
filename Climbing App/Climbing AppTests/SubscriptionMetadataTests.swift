@@ -29,17 +29,28 @@ struct SubscriptionMetadataTests {
                 ["co.traceclimb.pro.monthly", "co.traceclimb.pro.yearly"])
     }
 
-    /// A price is shown whether or not the store answered, so the screen is
-    /// never a subscription offer with no price on it.
-    @Test("There is a price and a period even before the store answers")
+    /// No price until the store gives one.
+    ///
+    /// This test used to assert the opposite, that a figure always showed, so
+    /// that the screen was never an offer without a price. The figure it was
+    /// asserting was a hard-coded dollar amount, which is the right price in
+    /// one storefront and the wrong currency in all the others. The period is
+    /// still known without the store, because it is the product's own
+    /// definition rather than anything priced.
+    @Test("There is no price before the store answers, but there is a period")
     @MainActor
     func priceWithoutTheStore() {
         let billing = Subscription.shared
         for plan in Subscription.Plan.allCases {
-            #expect(!billing.price(plan).isEmpty)
-            #expect(billing.price(plan).contains("$"))
+            #expect(billing.price(plan) == nil)
             #expect(["year", "month"].contains(billing.period(plan)))
         }
+        // The two figures worked out from the prices go with them. A saving
+        // and a per-month cost are both claims about money, and a claim about
+        // money with no price behind it is the thing 3.1.2 is for.
+        #expect(billing.yearlySaving == nil)
+        #expect(billing.yearlyPerMonth == nil)
+        #expect(billing.priceText == nil)
     }
 
     /// Nobody is Pro without either paying or being on the comp list, and the

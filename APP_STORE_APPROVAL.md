@@ -1,6 +1,6 @@
 # App Store submission audit — Trace
 
-Audited 2026-12-13 · **0 HARD BLOCK · 0 LIKELY REJECTION · 4 RISK FLAG**
+Audited 2026-12-13 · **0 HARD BLOCK · 0 LIKELY REJECTION · 3 RISK FLAG** (one fixed)
 
 The static scans reported 2 HARD BLOCK, 1310 LIKELY REJECTION and 5 RISK FLAG.
 Every one of the blocks and likely rejections was checked against the file it
@@ -77,31 +77,33 @@ on, and at that point demo credentials become mandatory again.
 
 ## RISK FLAG
 
-### 1. 3.1.2 — the paywall can show a US price in a non-US storefront
+### 1. 3.1.2 — invented prices. FIXED 2026-12-13
 
-**Evidence:** `Climbing App/Climbing App/Billing/Subscription.swift:270`
+**Was:** three hardcoded figures rendered whenever the App Store returned no
+products, in whatever storefront the person was in.
 
-```swift
-products[plan]?.displayPrice ?? (plan == .yearly ? "$30.00" : "$4.99")
-```
+| Site | Was | Now |
+|---|---|---|
+| `Subscription.swift` `price(_:)` | `"$30.00"` / `"$4.99"` | nil |
+| `Subscription.swift` `yearlySaving` | `50` | nil |
+| `Subscription.swift` `yearlyPerMonth` | `"$2.50"` | nil |
 
-**Why it matters:** `displayPrice` is right, and the fallback is only reached
-when the App Store hands back no products. In that state the paywall still
-renders a price, and in a non-US storefront it is the wrong currency and
-possibly the wrong number. A reviewer who opens the paywall offline, or during
-a StoreKit hiccup, sees a hardcoded USD figure. Price accuracy is the part of
-3.1.2 that gets cited.
+`price(_:)` and `priceText` became optional and the four call sites were
+updated. Both paywall rows already drew their subtitle and badge through
+`if let`, so removing the figures needed no change there. The disclosure
+sentence now names the charge only when the store has given one, reading
+"Billed through your Apple ID." instead of naming an amount Trace made up.
+`ProfileScreen.swift:277` was unwrapped without changing its copy.
 
-**Mitigating:** the Subscribe button is disabled in that state, and the screen
-already says "Trace could not load its prices from the App Store. Nothing has
-been charged." So nobody is charged a wrong price; the exposure is the figure
-being on screen at all.
+The saving mattered as much as the price: the old fallback computed "Save 50%"
+from the two hardcoded dollar amounts, so a phone that could not reach the
+store showed a discount claim derived from prices it was not being offered.
 
-**Fix:** show nothing rather than a guess.
-
-```swift
-func price(_ plan: Plan) -> String { products[plan]?.displayPrice ?? "—" }
-```
+**Verified:** 611 tests pass, and the test that used to assert a price is
+always shown now asserts the opposite, with the reason recorded in it. On
+device with the scheme's `Trace.storekit` configuration the paywall is
+unchanged: real prices, a real saving, the full disclosure, Terms, Privacy and
+Restore.
 
 ### 2. 3.1.2 — IAP review screenshots and the EULA link
 

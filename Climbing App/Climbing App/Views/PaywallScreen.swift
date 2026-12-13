@@ -160,9 +160,11 @@ struct PaywallScreen: View {
                 Spacer(minLength: 8)
 
                 VStack(alignment: .trailing, spacing: 3) {
-                    Text(billing.price(plan))
-                        .font(Theme.serif(20, .semibold))
-                        .foregroundStyle(Theme.ink)
+                    if let shown = billing.price(plan) {
+                        Text(shown)
+                            .font(Theme.serif(20, .semibold))
+                            .foregroundStyle(Theme.ink)
+                    }
                     if plan == .yearly, let saving = billing.yearlySaving {
                         Text("Save \(saving)%")
                             .font(Theme.ui(11, .semibold))
@@ -262,7 +264,12 @@ struct PaywallScreen: View {
     /// charged, how often, that it renews, and how to stop it.
     private var smallprint: some View {
         VStack(spacing: 12) {
-            Text("Billed through your Apple ID at \(billing.priceText) each \(billing.periodText). It renews on its own until you turn renewal off, which you can do at any time in Settings under your name, then Subscriptions. Turning it off at least a day before the next charge stops that charge. Cancelling never touches anything already on your phone.")
+            // Names the charge when the store has given one, and stays quiet
+            // about the amount when it has not, rather than naming a figure
+            // this app made up.
+            let charge = billing.priceText.map { "Billed through your Apple ID at \($0) each \(billing.periodText)." }
+                ?? "Billed through your Apple ID."
+            Text("\(charge) It renews on its own until you turn renewal off, which you can do at any time in Settings under your name, then Subscriptions. Turning it off at least a day before the next charge stops that charge. Cancelling never touches anything already on your phone.")
                 .font(Theme.ui(13.5))
                 .foregroundStyle(Theme.ink2)
                 .lineSpacing(3)

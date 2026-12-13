@@ -274,7 +274,7 @@ struct SubscriptionScreen: View {
                     MetricStrip(items: [
                         .init(value: billing.isPro ? "Pro" : "Free", label: "Plan"),
                         .init(value: billing.isComped ? "Comped"
-                                     : billing.activePriceText ?? (billing.isPro ? billing.priceText : "—"),
+                                     : billing.activePriceText ?? (billing.isPro ? billing.priceText : nil) ?? "—",
                               label: billing.activePeriodText.map { "Price a \($0)" } ?? "Price"),
                         // What is left, not what was used. A count of three
                         // beside a plan reads as a cap of three.
