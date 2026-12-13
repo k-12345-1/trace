@@ -898,12 +898,27 @@ enum BetaEngine {
                         - 2 * u * fo * cos(tightestElbow * .pi / 180)).squareRoot()
         func possible(_ p: Position) -> Bool {
             let s = pose(p)
-            // The far side only. A near-side test here rejects positions
-            // inside the search, and the search then finds no plan at all:
-            // anUnreachableTopStillPlansAsHighAsItCan and
-            // theSentencesMatchThePicture both failed on plan being nil.
-            // What cannot be drawn is dropped once the stance is solved,
-            // where it costs a stance instead of the whole route.
+            // The far side only, and measured, not assumed. Putting the near
+            // side back here is not neutral: it FIXES theSentencesMatchThe
+            // Picture, which fails without it, and it costs
+            // anUnreachableTopStillPlansAsHighAsItCan its plan, which goes
+            // nil. Two failures either way, so the trade is even and the far
+            // side stays because it is the one already measured end to end.
+            //
+            // Three ways out of that trade were tried and all were worse.
+            // Falling back to the far side for the whole route when the near
+            // side cuts too early: the sentences get their loose plan back,
+            // 2 failures again. Keeping the short strict prefix instead of
+            // returning nil: 3 failures. And the obvious one, lowering the
+            // cap, only moves the number, because the tip is nearer than any
+            // cap allows.
+            //
+            // feetFindHolds is NOT this, and not anything else on this
+            // branch. It survives the near-side gate both ways, the stance
+            // filter off, the caps back at 110 and 90, and standingLift at
+            // 0.15, 0.20 and 0.35. Whatever puts both feet on holds on main
+            // and not here, it is none of the five things this branch
+            // changed. Start somewhere else.
             return max(hypot(s.leftShoulder.x - s.leftHand.x, s.leftShoulder.y - s.leftHand.y),
                        hypot(s.rightShoulder.x - s.rightHand.x, s.rightShoulder.y - s.rightHand.y))
                 <= armLimit
