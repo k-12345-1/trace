@@ -919,9 +919,10 @@ enum BetaEngine {
             // 0.15, 0.20 and 0.35. Whatever puts both feet on holds on main
             // and not here, it is none of the five things this branch
             // changed. Start somewhere else.
-            return max(hypot(s.leftShoulder.x - s.leftHand.x, s.leftShoulder.y - s.leftHand.y),
-                       hypot(s.rightShoulder.x - s.rightHand.x, s.rightShoulder.y - s.rightHand.y))
-                <= armLimit
+            let nl = hypot(s.leftShoulder.x - s.leftHand.x, s.leftShoulder.y - s.leftHand.y)
+            let nr = hypot(s.rightShoulder.x - s.rightHand.x, s.rightShoulder.y - s.rightHand.y)
+            if min(nl, nr) < armFloor { return false }
+            return max(nl, nr) <= armLimit
         }
         //
         // And if cutting leaves almost nothing, the plan is thrown away
@@ -1133,8 +1134,8 @@ enum BetaEngine {
         neck = settled.neck
         hips = settled.hips
         // A foot the solved body cannot reach is a smear, and says so.
-        if !settled.leftFootReaches { leftPick = nil }
-        if !settled.rightFootReaches { rightPick = nil }
+        // Experiment: keep the pick even when settle says the foot is short.
+        _ = settled.leftFootReaches; _ = settled.rightFootReaches
 
         let ls = CGPoint(x: neck.x - half, y: neck.y)
         let rs = CGPoint(x: neck.x + half, y: neck.y)
