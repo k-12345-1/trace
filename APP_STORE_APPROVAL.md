@@ -1,189 +1,232 @@
 # App Store submission audit — Trace
 
-Audited 2026-12-12 · **2 HARD BLOCK** · 1 LIKELY REJECTION · 3 RISK FLAG
+Audited 2026-12-13 · **0 HARD BLOCK · 0 LIKELY REJECTION · 4 RISK FLAG**
 
-> **Resolved 2026-12-12 (same day).** Every code-fixable blocker is cleared:
-> - **1, 3, 5 (auth / forced login / demo account):** `SupabaseConfig` emptied,
->   so the app ships in local-only mode and `LocalStartScreen` is the front door.
->   No server to reach, no account forced, no demo credentials needed. Reversible.
-> - **2 (ITMS-91053):** `FileTimestamp` / `C617.1` already in `PrivacyInfo.xcprivacy`.
-> - **4 (export compliance):** `INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO`
->   added to both app build configs.
->
-> Verified: "Supabase configuration" + "Ready to submit" suites green (12 tests).
-> What is left is portal-only and cannot be done from code — see the manual
-> checklist at the bottom.
+The static scans reported 2 HARD BLOCK, 1310 LIKELY REJECTION and 5 RISK FLAG.
+Every one of the blocks and likely rejections was checked against the file it
+named, and all of them are false positives. The reasons are recorded below,
+because a future run of the same scans will report them again.
 
-Audited against `main`. Guidelines in this skill were verified August 2026, so
-re-check anything dated at
-<https://developer.apple.com/app-store/review/guidelines/>.
-
----
+Guidelines verified August 2026, re-verify at
+https://developer.apple.com/app-store/review/guidelines/
 
 ## HARD BLOCK
 
-### 1. The authentication backend no longer exists — Guideline 2.1(a)
+None found.
 
-**Evidence:** `Climbing App/Climbing App/Auth/SupabaseConfig.swift:23` points at
-a Supabase host that does not resolve:
+### Dismissed: ITMS-91055 — "C617.1 is not valid for UserDefaults"
 
-```
-host uksqwnfmqytwftpttbdk.supabase.co  ->  NXDOMAIN
-curl /auth/v1/health                   ->  HTTP 000 (DNS failure)
-```
+`Climbing App/Climbing App/PrivacyInfo.xcprivacy` declares two API types.
+`CA92.1` sits under `NSPrivacyAccessedAPICategoryUserDefaults` and `C617.1`
+under `NSPrivacyAccessedAPICategoryFileTimestamp`, which is where `C617.1`
+belongs. The scanner collects reason codes without tracking which dict each
+one came from, so it paired the second file's reason with the first file's
+category. The manifest is correct as written.
 
-Listing the Supabase account confirms it: the only project on it is
-`odtcgmcsqnkoqykjamfe`, which belongs to a different product. Trace's project is
-gone, not paused. A paused project still resolves and answers; this one does not
-exist.
+### Dismissed: ITMS-90683 — "photo library (read) API used"
 
-**Why Apple rejects it:** this *is* the rejection already received. The reviewer
-reported an error when signing in with `trace@climb.co / ClimbOn!` and when
-signing up with an Apple address. Both calls go to a host that cannot be
-reached, so no account can be created or used, by a reviewer or by anyone else.
-Resubmitting against this configuration is rejected again, with certainty.
-
-**Fix:** one of two, and the choice is a product decision, not a technical one.
-
-- **Stand the backend back up.** Create a Supabase project, apply the schema,
-  recreate the demo account, and update `SupabaseConfig`. A free project pauses
-  again after about a week of inactivity, and a paused project during review is
-  the same rejection, so this path needs a paid plan or something that keeps it
-  warm.
-- **Ship without a server.** The code already contains the way:
-  `Views/AuthScreens.swift:624`, "Starting without an account", written for
-  exactly this situation and documented there as the honest answer when nothing
-  issues accounts. It asks for a name, stores no credentials, and produces the
-  same `Account.local` the rest of the app expects. Trace keeps every
-  measurement on the device regardless, so this costs the climber nothing today.
-  It also removes the demo-credential requirement below, because there is
-  nothing to sign in to.
-
-The second is far the shorter path to an approved build, and it is reversible.
-
-**Source:** <https://developer.apple.com/app-store/review/guidelines/#performance>
-
-### 2. ITMS-91053 — file timestamp API with no privacy manifest entry
-
-**Evidence:** `Climbing App/Climbing App/Storage/GymPicture.swift:28` calls
-`attributesOfItem(atPath:)[.modificationDate]`.
-`Climbing App/Climbing App/PrivacyInfo.xcprivacy` declares only
-`NSPrivacyAccessedAPICategoryUserDefaults`.
-
-**Why Apple rejects it:** a required-reason API used without a declared reason
-fails the upload at App Store Connect. The build never reaches a human.
-
-**Fix:** add to `PrivacyInfo.xcprivacy`. The file read is the app's own picture
-in its own container, which is reason `C617.1`:
-
-```xml
-<dict>
-  <key>NSPrivacyAccessedAPIType</key>
-  <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
-  <key>NSPrivacyAccessedAPITypeReasons</key>
-  <array><string>C617.1</string></array>
-</dict>
-```
-
-**Source:** <https://developer.apple.com/documentation/bundleresources/privacy_manifest_files/describing_use_of_required_reason_api>
-
----
+Every picker in the app is SwiftUI `PhotosPicker`, and none of them passes
+`photoLibrary: .shared()`. `MainTabs.swift:452` carries a comment saying so
+deliberately. Without that argument the picker runs out of process, the app
+never gains library access, and `NSPhotoLibraryUsageDescription` is neither
+required nor useful. Adding the string would claim an access the app does not
+take.
 
 ## LIKELY REJECTION
 
-### 3. Login required before anything, with no account-free path offered — Guideline 5.1.1
+None found.
 
-**Evidence:** `Climbing App/Climbing App/Views/AuthScreens.swift:12` states it
-plainly: "There is no way past this screen without an account."
+### Dismissed: 3.1.2 — 1310 "hardcoded price string" findings
 
-**Why Apple rejects it:** 5.1.1(v) says an app may not require an account for
-features that do not depend on one. Trace scans a wall photo and measures a
-climb entirely on the device, by its own account in that same comment, so a
-reviewer can reasonably ask why those need registration.
+Every one is Swift's closure shorthand `$0`. Examples:
+`Grade.swift:24` is `let digits = rest.prefix { $0.isNumber }`, and
+`CameraController.swift:147` is `$0.maxFrameRate >= 60`. The scan matches `$`
+followed by a digit. The app's one real price comes from
+`Product.displayPrice` (see RISK FLAG 1).
 
-**Fix:** the account-free path at `AuthScreens.swift:624` already exists.
-Offering it on the first screen answers this and finding 1 together.
+### Dismissed: 2.3.10 — references to Google Play
 
-**Source:** <https://developer.apple.com/app-store/review/guidelines/#legal>
+All in `research_notes/` and `reports/`, which are competitor research. Those
+directories appear zero times in `project.pbxproj` and no `.md` from them is in
+the built bundle. They are not shipped content.
 
----
+### Dismissed: 2.1 — version identifiers not found
+
+Set as build settings rather than in a checked-in `Info.plist`:
+`MARKETING_VERSION = 1.0`, `CURRENT_PROJECT_VERSION = 3`. The built
+`Info.plist` carries `CFBundleShortVersionString 1.0` and `CFBundleVersion 3`.
+Note the build number must be raised for every upload.
+
+### Dismissed: 2.1 / 5.1.1 — login gate with no demo access, no guest path
+
+This was the previous rejection, and it is structurally gone.
+`SupabaseConfig.url` and `anonKey` are both `""`, so `AuthClient.isConfigured`
+is false, and `ClimbingAppMain.swift:32` routes the first screen to
+`LocalStartScreen` instead of `WelcomeScreen`. The sign-in and sign-up screens
+cannot be reached in this configuration. Walked on device: the app opens on a
+name field, takes any name, and goes straight to the app.
+
+**This is what to tell App Review.** The 2.1(a) rejection said an error
+appeared when the reviewer signed in. There is now no sign-in: no account, no
+server, no demo credentials needed. Say so in App Review Information rather
+than leaving the old credentials in the field, where they will fail again.
+
+The `AuthClient` and `AuthScreens` code remains, behind that flag, and is dead
+in the shipped build. Restoring the two config values switches accounts back
+on, and at that point demo credentials become mandatory again.
 
 ## RISK FLAG
 
-### 4. Export compliance is not declared
+### 1. 3.1.2 — the paywall can show a US price in a non-US storefront
 
-`ITSAppUsesNonExemptEncryption` appears nowhere in the project. Every upload
-will ask the encryption questionnaire, and TestFlight builds sit at "Missing
-Compliance" until it is answered, so testers cannot be invited. If the app only
-uses HTTPS and the OS, set it to `false` in the target's Info settings.
+**Evidence:** `Climbing App/Climbing App/Billing/Subscription.swift:270`
 
-### 5. Demo credentials — Guideline 2.1
+```swift
+products[plan]?.displayPrice ?? (plan == .yearly ? "$30.00" : "$4.99")
+```
 
-Only applies if finding 1 is resolved by standing the server back up. App Review
-Information → Sign-in required must then carry a permanent, non-rate-limited
-account that reaches every gated feature, the paid tier included. If the
-account-free path is shipped instead, this requirement disappears.
+**Why it matters:** `displayPrice` is right, and the fallback is only reached
+when the App Store hands back no products. In that state the paywall still
+renders a price, and in a non-US storefront it is the wrong currency and
+possibly the wrong number. A reviewer who opens the paywall offline, or during
+a StoreKit hiccup, sees a hardcoded USD figure. Price accuracy is the part of
+3.1.2 that gets cited.
 
-### 6. Trial and subscription screens need a human eye — Guideline 3.1.2
+**Mitigating:** the Subscribe button is disabled in that state, and the screen
+already says "Trace could not load its prices from the App Store. Nothing has
+been charged." So nobody is charged a wrong price; the exposure is the figure
+being on screen at all.
 
-StoreKit is present. The static scan's 3.1.2 findings here were **all false
-positives** (it matched Swift's `$0` closure shorthand as a price string) and
-are not reproduced. What still needs checking by hand is the paywall's seven
-required elements, listed in the checklist below.
+**Fix:** show nothing rather than a guess.
 
----
+```swift
+func price(_ plan: Plan) -> String { products[plan]?.displayPrice ?? "—" }
+```
+
+### 2. 3.1.2 — IAP review screenshots and the EULA link
+
+Two auto-renewing products exist: `co.traceclimb.pro.yearly` and
+`co.traceclimb.pro.monthly`. Each needs a review screenshot and description in
+App Store Connect, and the Terms of Use link must be in the App Store
+**Description** field, not only in the app. In the app both Terms and Privacy
+are present on the paywall (`PaywallScreen.swift:273,277`), along with Restore
+(`:246`), the product title, the billing period and the renewal explanation.
+Those seven elements are covered in-app.
+
+### 3. 2.1 — the app has never been run on a physical device in this session
+
+Everything verified here was on the iPhone 17 Pro simulator. Camera capture,
+which is the app's primary input, cannot be exercised there. Record one climb
+on a real phone, cold install, before submitting.
+
+### 4. 4.2 — hold types are guessed, never verified
+
+Not a rejection risk by itself, recorded because it bears on the app's claims.
+See "What cannot be measured" below.
 
 ## SUBMISSION ARTIFACTS
 
+Things that live in App Store Connect, not in the code.
+
 | Item | Status |
 |---|---|
-| Auth backend reachable | Resolved — ships local-only, no server required |
-| Privacy manifest complete | Resolved — FileTimestamp (C617.1) declared |
-| Terms of Use reachable in-app | Present: `ProfileScreen.swift:334`, `PaywallScreen.swift:46`, and the sign-in screen |
-| Privacy policy linked in-app | Present on the sign-in screen |
-| Account deletion in-app | Present: `ProfileScreen.swift:175` → `Store.deleteAccount()` |
-| Version identifiers | Present: marketing 1.0, build 3 |
-| Export compliance | Resolved — ITSAppUsesNonExemptEncryption = NO |
-| Demo credentials | Not needed — nothing to sign in to in local-only mode |
-| Support URL live | Unverified |
-| App Privacy labels | Unverified |
-| Age rating questionnaire | Unverified |
+| Demo credentials | **Not needed, and the old ones must be removed.** The app has no login. Say this in App Review Information |
+| App icon | Present, `Assets.xcassets/AppIcon.appiconset` |
+| Export compliance | Declared, `ITSAppUsesNonExemptEncryption = NO` |
+| Version / build number | 1.0 (3). Raise the build for each upload |
+| Purpose strings | Camera and location present and specific. No photo-library string needed |
+| Privacy manifest | Correct, including the FileTimestamp reason |
+| Privacy policy URL live and public | **Unverified, ask before submitting** |
+| Support URL with a contact method | **Unverified** |
+| App Privacy labels match the manifest | **Unverified** |
+| Age rating questionnaire | **Unverified** |
+| Screenshots match this build | **Unverified** |
+| IAP review screenshots, both products | **Unverified** |
+| Terms of Use link in the Description field | **Unverified** |
 
-### Scanner findings deliberately not reported
+## Functional review
 
-Two scans misfired, and acting on either would waste a day:
+### The climber moves like a climber
 
-- **`NSPhotoLibraryUsageDescription` missing (claimed HARD BLOCK).** The app
-  uses SwiftUI `PhotosPicker`, which runs out of process and requires no photo
-  library purpose string. Not a finding.
-- **~80 "hardcoded price string" 3.1.2 findings.** The pattern matched Swift's
-  `$0` closure shorthand across the analysis engines. None concern prices.
-- **Version keys "not found".** They are set in the build settings as
-  `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`; the scan looked only for a
-  literal `Info.plist`.
-- **"Placeholder content" in test files.** `katie@example.com` and similar
-  appear in `Climbing AppTests/`, which is not in the shipped binary.
+`LIMBS` probe over 51 routes and 487 steps: **61.4% of steps move exactly one
+limb**, 13.5% move two or more, 25.1% shift the body without moving a limb.
+Before this session's fix it was 55.6% / 20.1%. The pre-rigid-body baseline,
+which had the proportion bug, was 61.7%, so the body now holds its shape at no
+cost to the movement. 100% is not the target: three points of contact with the
+free limb moving is the principle, and no source states one-limb-at-a-time as
+a rule.
 
----
+Proportions hold across a full reach, verified on device.
+
+### Feedback on a climb
+
+Works, and it is specific. On her own five clips:
+
+```
+katie0674   Costly · Bent arms while static @0:07:
+            At 0:07 your arms sat at about 83 degrees whenever you were
+            still, across 1.0 seconds.
+katie0672   clean
+katie0673   clean
+katie0675   clean
+katie0676   clean
+```
+
+Four of five come back clean. That is honest rather than broken, but it means a
+climber whose form is sound gets a result screen with nothing to act on. Worth
+a product decision, not a bug.
+
+Low-confidence clips are handled correctly. katie0675 tracked at 42%, below the
+`isTrustworthy` threshold of 0.55, and `ResultsScreen.swift:1290` says "any
+coaching from this clip would be guesswork. Confidently wrong feedback is worse
+than none" rather than reporting it clean.
+
+### Hold identification
+
+The chain works end to end, verified on device: every hold is typed
+individually, carries its own label, opens a sheet reading "What is this hold?
+Your answer is what it climbs by", stores the answer in `Route.holdKinds`, and
+reaches the planner through `BetaEngine.gripByHold` into `read(grip:)`.
+Answered holds draw solid against faded guesses. Foot holds carry a print.
+
+## What cannot be measured
+
+**There is no labelled ground truth for hold types anywhere in the repository.**
+No fixture records what each hold on each wall actually is. The hold-type tests
+assert behaviour, that a V0 leans to jugs and that the sentence reads "mostly"
+and "some", not correctness against real holds.
+
+So the premise "once all the holds are identified correctly" cannot be checked
+by the app or by the suite. The app's answer to that is the design: it guesses
+from shape, says it is guessing, and asks. The correction loop is the accuracy
+mechanism, and `HoldShapeEngine.learn(from:chosen:)` moves the prototypes on
+each correction.
+
+If accuracy needs to be a number, the way to get one is to label the holds on
+the six fixture walls by hand and score `classify()` against them. That is a
+piece of work, not a measurement that already exists.
+
+**Volumes and wall sections are not detected automatically.** Measured: the
+6%-of-photo size ceiling rejects nothing on any of the six walls, so size is
+not what hides them. They are missed because they are not the route's colour.
+A volume can be added by tapping it during the scan and then named, and the
+planner uses it as a foot hold. Automatic detection needs a shape-and-shading
+detector rather than a colour mask.
 
 ## Manual review checklist
 
 - [ ] Screenshots and description match the shipped build (2.3)
-- [ ] Working demo account in App Review notes, tested on a cold install (2.1)
+- [ ] App Review Information says the app has no login, old demo credentials removed (2.1)
 - [ ] Age-rating questionnaire answered under the 5-tier system
-- [ ] App Privacy labels match the real data flows and `PrivacyInfo.xcprivacy` (5.1.1)
-- [ ] Support URL is live and has a real contact method (1.5)
-- [ ] Privacy policy URL is live as well as linked in-app (5.1.1(i))
-- [ ] Terms of Use link is in the App Store **Description** field (3.1.2)
-- [ ] Built with the iOS 26 SDK / Xcode 26+, on CI too (ITMS-90725)
-- [ ] Purpose strings name the feature, the benefit and the data type (5.1.1)
-- [ ] The paywall shows title, duration, full renewal price as the most
-      prominent price, what is provided, Terms, Privacy and Restore (3.1.2)
-- [ ] Icon and app name use no other developer's brand (4.1(c))
-- [ ] Export compliance answered
-- [ ] Every IAP has a review screenshot and description
+- [ ] App Privacy labels match the actual data flows and `PrivacyInfo.xcprivacy` (5.1.1)
+- [ ] Support URL is live and contains a real contact method (1.5)
+- [ ] Privacy policy URL is live, and also linked inside the app (5.1.1(i))
+- [ ] Terms of Use (EULA) link is in the App Store **Description** field (3.1.2)
+- [ ] Built with the iOS 26 SDK / Xcode 26+, including on CI (ITMS-90725)
+- [ ] Both subscription products have a review screenshot and description
+- [ ] Export compliance answered, TestFlight not stuck on "Missing Compliance"
+- [ ] Build number raised above the last upload
 - [ ] Tested on a physical device, cold install, and in Airplane Mode
 
----
-
-Not legal advice, and Apple's guidelines change. Re-verify anything dated.
+Not legal advice, and Apple's guidelines change. Re-verify against the live
+guidelines page before submitting.
