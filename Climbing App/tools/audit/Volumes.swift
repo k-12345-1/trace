@@ -27,8 +27,8 @@ enum Volumes {
                 for i in 0..<n { mask[i] = bmp.lab(at: i).distance(to: s.lab) < 30 }
                 for b in RouteScanner.blobs(in: bmp, mask: &mask) {
                     let w = Double(b.rect.width), h = Double(b.rect.height)
-                    let px = b.area
-                    let frac = Double(px) / total
+                    // area is already a fraction of the picture.
+                    let frac = b.area
                     if b.passed { kept += 1; continue }
                     // Hold shaped, big enough, and refused only for size.
                     let shaped = RouteScanner.isHoldShaped(fill: b.fill, aspect: b.aspect)
