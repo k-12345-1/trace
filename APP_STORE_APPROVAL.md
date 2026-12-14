@@ -2,9 +2,10 @@
 
 Audited 13 December 2026 · 1 HARD BLOCK · 1 LIKELY REJECTION · 3 RISK FLAG
 
-**Status, same day.** Demo credentials, the published policy and the listing
-checks below are done. What is left is two things only the account holder can
-do: turn on Cloudflare Email Routing, and decide about the Supabase plan.
+**Status, same day.** Demo credentials, the published policy, the contact
+address and the listing checks below are all done. What is left is the Supabase
+plan decision, now mitigated rather than fixed, and confirming the two IAP
+review screenshots are attached.
 
 Guidelines checked against Apple's 16 October 2026 update. Re-verify at
 https://developer.apple.com/app-store/review/guidelines/
@@ -125,10 +126,15 @@ Worth recording, because these will reappear on the next run:
 
 ## Manual checklist
 
-- [ ] **Cloudflare Email Routing for privacy@traceclimbing.com.** The only
-      remaining step on the contact address. Cloudflare dashboard for that
-      domain, Email -> Email Routing, enable, add `privacy@` forwarding to an
-      inbox you read. Verify: `dig +short MX traceclimbing.com` returns records.
+- [x] **Cloudflare Email Routing for privacy@traceclimbing.com.** Done. A
+      destination address was added and verified, a rule forwards `privacy@` to
+      it, and the three MX records plus the DKIM and SPF TXT records are in the
+      zone. `dig +short MX traceclimbing.com` returns route1/2/3.mx.cloudflare.net.
+      Confirmed at the mail layer rather than the dashboard, which still showed
+      "Syncing" after the records went in: an SMTP RCPT TO for
+      privacy@traceclimbing.com answers 250 Ok, while an unknown address at the
+      same domain answers 550, so the rule is live and the catch-all is not
+      swallowing everything. Worth sending one real message to it yourself.
 - [ ] **Supabase pausing.** The upgrade was declined, so the free plan's idle
       pause is held off by .github/workflows/keep-supabase-awake.yml, which
       pings the project every second day. Note that GitHub disables scheduled
