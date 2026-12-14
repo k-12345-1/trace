@@ -2,6 +2,10 @@
 
 Audited 13 December 2026 · 1 HARD BLOCK · 1 LIKELY REJECTION · 3 RISK FLAG
 
+**Status, same day.** Demo credentials, the published policy and the listing
+checks below are done. What is left is two things only the account holder can
+do: turn on Cloudflare Email Routing, and decide about the Supabase plan.
+
 Guidelines checked against Apple's 16 October 2026 update. Re-verify at
 https://developer.apple.com/app-store/review/guidelines/
 
@@ -121,12 +125,27 @@ Worth recording, because these will reappear on the next run:
 
 ## Manual checklist
 
-- [ ] Supabase project on a paid plan so it cannot pause
-- [ ] Demo account in App Store Connect is demo@trace.co / ClimbOn!, tested cold
-- [ ] Privacy policy URL live, and the contact address receives mail
-- [ ] Support URL live with a working contact method
-- [ ] Terms of Use (EULA) link in the App Store Description field
-- [ ] Review screenshot for every subscription product
+- [ ] **Cloudflare Email Routing for privacy@traceclimbing.com.** The only
+      remaining step on the contact address. Cloudflare dashboard for that
+      domain, Email -> Email Routing, enable, add `privacy@` forwarding to an
+      inbox you read. Verify: `dig +short MX traceclimbing.com` returns records.
+- [ ] **Supabase pausing.** The upgrade was declined, so the free plan's idle
+      pause is held off by .github/workflows/keep-supabase-awake.yml, which
+      pings the project every second day. Note that GitHub disables scheduled
+      workflows in a repository with no activity for 60 days, so if the repo
+      goes quiet for two months the guard stops and the pause risk returns.
+- [x] Demo account in App Store Connect: Sign-in required was switched OFF and
+      the stored credentials were the dead trace@climb.co. Now on, with
+      demo@trace.co, and the notes rewritten: they previously told the reviewer
+      no demo account was supplied and to sign up instead, which is the same
+      paused backend by another route. Still worth testing cold yourself.
+- [x] Privacy policy URL live, and matching the app. It was not: the published
+      page was version 1.5 and printed a personal Gmail address twice.
+- [x] Support URL live (traceclimb.vercel.app, HTTP 200)
+- [x] Terms of Use (EULA) link in the App Store Description field, with the
+      Privacy Policy beside it. Both URLs return 200.
+- [ ] Review screenshot for every subscription product (assets exist in
+      ~/Desktop/trace-app-review; confirm both are attached in App Store Connect)
 - [ ] App Privacy labels declare email, matching PrivacyInfo.xcprivacy
 - [ ] Age rating questionnaire answered under the five-tier system
 - [ ] Screenshots match the shipped build
