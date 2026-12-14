@@ -111,7 +111,7 @@ extension LeakKind {
                 plain: "Square hips push your weight away from the wall. A turned hip brings the shoulder in and the arm goes long.",
                 concept: "Moment about the feet, and the reach a turned hip buys",
                 law: "Torque off the wall = weight × the distance your hips sit out from your feet",
-                why: "With the hips square the centre of mass sits out from the wall and the arm has to bend to hold it in. Turning a hip in puts the mass over the feet and brings the reaching shoulder closer to the hold, so the same hold is caught with a straighter arm.",
+                why: "With the hips square the center of mass sits out from the wall and the arm has to bend to hold it in. Turning a hip in puts the mass over the feet and brings the reaching shoulder closer to the hold, so the same hold is caught with a straighter arm.",
                 measured: "Hip width at launch against your own widest, and the elbow angle of the reaching arm at the catch."
             )
 

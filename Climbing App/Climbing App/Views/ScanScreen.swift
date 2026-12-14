@@ -93,6 +93,11 @@ struct ScanScreen: View {
             if let gym {
                 selectedGym = gym
                 gymName = gym.name
+            } else if store.gyms.count == 1 {
+                // One gym on the phone is not a choice, so make it. Left
+                // unpicked, the single row reads as a filled-in field and the
+                // save button below it looks broken rather than waiting.
+                selectedGym = store.gyms.first
             }
         }
     }
@@ -378,7 +383,7 @@ struct ScanScreen: View {
                     Image(systemName: "square.split.diagonal")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.accentText)
-                    Text("\(asideCount) hold\(asideCount == 1 ? "" : "s") of this colour \(asideCount == 1 ? "sits" : "sit") on another panel and \(asideCount == 1 ? "was" : "were") left out. Tap one to add it.")
+                    Text("\(asideCount) hold\(asideCount == 1 ? "" : "s") of this color \(asideCount == 1 ? "sits" : "sit") on another panel and \(asideCount == 1 ? "was" : "were") left out. Tap one to add it.")
                         .font(Theme.ui(13))
                         .foregroundStyle(Theme.ink2)
                         .fixedSize(horizontal: false, vertical: true)

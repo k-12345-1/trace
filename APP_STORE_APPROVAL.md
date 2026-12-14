@@ -3,9 +3,32 @@
 Audited 13 December 2026 · 1 HARD BLOCK · 1 LIKELY REJECTION · 3 RISK FLAG
 
 **Status, same day.** Demo credentials, the published policy, the contact
-address and the listing checks below are all done. What is left is the Supabase
-plan decision, now mitigated rather than fixed, and confirming the two IAP
-review screenshots are attached.
+address and the listing checks below are all done. Both IAP review screenshots
+are confirmed attached (yearly 6816662103, monthly 6816662909, both Ready for
+Review).
+
+**The demo account was the blocker, and it is fixed.** `demo@trace.co` was
+refused by `uksqwnfmqytwftpttbdk` with `invalid_credentials`: the first
+rejection reproduced exactly, the reviewer signs in and gets an error. The
+account did not exist on the project the app ships against. It has been
+created there and signs in, confirmed, on the first try.
+
+Two further things were verified on that project rather than assumed, because
+the review notes depend on both:
+
+- **Sign-up returns a session immediately** (`mailer_autoconfirm` is on), so
+  the note telling the reviewer they go straight into the app after
+  "Create account" is true. This matters because that is the route the notes
+  give for finding the in-app purchases.
+- **Account deletion really deletes.** `delete_current_user` was called with a
+  throwaway account's own token and returned 204, after which that account
+  could no longer sign in. Guideline 5.1.1(v) is satisfied in fact, not just
+  by the button being present.
+
+What is left is the Supabase plan decision, now mitigated rather than fixed:
+the keep-awake workflow pings the project every second day and was run on
+demand to prove it works, but a free project still pauses if that schedule ever
+stops.
 
 Guidelines checked against Apple's 16 October 2026 update. Re-verify at
 https://developer.apple.com/app-store/review/guidelines/
@@ -19,7 +42,7 @@ scanner that cries wolf is worth knowing about before the next run.
 
 ### 1. 2.1 — the backend pauses itself, which is what caused the first rejection
 
-**Evidence:** `Climbing App/Climbing App/Auth/SupabaseConfig.swift:11`, project
+**Evidence:** `Climbing App/Climbing App/Auth/SupabaseConfig.swift:34`, project
 `uksqwnfmqytwftpttbdk`
 
 **Why:** This is the original rejection, not a new finding. The reviewer signed
