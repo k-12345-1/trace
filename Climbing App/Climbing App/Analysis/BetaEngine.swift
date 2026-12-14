@@ -460,7 +460,6 @@ enum BetaEngine {
         // never saw. So the cut is made here, on what will actually be
         // drawn, which is what the ladder branch was already doing and
         // the planned branch was not doing at all.
-        let armLimit = shape.arm * span * armMayStretch
         let au = shape.upperArm * span, af = shape.forearm * span
         let armFloor = (au * au + af * af
                         - 2 * au * af * cos(tightestElbow * .pi / 180)).squareRoot()

@@ -342,7 +342,8 @@ struct TrendChart: View {
                             style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
 
                     // Interior points stay quiet; the endpoints carry the emphasis.
-                    ForEach(Array(l.points.dropFirst().dropLast()), id: \.self) { pt in
+                    ForEach(Array(l.points.dropFirst().dropLast().enumerated()),
+                            id: \.offset) { _, pt in
                         Circle().fill(Theme.accent.opacity(0.5))
                             .frame(width: 5, height: 5)
                             .position(pt)

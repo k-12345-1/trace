@@ -279,10 +279,13 @@ struct RoutesScreen: View {
     /// car park.
     private var markSeed: String { (live ?? gym).venueID ?? gym.id.uuidString }
 
-    private var picture: some View {
-        PhotosPicker(selection: $pickingImage, matching: .images) {
+    @MainActor private var picture: some View {
+        // Read here rather than inside the picker's builder: the cache
+        // lives on the main actor and the builder closure is not on it.
+        let photo = GymPicture.image(for: live)
+        return PhotosPicker(selection: $pickingImage, matching: .images) {
             Group {
-                if let photo = GymPicture.image(for: live) {
+                if let photo {
                     Image(uiImage: photo)
                         .resizable()
                         .scaledToFit()

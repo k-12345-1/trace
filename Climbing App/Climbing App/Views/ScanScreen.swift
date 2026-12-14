@@ -577,15 +577,18 @@ struct ScanScreen: View {
             let wall = bmp.map { RouteScanner.groundColors(in: $0) } ?? []
             let size = (width: bmp?.width ?? 1, height: bmp?.height ?? 1)
             found = RouteScanner.onTheWall(found, reading: faces, width: size.width, height: size.height)
+            // Settled, so the main-actor block reads a value and not a
+            // variable another task could still be writing.
+            let settled = found
             await MainActor.run {
                 withAnimation(.easeOut(duration: 0.25)) { progress = 1 }
-                swatches = found
+                swatches = settled
                 tags = writing.tags
                 seams = faces.seams
                 seamSize = size
                 wallColours = wall
                 reading = false
-                if let first = found.first { pick(first) }
+                if let first = settled.first { pick(first) }
             }
         }
     }
