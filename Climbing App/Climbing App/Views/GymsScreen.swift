@@ -412,9 +412,6 @@ struct RouteDetailScreen: View {
     /// The boxes round the holds. Off while the figure climbs, because the
     /// body standing on a hold says where it is better than a box does.
     @State private var showBoxes = true
-    @State private var showFigure = false
-    @State private var figureT = 0.0
-    @State private var figurePlaying = false
     @State private var confirmingDelete = false
 
     private var live: Route { store.routes.first { $0.id == route.id } ?? route }
@@ -865,10 +862,6 @@ struct RouteDetailScreen: View {
                         }
                     }
 
-                    // The figure, over everything, at wherever the scrubber is.
-                    if showFigure, let seq, let pose = seq.pose(at: figureT) {
-                        BetaFigure(pose: pose, rect: r, span: seq.span, shape: seq.shape)
-                    }
                 }
             }
             .frame(height: photoHeight)
@@ -906,46 +899,6 @@ struct RouteDetailScreen: View {
                                    label: showTypes ? "Hide hold types" : "Show hold types") { showTypes.toggle() }
                         lineToggle(showLine ? "eye" : "eye.slash", on: showLine,
                                    label: showLine ? "Hide on photo" : "Show on photo") { showLine.toggle() }
-                    }
-                }
-
-                // Climb it: a figure moved through the stances. Off by default,
-                // because it is a drawing of one shape and not the beta, and it
-                // says so where it is switched on.
-                if let seq {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                showFigure.toggle()
-                                // The boxes go when the climber arrives and
-                                // come back when it leaves; either can be
-                                // overridden with the button above.
-                                showBoxes = !showFigure
-                                if showFigure { showLine = true; figureT = 0; figurePlaying = true }
-                                else { figurePlaying = false }
-                            }
-                        } label: {
-                            HStack(spacing: 7) {
-                                Image(systemName: "figure.climbing")
-                                    .font(.system(size: 13, weight: .semibold))
-                                Text(showFigure ? "Hide the climber" : "Climb it")
-                                    .font(Theme.ui(14, .semibold))
-                            }
-                            .foregroundStyle(showFigure ? Theme.ink : .white)
-                            .padding(.horizontal, 14).padding(.vertical, 10)
-                            .background(showFigure ? Theme.surface2 : Theme.button, in: Capsule())
-                            .contentShape(Capsule())
-                        }
-                        .buttonStyle(.plain)
-
-                        if showFigure {
-                            BetaScrubber(t: $figureT, playing: $figurePlaying,
-                                         stances: seq.stances.count)
-                            Text(BetaEngine.caveat)
-                                .font(Theme.ui(12))
-                                .foregroundStyle(Theme.ink3)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
                     }
                 }
 
