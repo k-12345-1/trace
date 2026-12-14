@@ -157,21 +157,27 @@ struct ProfileScreen: View {
             }
             .buttonStyle(.plain)
 
-            // Signing out needs somewhere to sign back in to. With no
-            // account configured there is no session to end, and offering to
-            // end one in an app that never had one reads as a login that
-            // broke rather than a login that was removed.
-            if AuthClient.isConfigured {
-                Hairline()
+            // There is somewhere to go back to whether or not a server is
+            // configured: signing out clears the account and the app opens
+            // on the screen that asks for a name again. That is how you
+            // leave the demo climber for an ordinary profile, or swap
+            // between two of them, and the climbs are not touched either way.
+            //
+            // The detail line has to match the build. With no server there
+            // is no session to end, and saying there is describes a login
+            // this app does not have.
+            Hairline()
 
-                Button { confirmingSignOut = true } label: {
-                    row(icon: AnyView(Image(systemName: "xmark")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(.white)),
-                        label: "Sign out", detail: "End your session", leaving: true)
-                }
-                .buttonStyle(.plain)
+            Button { confirmingSignOut = true } label: {
+                row(icon: AnyView(Image(systemName: "xmark")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.white)),
+                    label: "Sign out",
+                    detail: AuthClient.isConfigured ? "End your session"
+                                                    : "Leave this profile",
+                    leaving: true)
             }
+            .buttonStyle(.plain)
 
             Hairline()
 
