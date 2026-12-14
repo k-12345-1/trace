@@ -1425,6 +1425,14 @@ enum RouteScanner {
     /// Gaps in the colour narrower than twice this are closed before the
     /// hold is traced: the gloss streak across a sloper, the chalk line
     /// through the middle of a crimp.
+    ///
+    /// Two. Widening this to bridge chalk looked like the fix for the bow
+    /// ties described on `fullBoundary`, and is not: closing dilates before
+    /// it erodes, so the traced component grows past the `outlineGrowth` cap
+    /// below, the retrace is thrown away, and the hold keeps the boxy
+    /// outline the scan gave it. At three the share of holds traced on the
+    /// photograph fell to 0.76 on wall4, under the 0.8 ScanInvariantTests
+    /// holds it to. The spur is removed in the walk instead.
     static let sharpClose = 2
 
     static let outlineDetail = 4
@@ -1451,11 +1459,13 @@ enum RouteScanner {
     ///   and a cream hold's into the panel, and the retrace was thrown away
     ///   on two holds in three.
     static func sharpened(_ holds: [Hold], in image: CGImage, color: Lab,
-                          against: [Lab] = [], tolerance: Double = 30) -> [Hold] {
+                          against: [Lab] = [], tolerance: Double = 30,
+                          close: Int = sharpClose) -> [Hold] {
         let rivals = against.filter { $0.distance(to: color) > 0.001 }
         return holds.map { hold in
             guard let outline = sharpOutline(of: hold, in: image, color: color,
-                                             rivals: rivals, tolerance: tolerance)
+                                             rivals: rivals, tolerance: tolerance,
+                                             close: close)
                                 ?? snapped(hold, in: image, color: color, rivals: rivals),
                   let xs = outline.map(\.x).min(), let ys = outline.map(\.y).min(),
                   let xe = outline.map(\.x).max(), let ye = outline.map(\.y).max()
@@ -1614,7 +1624,8 @@ enum RouteScanner {
     }
 
     private static func sharpOutline(of hold: Hold, in image: CGImage, color: Lab,
-                                     rivals: [Lab], tolerance: Double) -> [CGPoint]? {
+                                     rivals: [Lab], tolerance: Double,
+                                     close: Int = sharpClose) -> [CGPoint]? {
         let imageWidth = Double(image.width), imageHeight = Double(image.height)
         // A margin round the hold, so the hold's edge is never the crop's.
         let pad = max(hold.rect.width, hold.rect.height) * 0.5
@@ -1652,7 +1663,7 @@ enum RouteScanner {
         // trace took whichever one the middle landed in. Closing the mask,
         // a dilation and then an erosion, bridges a gap narrower than the
         // streak and leaves everything else where it was.
-        mask = closed(mask, width: bmp.width, height: bmp.height, by: sharpClose)
+        mask = closed(mask, width: bmp.width, height: bmp.height, by: close)
 
         // The blob under the hold's own middle, or the nearest one to it.
         let cx = Int((Double(bmp.width) * Double(hold.rect.midX - box.minX) / Double(box.width)).rounded())
@@ -1958,6 +1969,23 @@ enum RouteScanner {
                 if !found { break }
             } while !(cx == sx && cy == sy) && out.count < limit
             if out.count > 1, out.last! == (sx, sy) { out.removeLast() }
+
+            // Walk out along a one-pixel neck and the only way back is over
+            // the same pixels, so they appear in the loop twice. Smoothed,
+            // that doubled run becomes a line crossing itself: a bow tie
+            // drawn over the hold. The necks come from chalk, which is the
+            // colour of the wall, so a chalked hold is read as crescents
+            // barely joined.
+            //
+            // Keeping the first visit to each pixel collapses the spur and
+            // leaves every other boundary alone, because a walk round a
+            // blob with no neck visits each of its pixels once.
+            var seen = Set<Int>()
+            var once: [(Int, Int)] = []
+            once.reserveCapacity(out.count)
+            for p in out where seen.insert(p.1 * w + p.0).inserted { once.append(p) }
+            out = once
+
             perimeterCache = out.count
             return out.map { ($0.0 + minX - 1, $0.1 + minY - 1) }
         }
