@@ -100,7 +100,10 @@ struct PersonalInfoScreen: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Personal info")
-                .font(Theme.heading(22))
+                // Theme.title(30), matching Subscription. Both are reached
+                // the same way, by a row on the profile, so arriving at one
+                // should not look like arriving somewhere smaller.
+                .font(Theme.title(30))
                 .foregroundStyle(Theme.ink)
             Text("Everything here is optional and Trace works without it.")
                 .font(Theme.body(13.5))

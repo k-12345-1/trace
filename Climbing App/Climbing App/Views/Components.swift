@@ -25,6 +25,14 @@ struct Readout: View {
                     .font(Theme.ui(27, .bold))
                     .monospacedDigit()
                     .foregroundStyle(Theme.ink)
+                    // A readout is a number or one short word, so it belongs
+                    // on one line. Left to wrap, "Unknown" in a tile this
+                    // narrow broke after "Unkno" and dropped "wn" onto a
+                    // second line. Shrinking is the lesser evil: the few
+                    // values long enough to trigger it are words, not
+                    // figures, so nothing anybody reads digit by digit moves.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
                 if let unit {
                     Text(unit)
                         .font(Theme.ui(12.5))

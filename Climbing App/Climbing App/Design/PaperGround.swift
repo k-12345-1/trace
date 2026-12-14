@@ -42,11 +42,30 @@ struct PaperBand: View {
 struct FadesUnderTheTop: ViewModifier {
     var amount: Double = 1
 
+    /// The real status bar height, read off the window rather than the
+    /// geometry around this view.
+    ///
+    /// `geo.safeAreaInsets.top` is the obvious source and is wrong here. The
+    /// pages that use this modifier put `.ignoresSafeArea(edges: .top)` above
+    /// it, so that they can run footage to the very top of the screen, and a
+    /// reader inside something ignoring the top inset is told the inset is
+    /// zero. The clear band then collapsed from about 59 points to 3, and the
+    /// page's own text showed through behind the clock and the island.
+    private var statusBar: CGFloat {
+        (UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive }
+            ?? UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }.first)?
+            .windows.first { $0.isKeyWindow }?
+            .safeAreaInsets.top ?? 59
+    }
+
     func body(content: Content) -> some View {
         content.mask {
-            GeometryReader { geo in
+            GeometryReader { _ in
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: max(0, (geo.safeAreaInsets.top + 3) * amount))
+                    Color.clear.frame(height: max(0, (statusBar + 3) * amount))
                     LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
                         .frame(height: 14 * amount)
                     Color.black
