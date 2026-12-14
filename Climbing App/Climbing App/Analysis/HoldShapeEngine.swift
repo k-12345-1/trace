@@ -55,6 +55,15 @@ enum HoldShapeEngine {
     static let guessable: [HoldType] = [.jugs, .crimps, .slopers, .pinches]
 
     /// Where each type sits before anyone has corrected anything.
+    ///
+    /// Hand-written, and measurably poor: scored against holdtypes.json it
+    /// gets 35% where answering "jugs" every time gets 38%. Fitting them to
+    /// those labels takes it to 50% leave-one-out, and that fit is NOT here
+    /// on purpose. Every wall fixture except gymwall is a screenshot of
+    /// Trace's own scan, outlines already drawn on it in the route's colour,
+    /// so `features` measures the drawn ring along with the hold and a fit
+    /// against them is a fit against our own previous output. Reshoot the
+    /// walls as plain photographs, relabel, then run REFIT=1 ./judge.
     static let defaultPrototypes: [HoldType: Features] = [
         .jugs:    Features(size: 0.6,  stretch: 0.2,  lip: 0.35, fill: 0.62),
         .crimps:  Features(size: -1.1, stretch: 0.5,  lip: 0.15, fill: 0.70),

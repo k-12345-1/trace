@@ -177,6 +177,18 @@ struct ScanScreen: View {
 
                 // Everything Trace thinks is on the route.
                 let ink = RouteInk(hex: chosen?.hex ?? "#888888")
+                // Which of them wear a Start or a Finish sticker. Worked out
+                // here rather than per hold: the engine answers in positions
+                // into the kept list, so it has to see the whole list at once.
+                let onRoute = kept
+                let elsewhere = swatches.filter { $0.id != chosen?.id }
+                    .flatMap { $0.holds.map(\.rect) }
+                let starts = Set(CoverageEngine.startHolds(
+                    holds: onRoute.map(\.rect), tags: tags, others: elsewhere)
+                    .compactMap { onRoute.indices.contains($0) ? onRoute[$0].id : nil })
+                let finishes = Set(CoverageEngine.finishHolds(
+                    holds: onRoute.map(\.rect), tags: tags, others: elsewhere)
+                    .compactMap { onRoute.indices.contains($0) ? onRoute[$0].id : nil })
                 ForEach(holds + added) { hold in
                     let dropped = self.dropped.contains(hold.id)
                     let shape = HoldOutline(outline: hold.outline, box: hold.rect, frame: rect)
@@ -191,6 +203,16 @@ struct ScanScreen: View {
                             .overlay(shape.stroke(ink.color, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round)))
                             .contentShape(shape)
                             .onTapGesture { toggle(hold) }
+
+                        // What this hold is, above it. Start and finish come
+                        // from the stickers on the wall and are worth saying
+                        // plainly; the shape is a reading and says so by
+                        // being absent whenever it is not a clear one.
+                        HoldBadge(start: starts.contains(hold.id),
+                                  finish: finishes.contains(hold.id))
+                            .position(x: rect.minX + hold.rect.midX * rect.width,
+                                      y: rect.minY + hold.rect.minY * rect.height - 13)
+                            .allowsHitTesting(false)
                     }
                 }
 
@@ -688,5 +710,32 @@ struct ScanProgress: View {
                                    startPoint: .top, endPoint: .bottom))
         .allowsHitTesting(false)
         .accessibilityLabel("Analyzing routes")
+    }
+}
+
+/// Which hold the route starts and finishes on, printed over it on the scan.
+///
+/// Read off the Start and Finish stickers beside the holds, so this is the
+/// wall's own word for it rather than a guess. There is no badge for what
+/// shape the hold is: HoldShapeEngine gets that right 35% of the time, which
+/// is worse than answering "jugs" for everything, and a hold labelled Crimp
+/// that is plainly a jug is worse than a hold labelled nothing, because the
+/// climber trusts it and plans a move off it.
+struct HoldBadge: View {
+    let start: Bool
+    let finish: Bool
+
+    var body: some View {
+        if start || finish {
+            Text(start ? "START" : "FINISH")
+                .font(Theme.ui(9.5, .bold))
+                .tracking(0.6)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 5)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(start ? Theme.ok : Theme.accentText))
+                .fixedSize()
+                .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
+        }
     }
 }
