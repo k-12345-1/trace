@@ -610,7 +610,7 @@ struct ResultsScreen: View {
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle("How you made each reach")
 
-                Text("A reach covers the gap between two holds two ways: your body travelling, and your arm extending. Across \(reading.reaches.count) reaches on this climb your body did \(percent(reading.medianShare)) of the work in the middle one, and these two were the extremes.")
+                Text("A reach closes two ways: your body travels, or your arm extends. Across \(reading.reaches.count) reaches your body did \(percent(reading.medianShare)) of the work in the middle one. These were the extremes.")
                     .font(Theme.body(14))
                     .foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -623,8 +623,8 @@ struct ResultsScreen: View {
                 if let armHips = arm.hipOpenness, let bodyHips = body.hipOpenness,
                    abs(armHips - bodyHips) >= ReachEngine.hipDifferenceWorthNaming {
                     Text(bodyHips < armHips
-                         ? "Your hips were turned in for that second one and square to the wall for the first. Watch them back and see whether that is what did it."
-                         : "Your hips were square for that second one and turned in for the first, which is the opposite of what a coach would predict. Worth watching.")
+                         ? "Hips turned in for the second, square for the first. Watch both back."
+                         : "Hips square for the second, turned in for the first, the opposite of what a coach would predict.")
                         .font(Theme.ui(13))
                         .foregroundStyle(Theme.ink3)
                         .fixedSize(horizontal: false, vertical: true)
@@ -639,6 +639,7 @@ struct ResultsScreen: View {
             .padding(18)
             .card()
             .padding(.horizontal, Theme.gutter)
+            .padding(.top, 26)
             .padding(.bottom, 20)
         }
     }
@@ -1287,13 +1288,13 @@ struct ResultsScreen: View {
     private var untrustworthy: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle("I could not see that one clearly")
-            Text("Only \(Int(climb.metrics.trackingConfidence * 100)) percent of frames had a usable skeleton, so any coaching from this clip would be guesswork. Confidently wrong feedback is worse than none.")
+            Text("Only \(Int(climb.metrics.trackingConfidence * 100))% of frames had a usable skeleton, so coaching from this clip would be guesswork.")
                 .font(Theme.body(14.5))
                 .foregroundStyle(Theme.ink2)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 7) {
                 MicroLabel(text: "Usually one of these")
-                Text("The phone was too far away, you were facing into the wall for most of the climb, or another climber crossed the frame.")
+                Text("Phone too far away, facing into the wall, or someone crossed the frame.")
                     .font(Theme.body(13.5))
                     .foregroundStyle(Theme.ink3)
                     .fixedSize(horizontal: false, vertical: true)

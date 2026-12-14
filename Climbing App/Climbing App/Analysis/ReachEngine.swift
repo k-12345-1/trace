@@ -174,7 +174,7 @@ enum ReachEngine {
     /// decide what the arm was doing throughout it.
     static let lockOffSteadiness = 25.0
 
-    static let caveat = "Neither is a mistake. A lock-off is an arm move on purpose, and a climber who never extends an arm is not climbing. This says where the effort went on each one."
+    static let caveat = "Neither is a mistake. This says where the effort went."
 
     // MARK: Reading
 
