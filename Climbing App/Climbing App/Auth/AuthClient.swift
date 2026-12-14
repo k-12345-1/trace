@@ -207,9 +207,18 @@ enum AuthClient {
             guard validatePassword(password) else { throw AuthError.weakPassword }
         }
 
-        let data = try await post(path: path,
+        let data: Data
+        do {
+            data = try await post(path: path,
                                   body: ["email": trimmed(email), "password": password],
                                   bearer: nil)
+        } catch AuthError.server(let message) where message.lowercased().contains("not confirmed") {
+            // Signing in before the emailed code has been entered is not a dead
+            // end. The account is there and waiting on the code, so this goes to
+            // the screen that takes one rather than showing the server's words,
+            // which leave someone who signed up yesterday with nowhere to go.
+            throw AuthError.needsConfirmation(trimmed(email))
+        }
 
         // A sign-up on a project that requires email confirmation returns a user
         // and no session. That is a success, not a failure, and it needs saying.

@@ -341,6 +341,11 @@ struct SignInScreen: View {
     @State private var busy = false
     @State private var error: String?
     @State private var notice: String?
+    /// The address a code is waiting on, which is also what puts the code
+    /// screen over this one when an unconfirmed account tries to sign in.
+    @State private var awaitingCode: Awaiting?
+
+    private struct Awaiting: Identifiable { let id: String }
     @FocusState private var focus: Field?
 
     private enum Field { case email, password }
@@ -387,6 +392,11 @@ struct SignInScreen: View {
                 LegalFooter()
             }
         }
+        .sheet(item: $awaitingCode) { waiting in
+            // No name to pass: the account already has whatever it was given at
+            // sign-up, and Store.signedIn keeps it when this one is empty.
+            ConfirmEmailScreen(email: waiting.id, name: "")
+        }
     }
 
     private func submit() {
@@ -413,6 +423,8 @@ struct SignInScreen: View {
             do {
                 let session = try await AuthClient.signIn(email: email, password: password)
                 store.signedIn(session: session)
+            } catch AuthClient.AuthError.needsConfirmation(let address) {
+                awaitingCode = Awaiting(id: address)
             } catch let e as AuthClient.AuthError {
                 error = e.errorDescription
             } catch {
