@@ -25,7 +25,7 @@ struct LegalScreen: View {
     /// Bumped whenever either document changes in a way that alters what a
     /// person agreed to. Shown at the top of both so a support question about
     /// "which terms" has an answer.
-    static let version = "1.6"
+    static let version = "1.5"
 
     @Environment(\.dismiss) private var dismiss
     /// True when this is pushed inside the tabbed app, false when it is opened
@@ -133,7 +133,7 @@ extension LegalScreen {
     static func privacy(insideApp: Bool = true) -> LegalScreen {
         LegalScreen(
             title: "Privacy Policy",
-            updated: "13 December 2026",
+            updated: "25 September 2026",
             standfirst: "Trace measures your climbing on your phone and uploads none of it. This policy exists to say exactly what that means, and to be honest about the three places where something does leave the device.",
             sections: [
                 Section(heading: "What stays on your phone", body: [
@@ -150,6 +150,7 @@ extension LegalScreen {
                     "That coordinate is used on the device to sort a list that is already on the device, and it is not stored, not written to disk, and not sent anywhere. Saying no leaves the list in alphabetical order and costs you nothing else."
                 ]),
                 Section(heading: "What does leave the device", body: [
+                    "Your account. Signing in sends your email address and password to our authentication provider so we can tell whether the person opening the app is you. We store your email address, when the account was made, and nothing else about you. We do not store your password: the provider holds a hash of it.",
                     "Your subscription. Purchases are handled by Apple. Apple tells the app whether a subscription is active. We never see your card, your billing address, or your Apple ID. We do not receive a payment record with your name on it.",
                     "Searching for where you climb. The Profile screen lets you type the town or city you climb in, and offers completions as you type so you do not have to spell it. Those completions come from Apple Maps, which means the letters you have typed into that one field go to Apple to be answered. Apple handles them under its own privacy policy, we never see them, and the field works perfectly well if you ignore the suggestions and type the place yourself. Nothing else you type anywhere in Trace is sent anywhere.",
                     "That is the complete list. There is no analytics, no crash reporting, no advertising identifier, no tracking pixel, and no third party SDK that phones home."
@@ -159,14 +160,15 @@ extension LegalScreen {
                     "When more than one person is in frame, Trace measures the largest tracked body and ignores the rest. It does not recognize faces and cannot identify anyone."
                 ]),
                 Section(heading: "Children", body: [
-                    "Trace is not directed at children under 13. There is no account to make and nothing about a user reaches us, so there is nothing for us to hold about a child or anybody else."
+                    "Trace is not directed at children under 13 and we do not knowingly create accounts for them. If you believe a child has made an account, write to us and we will delete it."
                 ]),
                 Section(heading: "Your control", body: [
                     "Delete any climb, route or gym at any time, from the item itself. Deleting removes the file from the phone.",
-                    "Delete everything, from Profile, removes every climb, clip, route, gym and body measurement from this phone. There is nowhere else for any of it to be, so that one tap is the whole of the deletion."
+                    "Deleting your account, from Profile, removes every climb, clip, route, gym and body measurement from this phone and ends your session. Where an account record exists with our authentication provider, the same tap deletes that too, and it is gone rather than deactivated. If that one call cannot be made because you are offline, Trace says so and leaves the account alone rather than telling you it deleted something it did not.",
+                    "Signing out leaves everything on the phone exactly where it is. It is a sign out, not a wipe."
                 ]),
                 Section(heading: "Your rights", body: [
-                    "If you are in the UK or EU, the UK GDPR and GDPR give you rights over personal data we hold. We hold no personal data about you at all: there is no account, no server, and nothing with your name on it, so there is nothing for us to show you, correct or delete. If you want to check that for yourself, write to knrobinson1023@gmail.com.",
+                    "If you are in the UK or EU, the UK GDPR and GDPR give you rights over personal data we hold. Since the only personal data we hold is your email address and the date your account was created, a request to see, correct or delete it is quick to answer. Write to knrobinson1023@gmail.com.",
                     "If you are in California, the CCPA gives you similar rights. We do not sell or share personal information, and we never have."
                 ]),
                 Section(heading: "Changes", body: [
@@ -175,8 +177,7 @@ extension LegalScreen {
                     "Version 1.2 added the place completions, also described above. It is not a new thing Trace sends: the field and its suggestions were already in the app, and this policy had not said so. Saying so is the change.",
                     "Version 1.3 changed what the free tier is, in the Terms rather than here. Nothing about what leaves this phone changed with it.",
                     "Version 1.5 changed the contact address to knrobinson1023@gmail.com. The words about your data did not change; only where a question about it goes.",
-                    "Version 1.4 removed gym logos. Trace used to ask a gym's own website for the icon it publishes, the first time you saw that gym. It no longer asks anybody: a gym shows the picture you gave it, or its initials. One fewer thing leaves this phone than did before.",
-                    "Version 1.6 removed the account. Trace used to offer a sign-in, and this policy described what that sent. It sends nothing now, because there is no longer anything to sign in to: the app reaches the network for nothing of its own, and the only things that leave this phone are the ones Apple handles, your subscription and the place suggestions, both named above."
+                    "Version 1.4 removed gym logos. Trace used to ask a gym's own website for the icon it publishes, the first time you saw that gym. It no longer asks anybody: a gym shows the picture you gave it, or its initials. One fewer thing leaves this phone than did before, and the app now reaches the network for one thing only: your account, if you make one."
                 ])
             ],
             insideApp: insideApp)
@@ -189,7 +190,7 @@ extension LegalScreen {
     static func terms(insideApp: Bool = true) -> LegalScreen {
         LegalScreen(
             title: "Terms of Use",
-            updated: "13 December 2026",
+            updated: "24 September 2026",
             standfirst: "The agreement between you and Trace. It is short because the app does little on your behalf: it measures your own climbing on your own phone.",
             sections: [
                 Section(heading: "What Trace is", body: [
@@ -206,8 +207,9 @@ extension LegalScreen {
                     "Trace compares your attempts against your own earlier attempts. It does not rank you against other climbers, and it deliberately never judges your choice of sequence: it measures how you moved, not which holds you chose.",
                     "When tracking is poor, Trace says so and declines to give feedback rather than guessing. Treat that refusal as the honest answer it is."
                 ]),
-                Section(heading: "No account", body: [
-                    "Trace has no sign-in. There is no account to make, no password to keep, and nothing for us to know you by. The app opens, you give it a name to put on your own screen, and everything from then on is held on this phone."
+                Section(heading: "Your account", body: [
+                    "You need an account to use Trace. Keep your password to yourself; you are responsible for what happens under your account. Tell us if you think someone else has it.",
+                    "One person per account. Do not share one."
                 ]),
                 Section(heading: "Trace Pro", body: [
                     "Your first three goes are free, and a go is anything that gives you feedback: a climb recorded, a clip imported, or a wall scanned. After that, recording, importing and scanning require a Trace Pro subscription.",
@@ -228,7 +230,7 @@ extension LegalScreen {
                     "Where the law does not allow us to exclude liability, we do not attempt to."
                 ]),
                 Section(heading: "Ending it", body: [
-                    "You can stop using Trace whenever you like. Delete everything it holds from Profile, or delete the app, which takes the same data with it.",
+                    "You can stop using Trace whenever you like, and delete your account from Profile. We may end an account that breaks these terms.",
                     "These terms are governed by the laws of the Commonwealth of Massachusetts, United States."
                 ])
             ],

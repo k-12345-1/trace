@@ -21,15 +21,18 @@ import Foundation
 enum SupabaseConfig {
     /// The project's API URL, from Settings, Data API.
     ///
-    /// Empty: the Supabase project that once lived at
-    /// `uksqwnfmqytwftpttbdk.supabase.co` no longer exists, so the app ships in
-    /// local-only mode. Restore the URL and `anonKey` together to switch
-    /// accounts back on; nothing else changes.
-    static let url = ""
+    /// The project that once lived at `uksqwnfmqytwftpttbdk.supabase.co` was
+    /// deleted, which is why the app shipped local-only for a while. This is
+    /// its replacement, and it is Trace's own: it is not the project any
+    /// other app of ours uses, and nothing but Supabase Auth runs on it.
+    static let url = "https://fkyorcnectwiqucythhx.supabase.co"
 
     /// The anon, or publishable, key from the same page.
     ///
     /// The `sb_publishable_` form rather than the old JWT: same role, not a
-    /// token, and it carries no claims to inspect.
-    static let anonKey = ""
+    /// token, and it carries no claims to inspect. It is meant to be read out
+    /// of the app, which is why it is here in the open rather than hidden
+    /// somewhere that would only suggest it was a secret. The key that must
+    /// never be here is the service role one, and it is not.
+    static let anonKey = "sb_publishable_mQvNKQxFbsRhAz08Wgikdw_XiF_BOo8"
 }
