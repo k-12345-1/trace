@@ -25,7 +25,7 @@ struct LegalScreen: View {
     /// Bumped whenever either document changes in a way that alters what a
     /// person agreed to. Shown at the top of both so a support question about
     /// "which terms" has an answer.
-    static let version = "1.6"
+    static let version = "1"
 
     @Environment(\.dismiss) private var dismiss
     /// True when this is pushed inside the tabbed app, false when it is opened
