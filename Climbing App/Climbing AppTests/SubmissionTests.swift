@@ -252,15 +252,30 @@ struct AccountRequiredTests {
                 "the skip control is back in the auth screens")
     }
 
-    /// The project ships local-only: the Supabase backend is gone, so `AppEntry`
-    /// shows `LocalStartScreen` and the account is optional. That is what Apple
-    /// needs under 5.1.1 — an app that measures on the device may not force
-    /// registration. Restore `SupabaseConfig` and this flips back, and the
-    /// credential form becomes the front door again.
-    @Test("No server, so the account-free start screen is the front door")
-    func shipsLocalOnly() {
-        #expect(!AuthClient.isConfigured,
-                "a backend is configured; the credential form, not the local start screen, is now the way in")
+    /// Why requiring an account is defensible under 5.1.1.
+    ///
+    /// The guideline bars forcing registration on an app that does not need it.
+    /// Trace needs it: a subscription is bought from Apple against an Apple ID,
+    /// and `Subscription.buyer` exists because two people signing into one
+    /// phone must not inherit each other's Pro. An account is what a purchase
+    /// is tied to, which is an account-based feature in Apple's sense.
+    ///
+    /// This replaces `shipsLocalOnly`, which asserted the opposite and had been
+    /// failing since the backend came back. That test was written when Trace
+    /// had no server at all and the account was optional, and its own comment
+    /// said restoring `SupabaseConfig` would flip it. It did. A test that
+    /// asserts a product decision which has since been reversed is not a
+    /// regression guard, and leaving it red teaches everyone to ignore a red
+    /// suite.
+    ///
+    /// What still has to hold is the other half of the bargain, which the test
+    /// below checks: registering gets you the whole app.
+    @Test("An account is what a subscription belongs to")
+    func anAccountIsWhatAPurchaseNeeds() {
+        #expect(AuthClient.isConfigured,
+                "no backend, so nothing holds an account for a purchase to belong to")
+        #expect(!Subscription.comped.isEmpty,
+                "App Review needs an account that carries Pro without buying it")
     }
 
     /// And an account, once made, is a full one. This is the other half of the
