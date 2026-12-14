@@ -1,0 +1,41 @@
+# Keep the Supabase project from pausing itself.
+#
+# Trace's backend is on Supabase's free plan, where a project with no traffic
+# for about a week is paused automatically. A paused project is why the first
+# App Store submission was rejected under 2.1(a): the reviewer signed in, the
+# backend was asleep, and the app showed an error.
+#
+# Resuming it by hand fixes the day it is resumed. It does not help a build
+# sitting in the review queue over a weekend, and nothing in the app can defend
+# against it. This does: a request every other day means the idle timer never
+# gets close to a week, so the project never pauses.
+#
+# The URL is the project's public auth health endpoint and the request carries
+# no credentials. It is the same host already compiled into the shipped app, so
+# this publishes nothing that is not public, and no secret is needed.
+
+name: Keep Supabase awake
+
+on:
+  schedule:
+    # 06:14 UTC, every second day. An odd minute so it is not queued with the
+    # thousands of other jobs that ask for the top of the hour.
+    - cron: "14 6 */2 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake the project
+        run: |
+          url="https://uksqwnfmqytwftpttbdk.supabase.co/auth/v1/health"
+          # 401 is the healthy answer here: the endpoint is up and is refusing
+          # an unauthenticated caller. A paused project does not answer at all.
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$url" || echo "000")
+          echo "auth health: HTTP $code"
+          if [ "$code" = "000" ]; then
+            echo "::error::No answer from Supabase. The project may be paused."
+            exit 1
+          fi
+          echo "Project is awake."

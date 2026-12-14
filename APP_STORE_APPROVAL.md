@@ -33,19 +33,22 @@ item is a document or a flag, and this one is why the app was rejected.
 
 ## LIKELY REJECTION
 
-### 2. 1.5 — the contact address in the privacy policy cannot receive mail
+### 2. 1.5 — the contact address needs mail routing switched on
 
 **Evidence:** `Climbing App/Climbing App/Views/LegalScreen.swift`, "Your
-rights"; `dig` returns no MX for traceclimb.co
+rights"; `dig +short MX traceclimbing.com` returns nothing
 
-**Why:** The policy tells people to write to privacy@traceclimb.co to see,
-correct or delete their data. The domain has no A record and no MX record, so
-that mail bounces. traceclimbing.com, which serves the live policy, has an A
-record and no MX, so it does not take mail either.
+**Why:** The policy tells people to write in to see, correct or delete their
+data. If that address bounces, the policy names a channel that does not exist.
 
-**Fix:** Cloudflare Email Routing on either domain forwards to an inbox you
-already read, without publishing that inbox's address. Until then the policy
-names a channel that does not exist.
+The address was privacy@traceclimb.co, which was unfixable: that domain has no
+nameservers, so it is not registered, and no DNS record could have been added
+to it. It is now privacy@traceclimbing.com, a domain that is registered, serves
+the live policy, and is already on Cloudflare nameservers.
+
+**Fix, and it is not code:** Cloudflare dashboard for traceclimbing.com, Email
+-> Email Routing, enable, add `privacy@` forwarding to an inbox you read.
+Cloudflare writes the MX records. Confirm with `dig +short MX traceclimbing.com`.
 
 ## RISK FLAG
 

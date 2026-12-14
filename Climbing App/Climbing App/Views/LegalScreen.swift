@@ -168,7 +168,7 @@ extension LegalScreen {
                     "Signing out leaves everything on the phone exactly where it is. It is a sign out, not a wipe."
                 ]),
                 Section(heading: "Your rights", body: [
-                    "If you are in the UK or EU, the UK GDPR and GDPR give you rights over personal data we hold. Since the only personal data we hold is your email address and the date your account was created, a request to see, correct or delete it is quick to answer. Write to privacy@traceclimb.co. Deleting your account, from Profile, answers the erasure request immediately and without asking anybody.",
+                    "If you are in the UK or EU, the UK GDPR and GDPR give you rights over personal data we hold. Since the only personal data we hold is your email address and the date your account was created, a request to see, correct or delete it is quick to answer. Write to privacy@traceclimbing.com. Deleting your account, from Profile, answers the erasure request immediately and without asking anybody.",
                     "If you are in California, the CCPA gives you similar rights. We do not sell or share personal information, and we never have."
                 ]),
                 Section(heading: "Changes", body: [
