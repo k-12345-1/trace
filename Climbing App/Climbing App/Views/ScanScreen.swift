@@ -58,6 +58,16 @@ struct ScanScreen: View {
         (holds + added).filter { !dropped.contains($0.id) }
     }
 
+    /// `kept`, boxed the way the scan boxed it, for matching Start and Finish
+    /// stickers. See the note where the badges are drawn: a retraced box is
+    /// the wrong thing to measure a sticker against while the other routes on
+    /// the wall are still boxed by the scan.
+    private var taggingBoxes: [CGRect] {
+        let scanBox = Dictionary(swatches.flatMap { $0.holds }.map { ($0.id, $0.rect) },
+                                 uniquingKeysWith: { a, _ in a })
+        return kept.map { scanBox[$0.id] ?? $0.rect }
+    }
+
     var body: some View {
         Group {
             if let image {
@@ -183,11 +193,22 @@ struct ScanScreen: View {
                 let onRoute = kept
                 let elsewhere = swatches.filter { $0.id != chosen?.id }
                     .flatMap { $0.holds.map(\.rect) }
+                // Scan boxes on both sides of the comparison, never retraced
+                // ones. `sharpened` keeps a hold's id and replaces its rect
+                // with the box around the new outline, and those come out
+                // smaller than the hold. `swatches` is not retraced, so once
+                // the retrace landed this route's holds were being measured
+                // against a sticker while every other route's were measured
+                // the old way: the gap to the tag grew, and the start either
+                // fell outside tagReach or lost the tie to a neighbouring
+                // route's hold. The badge was right until the retrace
+                // arrived and then moved or vanished.
+                let mine = taggingBoxes
                 let starts = Set(CoverageEngine.startHolds(
-                    holds: onRoute.map(\.rect), tags: tags, others: elsewhere)
+                    holds: mine, tags: tags, others: elsewhere)
                     .compactMap { onRoute.indices.contains($0) ? onRoute[$0].id : nil })
                 let finishes = Set(CoverageEngine.finishHolds(
-                    holds: onRoute.map(\.rect), tags: tags, others: elsewhere)
+                    holds: mine, tags: tags, others: elsewhere)
                     .compactMap { onRoute.indices.contains($0) ? onRoute[$0].id : nil })
                 ForEach(holds + added) { hold in
                     let dropped = self.dropped.contains(hold.id)
@@ -665,11 +686,13 @@ struct ScanScreen: View {
             holds: kept.map { $0.rect },
             outlines: kept.map { $0.outline },
             continues: coverage.map { Array($0.continues) },
+            // Scan boxes, for the reason given where the badges are drawn:
+            // the saved route must agree with what was on screen.
             startHolds: CoverageEngine.startHolds(
-                holds: kept.map(\.rect), tags: tags,
+                holds: taggingBoxes, tags: tags,
                 others: swatches.filter { $0.id != chosen?.id }.flatMap { $0.holds.map(\.rect) }),
             finishHolds: CoverageEngine.finishHolds(
-                holds: kept.map(\.rect), tags: tags,
+                holds: taggingBoxes, tags: tags,
                 others: swatches.filter { $0.id != chosen?.id }.flatMap { $0.holds.map(\.rect) })
         )
         store.save(route)
