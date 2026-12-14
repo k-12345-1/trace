@@ -21,11 +21,17 @@ import Foundation
 enum SupabaseConfig {
     /// The project's API URL, from Settings, Data API.
     ///
-    /// The project that once lived at `uksqwnfmqytwftpttbdk.supabase.co` was
-    /// deleted, which is why the app shipped local-only for a while. This is
-    /// its replacement, and it is Trace's own: it is not the project any
-    /// other app of ours uses, and nothing but Supabase Auth runs on it.
-    static let url = "https://fkyorcnectwiqucythhx.supabase.co"
+    /// Trace's own project, in Trace's own Supabase organization. It had been
+    /// paused rather than deleted, which is a free-plan project's answer to a
+    /// week with no traffic and is what App Review ran into: the app's own
+    /// sign-in works, the server behind it is asleep. Resuming it brought the
+    /// data back. It needs the Pro plan before the next submission, because
+    /// nothing in the app can stop it pausing again.
+    ///
+    /// Email confirmation is off on it, so a sign-up returns a session there
+    /// and then. ConfirmEmailScreen and AuthError.needsConfirmation are still
+    /// the right path if it is ever turned back on.
+    static let url = "https://uksqwnfmqytwftpttbdk.supabase.co"
 
     /// The anon, or publishable, key from the same page.
     ///
@@ -34,5 +40,5 @@ enum SupabaseConfig {
     /// of the app, which is why it is here in the open rather than hidden
     /// somewhere that would only suggest it was a secret. The key that must
     /// never be here is the service role one, and it is not.
-    static let anonKey = "sb_publishable_mQvNKQxFbsRhAz08Wgikdw_XiF_BOo8"
+    static let anonKey = "sb_publishable_FYBUdavq73PfEobeGUp-Xw_8Ckk9aP7"
 }
