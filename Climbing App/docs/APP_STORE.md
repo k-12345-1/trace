@@ -168,9 +168,15 @@ Apple Maps for completions.
 - [x] Live at https://traceclimbing.com/terms and https://traceclimbing.com/privacy, which
       are what the App Store listing, the review notes and the description point at.
       Also at https://traceclimb.vercel.app/ (privacy.html, terms.html); redeploy after `tools/legal_html.py`.
-- [ ] Was: Somewhere to host the privacy policy, and a support page. traceclimb.co
-      does not resolve, and the legal documents gave hello@traceclimb.co as the (now knrobinson1023@gmail.com, version 1.5)
-      contact address, so that domain needs registering or the address changing
+- [ ] A contact address that receives mail. Version 1.6 removed the personal
+      address and the legal documents now give privacy@traceclimb.co, but as of
+      13 December 2026 `dig` returns no A record and no MX for traceclimb.co:
+      mail to it bounces. traceclimbing.com, which hosts the live policy, has an
+      A record and no MX, so it does not take mail either. Before submitting,
+      either register traceclimb.co with mail routing, or point the address at
+      traceclimbing.com and add an MX there. Cloudflare Email Routing does this
+      free and forwards to an inbox without publishing the inbox's address,
+      which is the point of the change
 - [x] Age rating, pricing and availability, App Privacy answers
 - [ ] Answer Content Rights, or drop the gym logo fetching
 - [ ] Publish the App Privacy answers once the policy URL exists
