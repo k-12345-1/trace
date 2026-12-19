@@ -944,9 +944,19 @@ enum RouteScanner {
     /// routes away: a blue route with two big volumes covered 2.2% of the
     /// photograph and a yellow one 2.4%, both past the line, and both were
     /// removed as scenery before the palette was read. So a colour past the
-    /// line is scenery if it is grey enough to be a wall, or if it comes as a
-    /// sheet: its biggest piece is bigger than any hold could be. A blue route
-    /// is neither, whatever it covers.
+    /// line is scenery only if it comes as a sheet: its biggest piece is
+    /// bigger than any hold could be. A blue route is not, whatever it covers.
+    ///
+    /// Greys used to skip that test and be called scenery outright, which cost
+    /// a whole route. The cream holds on the third wall of the pictures sent
+    /// in cover 8% of the photograph, past the line, and at a chroma of 15
+    /// they read as grey, so the colour of the three largest holds on the wall
+    /// was filed as a shade of concrete and every cream pixel was then struck
+    /// out of the segmentation. Held to the sheet test instead, the cream's
+    /// biggest piece is 2.5% and the concrete's is 32%, and the route comes
+    /// back. The cost is one route of chalk glare on the second wall, whose
+    /// smears are as hold shaped as the holds they sit on: nothing measured
+    /// here tells the two apart.
     static func groundColors(in bmp: Bitmap) -> [Lab] {
         let total = Double(bmp.width * bmp.height)
         return commonColors(in: bmp, step: 12, keep: groundLimit, apart: groundReach)
@@ -963,8 +973,6 @@ enum RouteScanner {
     static let darkHold = 35.0
 
     static func isScenery(_ lab: Lab, in bmp: Bitmap) -> Bool {
-        let chroma = (lab.a * lab.a + lab.b * lab.b).squareRoot()
-        if chroma < groundChroma, lab.l >= darkHold { return true }
         let total = bmp.width * bmp.height
         var mask = [Bool](repeating: false, count: total)
         for i in 0..<total { mask[i] = bmp.lab(at: i).distance(to: lab) < groundReach }
