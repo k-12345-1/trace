@@ -1496,14 +1496,14 @@ enum RouteScanner {
     ///   and a cream hold's into the panel, and the retrace was thrown away
     ///   on two holds in three.
     static func sharpened(_ holds: [Hold], in image: CGImage, color: Lab,
-                          against: [Lab] = [], tolerance: Double = 30,
+                          against: [Lab] = [], wall: [Lab] = [], tolerance: Double = 30,
                           close: Int = sharpClose) -> [Hold] {
         let rivals = against.filter { $0.distance(to: color) > 0.001 }
         return holds.map { hold in
             guard let outline = sharpOutline(of: hold, in: image, color: color,
-                                             rivals: rivals, tolerance: tolerance,
+                                             rivals: rivals, wall: wall, tolerance: tolerance,
                                              close: close)
-                                ?? snapped(hold, in: image, color: color, rivals: rivals),
+                                ?? snapped(hold, in: image, color: color, rivals: rivals, wall: wall),
                   let xs = outline.map(\.x).min(), let ys = outline.map(\.y).min(),
                   let xe = outline.map(\.x).max(), let ye = outline.map(\.y).max()
             else { return hold }
@@ -1607,12 +1607,20 @@ enum RouteScanner {
     }
 
     /// The rivals that are routes in their own right rather than the wall.
-    private static func colouredRivals(_ rivals: [Lab]) -> [Lab] {
-        rivals.filter { ($0.a * $0.a + $0.b * $0.b).squareRoot() >= groundChroma }
+    ///
+    /// Chroma alone was the test, and on the fourth wall of the pictures sent
+    /// in the lit concrete is a cream at a chroma of seventeen: a wall colour
+    /// that counted as a route, and every chalked lip on that wall was handed
+    /// to it. The caller knows which of the rivals are the wall, so ask.
+    private static func colouredRivals(_ rivals: [Lab], wall: [Lab]) -> [Lab] {
+        rivals.filter { rival in
+            guard (rival.a * rival.a + rival.b * rival.b).squareRoot() >= groundChroma else { return false }
+            return !wall.contains { $0.distance(to: rival) < 0.001 }
+        }
     }
 
     private static func snapped(_ hold: Hold, in image: CGImage, color: Lab,
-                                rivals: [Lab]) -> [CGPoint]? {
+                                rivals: [Lab], wall: [Lab] = []) -> [CGPoint]? {
         guard hold.outline.count >= 8 else { return nil }
         let pad = max(hold.rect.width, hold.rect.height) * 0.5
         let box = CGRect(x: hold.rect.minX - pad, y: hold.rect.minY - pad,
@@ -1632,7 +1640,7 @@ enum RouteScanner {
         let detail = Double(bmp.width) / (Double(box.width) * Double(workingWidth))
         let reach = max(2, Int((snapReach * detail).rounded()))
 
-        let coloured = colouredRivals(rivals)
+        let coloured = colouredRivals(rivals, wall: wall)
         let blocking = blockers(of: color, among: rivals)
         func routeish(_ x: Int, _ y: Int) -> Bool {
             guard x >= 0, y >= 0, x < bmp.width, y < bmp.height else { return false }
@@ -1702,7 +1710,7 @@ enum RouteScanner {
     }
 
     private static func sharpOutline(of hold: Hold, in image: CGImage, color: Lab,
-                                     rivals: [Lab], tolerance: Double,
+                                     rivals: [Lab], wall: [Lab] = [], tolerance: Double,
                                      close: Int = sharpClose) -> [CGPoint]? {
         let imageWidth = Double(image.width), imageHeight = Double(image.height)
         // A margin round the hold, so the hold's edge is never the crop's.
@@ -1728,14 +1736,22 @@ enum RouteScanner {
         // pixel that is not nearer some other route's colour joins, and the
         // size checks below are what stop a hold flooding out into a white
         // panel on the strength of it.
-        let coloured = colouredRivals(rivals)
+        let coloured = colouredRivals(rivals, wall: wall)
         let blocking = blockers(of: color, among: rivals)
         var mask = [Bool](repeating: false, count: bmp.width * bmp.height)
+        var chalk = [Bool](repeating: false, count: bmp.width * bmp.height)
+        var anyChalk = false
         for i in mask.indices {
-            mask[i] = onTheRoute(bmp.lab(at: i), colour: color, rivals: blocking,
-                                 coloured: coloured, tolerance: tolerance)
+            let lab = bmp.lab(at: i)
+            if onTheRoute(lab, colour: color, rivals: blocking, coloured: coloured,
+                          tolerance: tolerance, withChalk: false) {
+                mask[i] = true
+            } else if isChalk(lab), onTheRoute(lab, colour: color, rivals: blocking,
+                                               coloured: coloured, tolerance: tolerance) {
+                chalk[i] = true
+                anyChalk = true
+            }
         }
-
         // Highlights split a hold in two. A gloss streak across a pink
         // sloper is nearer the wall's white than the route's pink, so the
         // colour comes back as two crescents either side of it, and the
@@ -1769,6 +1785,36 @@ enum RouteScanner {
                 guard nx >= 0, ny >= 0, nx < bmp.width, ny < bmp.height else { continue }
                 let j = ny * bmp.width + nx
                 if mask[j] { mask[j] = false; stack.append(j) }
+            }
+        }
+
+        // Now the chalk on it, patch by whole patch. Chalk is part of the
+        // hold it sits on, however deep into it the hands have run, so a
+        // patch that touches the hold joins all of it rather than a rim of
+        // it. The lit panel a hold happens to stand on is also pale and
+        // also touches, and the tell between them is size: a patch larger
+        // than the hold itself is not chalk on a hold. Without that line
+        // the trace walks out across the panel; with the line drawn by
+        // distance instead, a well used jug loses its whole chalked top.
+        if anyChalk {
+            var inHold = [Bool](repeating: false, count: bmp.width * bmp.height)
+            for p in component.pixels { inHold[Int(p)] = true }
+            let holdSize = component.count
+            for first in 0..<(bmp.width * bmp.height) where chalk[first] {
+                var patch: [Int] = [], stack = [first], touches = false
+                chalk[first] = false
+                while let i = stack.popLast() {
+                    patch.append(i)
+                    let x = i % bmp.width, y = i / bmp.width
+                    for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] {
+                        guard nx >= 0, ny >= 0, nx < bmp.width, ny < bmp.height else { continue }
+                        let j = ny * bmp.width + nx
+                        if inHold[j] { touches = true }
+                        if chalk[j] { chalk[j] = false; stack.append(j) }
+                    }
+                }
+                guard touches, patch.count <= holdSize else { continue }
+                for i in patch { component.add(i % bmp.width, i / bmp.width, index: i) }
             }
         }
 

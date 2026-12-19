@@ -624,8 +624,9 @@ struct ScanScreen: View {
         // Every other colour on the wall, the wall's own among them, so a
         // pixel joins the hold only when this route is the nearest of them.
         let rivals = swatches.map(\.lab) + wallColours
+        let wall = wallColours
         Task.detached(priority: .userInitiated) {
-            let crisp = RouteScanner.sharpened(rough, in: cg, color: colour, against: rivals)
+            let crisp = RouteScanner.sharpened(rough, in: cg, color: colour, against: rivals, wall: wall)
             await MainActor.run {
                 // The climber may have moved on to another colour, or
                 // tapped a hold out, while this was running.
