@@ -105,6 +105,9 @@ enum FaceEngine {
     static let floorFrom = 0.8
     /// The ceiling sits high and level. On the first wall the lip of the
     /// overhang, a quarter of the way down, passed for the top.
+    /// How close two readings of the top have to sit, as a share of the
+    /// picture's height, to be the same edge.
+    static let topAgreement = 0.03
     static let topTilt = 12.0
     /// How far down the picture the top of the wall may sit. A fifth was
     /// not enough: on the sixth wall the edge sat at a fifth and a
@@ -245,7 +248,22 @@ enum FaceEngine {
                 if out.seams.count >= mostLines { break }
             }
         }
-        if out.top == nil { out.top = topByProfile(bmp, wallL: wallL) }
+        if out.top == nil {
+            out.top = topByProfile(bmp, wallL: wallL)
+        } else if let found = out.top, found.run != nil, let profile = topByProfile(bmp, wallL: wallL),
+                  let fy = found.y(atX: Double(w) / 2), let py = profile.y(atX: Double(w) / 2),
+                  abs(fy - py) <= Double(h) * topAgreement {
+            // Two readings of the same edge from two signals: the seam gives
+            // the angle, the colour profile gives how far it runs. The fourth
+            // wall of the pictures sent in is two planes, and the seam was
+            // read across the left two thirds only, so the lighting track and
+            // the ceiling beams past that point were above no top at all and
+            // came back as holds. Where the profile agrees on the height, the
+            // edge runs the whole picture.
+            var full = found
+            full.run = nil
+            out.top = full
+        }
         return out
     }
 

@@ -263,10 +263,15 @@ enum RouteScanner {
             // has drifted a shade toward cream, a chalk streak is wall gone
             // a shade whiter, and either can read as a muted route's
             // colour blob by blob. Their pixels sit a little way from the
-            // wall's colours; a hold's sit far. Not for a dark candidate,
-            // whose black holds on a black panel are near the wall by
-            // nature and are judged by shape above.
-            if !dark, colors.indices.contains(index),
+            // wall's colours; a hold's sit far. A dark candidate is held
+            // to it too: the wall colours within `groundReach` of the route
+            // are dropped from the comparison, so a black hold on a black
+            // panel is measured against the grey it is not and clears the
+            // line easily. What does not clear it is paint. The mural on
+            // the fourth wall of the pictures sent in is a slate figure
+            // nineteen from the wall, under the line, and five pieces of it
+            // were drawn as holds.
+            if colors.indices.contains(index),
                clearance(of: component, in: bmp, wall: wallApart(from: colors[index], wall),
                          labels: labels, index: index) < holdClearance { continue }
             if dark {
