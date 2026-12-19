@@ -850,6 +850,14 @@ enum RouteScanner {
     /// in shadow keeps about three quarters of its chroma; a cream hold has
     /// under half of a yellow one's, and is a different route.
     static let familyChroma = 1.6
+    /// And how much more, when the shade is the darker of the two. Shadow
+    /// takes a hold's colour down with the light, not only its lightness:
+    /// the orange snake at the foot of the first wall keeps three fifths of
+    /// its chroma in the shade there, and held to the same line as a pale
+    /// colour that shaded half was offered as a route of its own. The hold
+    /// was then two slivers, each too thin to be hold shaped, and the scan
+    /// drew neither.
+    static let shadeFamilyChroma = 1.8
     /// Below this chroma a colour has no hue worth grouping on.
     static let familyMinChroma = 20.0
 
@@ -870,7 +878,11 @@ enum RouteScanner {
                     var dh = abs(hue(c) - hue(lead))
                     if dh > .pi { dh = 2 * .pi - dh }
                     let ratio = max(chroma(c), chroma(lead)) / min(chroma(c), chroma(lead))
-                    if dh < familyHue, ratio <= familyChroma { families[f].append(i); joined = true; break }
+                    // A cream is paler than the yellow it is not, a shaded
+                    // face darker than the lit one it is. Only the darker
+                    // side is given the longer line.
+                    let limit = c.l < lead.l ? shadeFamilyChroma : familyChroma
+                    if dh < familyHue, ratio <= limit { families[f].append(i); joined = true; break }
                 }
             }
             if !joined { families.append([i]) }
