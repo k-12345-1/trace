@@ -777,7 +777,7 @@ enum RouteScanner {
                 // lighter or darker than the wall is a route: the blue on
                 // the second wall is both. Glare is the wall's own
                 // lightness with a little colour in it, and is neither.
-                guard chroma >= groundChroma else { return false }
+                guard chroma >= mutedFloor else { return false }
                 return ground.allSatisfy { g in
                     let hueDistance = ((g.a - c.lab.a) * (g.a - c.lab.a) + (g.b - c.lab.b) * (g.b - c.lab.b)).squareRoot()
                     return hueDistance >= mutedHueClearance && abs(g.l - c.lab.l) >= mutedLightnessClearance
@@ -925,6 +925,14 @@ enum RouteScanner {
     /// route, the blue on the second wall at 21, stands thirty from its
     /// wall; glare stands under twenty.
     static let mutedChroma = 28.0
+    /// How little colour a route may have and still be let through on its
+    /// hue and lightness alone. Below `groundChroma` a colour is treated as
+    /// a grey everywhere else, and a grey held to that line loses the dusty
+    /// purple route on the second wall of the pictures sent in: its holds
+    /// read at a chroma of 15, one unit under, so eleven holds were filed as
+    /// a shade of concrete. They stand twenty from the wall in hue and
+    /// thirteen in lightness, which glare never does.
+    static let mutedFloor = 14.0
     static let mutedHueClearance = 18.0
     static let mutedLightnessClearance = 8.0
     /// A pixel this faintly coloured, and darker than a route, can still be
