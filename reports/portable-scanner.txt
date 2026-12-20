@@ -1,0 +1,32 @@
+old scanner
+◇ Test run started.
+↳ Testing Library Version: 6.1.2 (d6b70f9ef9eb207)
+↳ Target Platform: x86_64-unknown-linux-gnu
+◇ Suite Checks started.
+◇ Test realWallRecoveryPreservesInstancesAndIDs() started.
+◇ Test chalk() started.
+◇ Test realWallAssessmentsStayAlignedAndRoundTrip() started.
+area ratio 0.7226153709787239 width ratio 0.9995150339476228
+✘ Test chalk() recorded an issue at Checks.swift:21:9: Expectation failed: (area(used.outline) → 0.0062996774932904676) > (area(clean.outline) * 0.92 → 0.008020453932466757)
+↳ // The chalked hold is the same hold: its outline covers at least as
+↳ // much as the clean one's, give or take a pixel of edge.
+↳ 0.7226153709787239 of the unchalked hold
+✘ Test chalk() failed after 0.964 seconds with 1 issue.
+✔ Test realWallAssessmentsStayAlignedAndRoundTrip() passed after 3.829 seconds.
+✔ Test realWallRecoveryPreservesInstancesAndIDs() passed after 5.102 seconds.
+✘ Suite Checks failed after 5.103 seconds with 1 issue.
+✘ Test run with 3 tests failed after 5.104 seconds with 1 issue.
+new scanner
+◇ Test run started.
+↳ Testing Library Version: 6.1.2 (d6b70f9ef9eb207)
+↳ Target Platform: x86_64-unknown-linux-gnu
+◇ Suite Checks started.
+◇ Test chalk() started.
+◇ Test realWallRecoveryPreservesInstancesAndIDs() started.
+◇ Test realWallAssessmentsStayAlignedAndRoundTrip() started.
+✔ Test chalk() passed after 0.976 seconds.
+area ratio 1.151531976795507 width ratio 1.0494665373423853
+✔ Test realWallAssessmentsStayAlignedAndRoundTrip() passed after 3.828 seconds.
+✔ Test realWallRecoveryPreservesInstancesAndIDs() passed after 4.852 seconds.
+✔ Suite Checks passed after 4.853 seconds.
+✔ Test run with 3 tests passed after 4.853 seconds.

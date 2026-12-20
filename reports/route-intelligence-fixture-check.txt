@@ -1,0 +1,16 @@
+WALL gymwall.jpg (1200, 900)
+WALL wall2.jpg (1206, 2094)
+WALL wall3.jpg (1576, 2100)
+WALL wall4.jpg (1575, 2099)
+WALL wall5.jpg (1576, 2100)
+WALL wall6.jpg (1206, 1630)
+POSE sample0 frames 470 duration 15.63 COM present 446
+POSE realclimb frames 1718 duration 28.61 COM present 1712
+POSE climb0514 frames 1558 duration 25.95 COM present 1558
+POSE katie0672 frames 790 duration 13.15 COM present 790
+POSE katie0673 frames 1266 duration 21.08 COM present 1254
+POSE katie0674 frames 937 duration 15.62 COM present 773
+POSE katie0675 frames 1031 duration 17.19 COM present 573
+POSE katie0676 frames 1350 duration 22.52 COM present 1330
+VIDEO climb.mp4 decode: PASS
+VIDEO climber.mp4 decode: PASS

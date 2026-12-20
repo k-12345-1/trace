@@ -54,6 +54,12 @@ extension GripPlate {
             Mark("M37 49.5 L52 52", stroke: .ink, width: 1.4),
             Mark("M34 44.5 L27 45.4 Q23.5 46.4 23.5 49.2 Q23.5 52.6 27 53 L34 53.8 Z", fill: .accent),
         ]
+        case .footChips: return [
+            Mark("M12 4 V96", stroke: .ink3, width: 1.6),
+            Mark("M12 57 L36 51 L43 56 L12 70 Z", fill: .surface2, stroke: .ink, width: 2),
+            Mark("M31 51 Q42 37 62 41 L84 49 L82 61 L41 60 Z", fill: .ground, stroke: .ink, width: 2),
+            Mark("M32 54 L46 54", stroke: .accent, width: 3),
+        ]
         case .volumes: return [
             Mark("M12 4 V96", stroke: .ink3, width: 1.6),
             Mark("M12 12 L5 19 M12 26 L5 33 M12 40 L5 47 M12 54 L5 61 M12 68 L5 75 M12 82 L5 89", stroke: .ink3, width: 1.6),
@@ -74,6 +80,7 @@ extension GripPlate {
         case .slopers: return "An open hand draped over the shoulder of the hold. The marked band is the skin doing the work."
         case .pinches: return "The two marked forces run straight at each other across the hold. Off that line, the thumb is fighting your wrist."
         case .pockets: return "Middle and ring go in, marked. The index and little finger stay out of it rather than crowding the mouth."
+        case .footChips: return "Check the available shoe contact surface."
         case .volumes: return "A flat palm on the face, and the marked weight pressing into it rather than pulling off it."
         }
     }

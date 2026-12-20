@@ -132,6 +132,8 @@ enum GripEngine {
                 grip: "Whatever is comfortable, and get your weight off your hands",
                 body: "A jug costs nothing to hold, which means on a jug the grip is not what is tiring you: hanging is. This is where arms go straight, shoulders stay engaged rather than sagging, and a hand comes off to shake out. The common mistake on an easy hold is to keep squeezing it, and the forearm pays for that on the hard move two later."
             )
+        case .footChips:
+            return Note(hold: hold, grip: "Primarily for feet", body: "Look at the usable edge until your shoe settles on it. Some small holds can also take fingers. If this one does, change its label so Trace can include it in the hand sequence.")
         case .volumes:
             return Note(
                 hold: hold,

@@ -65,6 +65,8 @@ struct Route: Codable, Identifiable, Hashable {
     /// not consulted again for that hold. Nil on routes scanned before this
     /// was read; nil for a hold nobody has ruled on.
     var holdKinds: [ClimbNotes.HoldType?]? = nil
+    /// Automatic suggestions, separate from user-confirmed kinds.
+    var holdAssessments: [HoldShapeEngine.Assessment?]? = nil
 
     /// What kind of hold this one is, where anyone has said.
     func kind(at i: Int) -> ClimbNotes.HoldType? {

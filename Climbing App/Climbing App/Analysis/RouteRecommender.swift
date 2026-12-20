@@ -207,7 +207,7 @@ enum RouteRecommender {
             let score: Double
             switch steps {
             case ..<(-9):   score = 0.4        // so easy it teaches nothing
-            case (-9)...(-1): score = 1.0
+            case -9 ..< 0: score = 1.0
             case 0:         score = 0.6
             default:        score = 0.2        // above your limit, so the drill fails
             }

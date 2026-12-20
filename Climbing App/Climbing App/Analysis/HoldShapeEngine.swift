@@ -1,32 +1,11 @@
 import Foundation
 import CoreGraphics
 
-/// A rough guess at what a hold is, from how it looks in the scan.
-///
-/// A phone photograph of a wall gives a few hundred pixels per hold, which is
-/// enough to see that a hold is big or small, long or round, and whether it
-/// has a lit top face over a shadowed lip or shades off smoothly. It is not
-/// enough to see a pocket, which is a hole, or a volume, which is wall
-/// coloured and not scanned at all. So the guess is only ever between jugs,
-/// crimps, slopers and pinches, it is offered to the climber as a suggestion
-/// rather than written as a fact, and what they say back moves the guess.
-///
-/// Four numbers per hold:
-/// - size, the log of its area against the middle hold on the same wall,
-///   so a big hold is big for this wall rather than for this photo;
-/// - stretch, the longer side over the shorter, signed so that wide is
-///   positive and tall is negative;
-/// - lip, how much brighter the top of the hold is than the bottom, against
-///   the hold's own range. A jug catches light on top and throws a shadow
-///   under its lip. A sloper shades off gently;
-/// - fill, how much of its box the hold's colour actually covers. Round
-///   things fill their box; lumpy and angular things do not.
-///
-/// Each type is a prototype in that space and a hold is whichever prototype
-/// it is nearest. The prototypes start where a climber would put them and are
-/// then nudged by every correction, so the guess becomes this climber's own
-/// over time. That is the whole of the learning and it is meant to be: a
-/// classifier trained on nothing would be a worse guess dressed up better.
+/// Image-based hold suggestions, not calibrated physical grip recognition.
+/// Legacy route tag learning still uses four shape prototypes. Per-instance
+/// assessment additionally checks small compact chips and interior recesses.
+/// One photograph cannot establish grip depth, bolt holes versus pockets,
+/// reachable contact faces or a wall-colored volume. Manual naming is authoritative.
 enum HoldShapeEngine {
 
     struct Features: Codable, Equatable {
@@ -56,14 +35,9 @@ enum HoldShapeEngine {
 
     /// Where each type sits before anyone has corrected anything.
     ///
-    /// Hand-written, and measurably poor: scored against holdtypes.json it
-    /// gets 35% where answering "jugs" every time gets 38%. Fitting them to
-    /// those labels takes it to 50% leave-one-out, and that fit is NOT here
-    /// on purpose. Every wall fixture except gymwall is a screenshot of
-    /// Trace's own scan, outlines already drawn on it in the route's colour,
-    /// so `features` measures the drawn ring along with the hold and a fit
-    /// against them is a fit against our own previous output. Reshoot the
-    /// walls as plain photographs, relabel, then run REFIT=1 ./judge.
+    /// These prototypes are heuristic. Preserve the climber's traced walls
+    /// as ground truth for boundary evaluation. Keep evaluation walls out
+    /// of training and use separate labelled photos for fitting grip types.
     static let defaultPrototypes: [HoldType: Features] = [
         .jugs:    Features(size: 0.6,  stretch: 0.2,  lip: 0.35, fill: 0.62),
         .crimps:  Features(size: -1.1, stretch: 0.5,  lip: 0.15, fill: 0.70),
@@ -105,7 +79,7 @@ enum HoldShapeEngine {
             for x in x0...x1 {
                 total += 1
                 let lab = bmp.lab(at: y * bmp.width + x)
-                guard lab.shadeDistance(to: colour) <= colourTolerance else { continue }
+                guard lab.shadeDistance(to: colour) <= colourTolerance || RouteScanner.isChalked(lab, route: colour) else { continue }
                 inside += 1
                 all.append(lab.l)
                 if y < y0 + third { top.append(lab.l) }
@@ -136,6 +110,62 @@ enum HoldShapeEngine {
 
     private static func mean(_ xs: [Double]) -> Double {
         xs.isEmpty ? 0 : xs.reduce(0, +) / Double(xs.count)
+    }
+
+    struct Assessment: Codable, Hashable {
+        let kind: HoldType
+        /// Evidence separation, not a calibrated probability.
+        let uncertain: Bool
+        var footUsable: Bool { true }
+        var handUsable: Bool { kind != .footChips }
+    }
+
+    /// Inspect interior pixels separately from silhouette. A dark recess
+    /// surrounded by route color can be a pocket, but also a bolt socket.
+    /// Never infer depth or a finger count from a single image.
+    static func assess(holds: [CGRect], colour: Lab, in image: CGImage,
+                       prototypes: [HoldType: Features]) -> [Assessment?] {
+        guard let bmp = Bitmap(image, targetWidth: 1200) else { return holds.map { _ in nil } }
+        let areas = holds.map { Double($0.width * $0.height) }.filter { $0 > 0 }.sorted()
+        let middle = areas.isEmpty ? 1 : areas[areas.count / 2]
+        let fs = holds.map { measure($0, middleArea: middle, colour: colour, in: bmp) }
+        return holds.indices.map { i in
+            guard let f = fs[i] else { return nil }
+            let r = holds[i]
+            let w = Int(r.width * Double(bmp.width)), h = Int(r.height * Double(bmp.height))
+            if f.size < -2.4, min(w, h) > 3, abs(f.stretch) < 1.1 {
+                return Assessment(kind: .footChips, uncertain: true)
+            }
+            // Inspect the center versus the color on its surrounding ring.
+            // Large, dark interiors are pocket candidates, not definitive.
+            if min(w, h) >= 18, abs(f.stretch) < 1.5 {
+                var core: [Double] = [], ring: [Double] = []
+                for y in 0..<h { for x in 0..<w {
+                    let px = Int(r.minX * Double(bmp.width)) + x
+                    let py = Int(r.minY * Double(bmp.height)) + y
+                    guard px >= 0, py >= 0, px < bmp.width, py < bmp.height else { continue }
+                    let d = hypot((Double(x) + 0.5) / Double(w) - 0.5,
+                                  (Double(y) + 0.5) / Double(h) - 0.5)
+                    let lab = bmp.lab(at: py * bmp.width + px)
+                    if d < 0.23 { core.append(lab.l) }
+                    if d > 0.28, d < 0.43, lab.shadeDistance(to: colour) < colourTolerance {
+                        ring.append(lab.l)
+                    }
+                } }
+                if core.count > 20, ring.count > 20 {
+                    let rim = mean(ring)
+                    let darkShare = Double(core.filter { $0 < rim - 20 }.count) / Double(core.count)
+                    if darkShare > 0.55, mean(core) < rim - 18 {
+                        return Assessment(kind: .pockets, uncertain: true)
+                    }
+                }
+            }
+            let ranked = guessable.compactMap { k in prototypes[k].map { (k, $0.distance(to: f)) } }
+                .sorted { $0.1 < $1.1 }
+            guard let best = ranked.first else { return nil }
+            let uncertain = ranked.count < 2 || ranked[1].1 - best.1 < 0.45
+            return Assessment(kind: best.0, uncertain: uncertain)
+        }
     }
 
     // MARK: Guessing

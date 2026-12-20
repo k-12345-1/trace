@@ -107,6 +107,7 @@ enum BetaEngine {
         let order: [Int]
         /// Every position, the start first.
         let states: [Position]
+        var reachedFinish = false
         /// The hand holds in the order the hands first use them, for the
         /// line drawn through them.
         var handOrder: [Int] {
@@ -124,6 +125,52 @@ enum BetaEngine {
         /// The proportions the figure was drawn with.
         let shape: Shape
 
+        /// Keep only the contiguous part of a plan for which the projected
+        /// contacts agree with the animated body. Do not jump over a failed
+        /// stance or show a fabricated finish. Single-view tolerance is in
+        /// arm spans, not a statement about real 3D contact accuracy.
+        func contactChecked(on line: LineEngine.Line) -> Sequence? {
+            guard let plan, plan.states.count == stances.count, !stances.isEmpty else { return nil }
+            func near(_ point: CGPoint, _ index: Int) -> Bool {
+                guard line.holds.indices.contains(index) else { return false }
+                let rect = line.holds[index].insetBy(dx: -span * 0.025, dy: -span * 0.025)
+                return rect.contains(point)
+            }
+            func valid(_ pose: Pose, _ state: Position, moving: Limb? = nil) -> Bool {
+                if moving != .leftHand && !near(pose.leftHand, state.leftHand) { return false }
+                if moving != .rightHand && !near(pose.rightHand, state.rightHand) { return false }
+                if moving != .leftFoot, state.leftFoot >= 0,
+                   (!pose.leftFootOnHold || !near(pose.leftFoot, state.leftFoot)) { return false }
+                if moving != .rightFoot, state.rightFoot >= 0,
+                   (!pose.rightFootOnHold || !near(pose.rightFoot, state.rightFoot)) { return false }
+                return true
+            }
+            guard valid(stances[0], plan.states[0]) else { return nil }
+            var count = 1
+            for i in plan.steps.indices {
+                guard i + 1 < stances.count, valid(stances[i + 1], plan.states[i + 1]) else { break }
+                let moving = plan.steps[i].limb
+                let clear = [0.25, 0.5, 0.75].allSatisfy {
+                    valid(BetaEngine.blend(stances[i], stances[i + 1], $0, span: span, shape: shape),
+                          plan.states[i], moving: moving)
+                }
+                guard clear else { break }
+                count += 1
+            }
+            guard count >= 2 else { return nil }
+            let states = Array(plan.states.prefix(count))
+            var order: [Int] = []
+            for p in states {
+                for h in [p.leftHand, p.rightHand, p.leftFoot, p.rightFoot] where h >= 0 && !order.contains(h) {
+                    order.append(h)
+                }
+            }
+            let prefix = Plan(steps: Array(plan.steps.prefix(count - 1)), order: order,
+                              states: states,
+                              reachedFinish: count == stances.count && plan.reachedFinish)
+            return Sequence(stances: Array(stances.prefix(count)), plan: prefix, span: span, shape: shape)
+        }
+
         /// The figure at a point through the route, 0 at the first stance and
         /// 1 at the last, eased between neighbours.
         func pose(at t: Double) -> Pose? {
@@ -132,7 +179,7 @@ enum BetaEngine {
             let scaled = min(max(t, 0), 1) * Double(stances.count - 1)
             let i = min(Int(scaled), stances.count - 2)
             let u = scaled - Double(i)
-            let e = 0.5 - 0.5 * cos(u * .pi)
+            let e = MovementAdvice.progress(u)
             return blend(stances[i], stances[i + 1], e, span: span, shape: shape)
         }
     }
@@ -408,16 +455,18 @@ enum BetaEngine {
         let plan = self.plan(line: line, span: span, shape: shape, mat: mat, grip: grip)
         var stances: [Pose] = []
         if let plan {
+            // Compute each contact once. Moving another limb must never
+            // drag a planted hand around the perimeter of a hold.
+            let contacts = all.enumerated().map { i, center in
+                contactPoint(for: i, center: center,
+                             toward: CGPoint(x: center.x, y: line.holds[i].minY), line: line)
+            }
             for p in plan.states {
                 let aCenter = all[p.leftHand], bCenter = all[p.rightHand]
-                let midpoint = CGPoint(x: (aCenter.x + bCenter.x) * 0.5,
-                                       y: (aCenter.y + bCenter.y) * 0.5)
-                let a = contactPoint(for: p.leftHand, center: aCenter, toward: midpoint, line: line)
-                let b = contactPoint(for: p.rightHand, center: bCenter, toward: midpoint, line: line)
                 let feetFrom = all.filter { $0 != aCenter && $0 != bCenter }
                 let lf = p.leftFoot >= 0 ? all[p.leftFoot] : nil
                 let rf = p.rightFoot >= 0 ? all[p.rightFoot] : nil
-                stances.append(stance(leftHand: a.x <= b.x ? a : b, rightHand: a.x <= b.x ? b : a,
+                stances.append(stance(leftHand: contacts[p.leftHand], rightHand: contacts[p.rightHand],
                                       feetFrom: feetFrom, span: span, shape: shape, feet: (lf, rf), mat: mat))
             }
         } else {
@@ -502,7 +551,7 @@ enum BetaEngine {
         // with the hands on the hold and the joints inside their caps. main
         // never had to choose: it deformed the arm. Filtered here, because a
         // joint folded past its cap is the thing the goal is about.
-        if stances.contains(where: undrawable) {
+        if plan == nil, stances.contains(where: undrawable) {
             let kept = stances.filter { !undrawable($0) }
             if kept.count >= shortestKeptPlan { stances = kept }
         }
@@ -513,7 +562,7 @@ enum BetaEngine {
         // is a weight shift and a real thing a climber does, so those stay.
         // Only an exact repeat goes, which is why this is an equality test
         // and not a "close enough to merge" tolerance.
-        if stances.count > 1 {
+        if plan == nil, stances.count > 1 {
             var kept = [stances[0]]
             for p in stances.dropFirst() {
                 let q = kept[kept.count - 1]
@@ -614,6 +663,11 @@ enum BetaEngine {
     /// holds, or matched on the top hold when none were marked.
     /// - Parameter grip: how well each hold holds, indexed like `line.holds`,
     ///   1 being a jug. Nil where nobody has said, which plans as before.
+    static func finishesMatch(_ p: Position, targets: Set<Int>) -> Bool {
+        guard targets.contains(p.leftHand), targets.contains(p.rightHand) else { return false }
+        return targets.count == 1 || (targets.count == 2 && p.leftHand != p.rightHand)
+    }
+
     static func plan(line: LineEngine.Line, span: Double, shape: Shape, mat: Double? = nil,
                      grip: [Double]? = nil) -> Plan? {
         let all = line.holds.map { CGPoint(x: $0.midX, y: $0.midY) }
@@ -622,7 +676,10 @@ enum BetaEngine {
         // The holds wide enough for both hands.
         let widths = handIndex.map { Double(line.holds[$0].width) }.sorted()
         let middleWidth = widths.isEmpty ? 0 : widths[widths.count / 2]
-        let isJug = line.holds.map { Double($0.width) >= middleWidth * jugWidth }
+        let isJug = line.holds.enumerated().map { i, rect in
+            if let grip, grip.count == line.holds.count { return grip[i] >= 0.9 }
+            return Double(rect.width) >= middleWidth * jugWidth
+        }
         let n = all.count
         guard handIndex.count >= 2 else { return nil }
         let arm = shape.arm * span, leg = shape.leg * span
@@ -730,7 +787,7 @@ enum BetaEngine {
         while let (d, st) = open.pop(), looked < searchLimit {
             if d > (best[st] ?? .infinity) { continue }
             looked += 1
-            if finishSet.contains(st.p.leftHand), finishSet.contains(st.p.rightHand) { goal = st; break }
+            if finishesMatch(st.p, targets: finishSet) { goal = st; break }
             let here = pose(st.p)
             let occupied: Set<Int> = [st.p.leftHand, st.p.rightHand, st.p.leftFoot, st.p.rightFoot]
 
@@ -747,8 +804,7 @@ enum BetaEngine {
                     var next = st.p
                     if mover == 0 { next.leftHand = j } else { next.rightHand = j }
                     // A hand taking a foot's hold moves that foot off it.
-                    if next.leftFoot == j { next.leftFoot = -1 }
-                    if next.rightFoot == j { next.rightFoot = -1 }
+                    guard next.leftFoot != j, next.rightFoot != j else { continue }
                     // The hips rise with the hands. A planted foot has to
                     // still be below them and within a leg's stretch, or
                     // the foot has to move first: that is what makes the
@@ -765,6 +821,7 @@ enum BetaEngine {
                     guard feetHold else { continue }
                     let reach = distance(all[j], all[current]) / max(arm, 1e-6)
                     var c = reachCost * reach * reach
+                    c += MovementAdvice.reachPenalty(reach: reach, plantedFeet: [st.p.leftFoot, st.p.rightFoot].filter { $0 >= 0 }.count)
                     // What the hand is reaching for, not just how far. A
                     // sloper is a worse place to arrive than a jug, so the
                     // planner will go further to a better hold.
@@ -851,28 +908,11 @@ enum BetaEngine {
         }
         var steps: [Step] = []
         var states: [Position] = [end.p]
-        // A boulder is finished with both hands on the finish, whatever
-        // the search managed: when it stopped short, the last moves go to
-        // the finish anyway, as the throw they would be.
-        var tail: [Step] = []
-        var tailStates: [Position] = []
-        if goal == nil {
-            let finishes = finishSet.sorted { all[$0].x < all[$1].x }
-            if let l = finishes.first {
-                let r = finishes.count > 1 ? finishes[1] : l
-                var p = end.p
-                if p.leftHand != l { p.leftHand = l; if p.leftFoot == l { p.leftFoot = -1 }; if p.rightFoot == l { p.rightFoot = -1 }
-                    tail.append(Step(limb: .leftHand, to: l, match: p.rightHand == l)); tailStates.append(p) }
-                if p.rightHand != r { p.rightHand = r; if p.leftFoot == r { p.leftFoot = -1 }; if p.rightFoot == r { p.rightFoot = -1 }
-                    tail.append(Step(limb: .rightHand, to: r, match: p.leftHand == r)); tailStates.append(p) }
-            }
-        }
         var cursor = end
         while let (prev, step) = from[cursor] {
             steps.append(step); states.append(prev.p); cursor = prev
         }
         steps.reverse(); states.reverse()
-        steps += tail; states += tailStates
 
         // Stop at the first position a body cannot be in.
         //
@@ -941,7 +981,8 @@ enum BetaEngine {
             for h in [p.leftHand, p.rightHand, p.leftFoot, p.rightFoot] where h >= 0 && !order.contains(h) { order.append(h) }
         }
         _ = isHandHold
-        return Plan(steps: steps, order: order, states: states)
+        let finished = states.last.map { finishesMatch($0, targets: finishSet) } ?? false
+        return Plan(steps: steps, order: order, states: states, reachedFinish: finished && goal != nil)
     }
 
     /// The plan said in words, one line per move, with the holds numbered
@@ -1637,5 +1678,20 @@ enum BetaEngine {
         return (dx * dx + dy * dy).squareRoot()
     }
 
-    static let caveat = "One shape through the line, drawn to show the order and the reaches. Trace cannot see hold types, the wall's angle, or which way a hold faces, so this is not the sequence. The figure has your proportions if you have given Trace your height and span, and is sized to the route, because a photograph cannot measure a person."
+    static let caveat = "One shape through the line, drawn to show the order and the reaches. Trace has tentative hold-type suggestions, but cannot measure the wall's angle or gripping direction, so this is not the sequence. The figure has your proportions if you have given Trace your height and span, and is sized to the route, because a photograph cannot measure a person."
+}
+
+
+/// Shared movement principles for planned beta and measured video feedback.
+/// Heuristics only; not learned motion or a force simulation.
+enum MovementAdvice {
+    static let feetFirst = "Before a long reach, look for a reachable higher foot and shift weight onto it if the hold and wall angle allow."
+    static func reachPenalty(reach: Double, plantedFeet: Int) -> Double {
+        max(0, reach - 0.55) * Double(max(0, 2 - plantedFeet)) * 0.6
+    }
+    /// Pause briefly at each established stance; accelerate then decelerate.
+    static func progress(_ t: Double) -> Double {
+        let u = min(1, max(0, (t - 0.12) / 0.76))
+        return u * u * (3 - 2 * u)
+    }
 }

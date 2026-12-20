@@ -422,7 +422,8 @@ struct RouteDetailScreen: View {
     /// What the scanner makes of each hold, in the holds' order. A guess
     /// until the climber says otherwise; `live.kind(at:)` is the answer.
     @State private var guessedKinds: [ClimbNotes.HoldType?] = []
-    @State private var showTypes = false
+    @State private var showTypes = true
+    @State private var assessments: [HoldShapeEngine.Assessment?] = []
     /// The hold the climber is naming.
     @State private var naming: Int?
     /// The line and the planned sequence, read once per route rather than
@@ -436,7 +437,7 @@ struct RouteDetailScreen: View {
     /// climb, so the plan must be made again.
     private var planKey: String {
         let kinds = (live.holdKinds ?? []).map { $0?.rawValue ?? "?" }.joined(separator: ",")
-        return "\(live.holds.count)-\(live.startHolds ?? [])-\(live.finishHolds ?? [])-\(live.downHolds ?? [])-\(kinds)-\(guessedKinds.count)"
+        return "\(live.holds.count)-\(live.startHolds ?? [])-\(live.finishHolds ?? [])-\(live.downHolds ?? [])-\(kinds)-\(guessedKinds.map { $0?.rawValue ?? "?" }.joined(separator: ","))"
     }
 
     var body: some View {
@@ -504,6 +505,16 @@ struct RouteDetailScreen: View {
                     .padding(.horizontal, Theme.gutter)
 
                     suggestedLine
+                    if let line, let seq {
+                        BetaPreview(sequence: seq, line: line, colorHex: live.colorHex)
+                            .padding(.horizontal, Theme.gutter)
+                            .padding(.top, 20)
+                            .id(planKey)
+                    } else if line != nil {
+                        Text("Trace could not verify a continuous projected beta. Review the holds and start/finish markers.")
+                            .font(Theme.body(13)).foregroundStyle(Theme.ink2)
+                            .padding(.horizontal, Theme.gutter).padding(.top, 12)
+                    }
 
                     VStack(alignment: .leading, spacing: 14) {
                         Button { store.toggleSent(live) } label: {
@@ -553,6 +564,7 @@ struct RouteDetailScreen: View {
         }
         .reachesTheTop()
         .task(id: planKey) {
+            planned = nil
             // Off the main thread: the search is the slow part of the page.
             // The down climb is not the route. It is how everybody gets
             // off the wall, usually its own set of holds in its own colour
@@ -574,11 +586,12 @@ struct RouteDetailScreen: View {
             // the line reorders the holds, so a grip array in the route's
             // order would have hung every type on the wrong hold.
             let route = live, guesses = guessedKinds
+            let footOnly = Set(route.holds.indices.filter { route.kind(at: $0) == .footChips }.map { route.holds[$0] })
             let gripOf = BetaEngine.gripByHold(holds: route.holds,
                                                answered: route.holds.indices.map { route.kind(at: $0) },
-                                               guessed: guesses)
+                                               guessed: guesses.map { $0 == .footChips ? nil : $0 })
             let result = await Task.detached(priority: .userInitiated) { () -> (LineEngine.Line, BetaEngine.Sequence?)? in
-                guard let l = LineEngine.read(holds: holds, starts: starts, finishes: finishes, outlines: outlines) else { return nil }
+                guard let l = LineEngine.read(holds: holds, starts: starts, finishes: finishes, outlines: outlines, footOnly: footOnly) else { return nil }
                 // The wall's height in the picture sizes the climber: from
                 // the top edge to the mat where both were found, the whole
                 // picture otherwise.
@@ -594,10 +607,11 @@ struct RouteDetailScreen: View {
                     if r.floor != nil { mat = floor }
                 }
                 // Now the line exists, in the line's own order.
-                let grip = gripOf.isEmpty ? nil : l.holds.map { gripOf[$0] ?? 1 }
-                return (l, BetaEngine.read(line: l, shape: shape, wallHeight: wallHeight, mat: mat,
-                                           grip: grip))
+                let grip = gripOf.isEmpty ? nil : l.holds.map { gripOf[$0] ?? 0.65 }
+                let raw = BetaEngine.read(line: l, shape: shape, wallHeight: wallHeight, mat: mat, grip: grip)
+                return (l, raw?.contactChecked(on: l))
             }.value
+            guard !Task.isCancelled else { return }
             planned = result
         }
         .task {
@@ -612,23 +626,25 @@ struct RouteDetailScreen: View {
                 RouteScanner.retrace(holds: boxes, in: image, color: colour)
             }.value
             guard traced.contains(where: { $0.count >= 3 }) else { return }
-            var updated = route
+            guard !Task.isCancelled, live.holds == route.holds else { return }
+            var updated = live
             updated.outlines = traced
             store.save(updated)
         }
         .task {
             guard let image = UIImage(contentsOfFile: live.photoURL.path)?.cgImage else { return }
             let colour = Lab(hexString: live.colorHex), holds = live.holds, p = store.holdPrototypes
-            let features = await Task.detached(priority: .utility) {
-                HoldShapeEngine.features(of: holds, colour: colour, in: image)
+            let saved = live.holdAssessments
+            let read = await Task.detached(priority: .utility) {
+                HoldShapeEngine.assess(holds: holds, colour: colour, in: image, prototypes: p)
             }.value
-            looksLike = HoldShapeEngine.guess(features, prototypes: p, grade: Grade.parse(live.grade)).sentence
-            // The same classification, kept per hold instead of tallied. It
-            // has always been computed; only the tally was ever shown.
-            let prior = HoldShapeEngine.prior(for: Grade.parse(live.grade))
-            guessedKinds = features.map { f in
-                f.map { HoldShapeEngine.classify($0, prototypes: p, prior: prior) }
+            let combined = read.indices.map { i in
+                read[i] ?? (saved?.indices.contains(i) == true ? saved?[i] : nil)
             }
+            assessments = combined
+            guessedKinds = combined.map { $0?.kind }
+            let counts = Dictionary(grouping: guessedKinds.compactMap { $0 }, by: { $0 }).mapValues { $0.count }
+            looksLike = HoldShapeEngine.Guess(counts: counts).sentence
         }
         // Naming a hold. The guess is a prior; this is the answer, and it is
         // what the planner reads, because the climber has touched the wall
@@ -675,7 +691,7 @@ struct RouteDetailScreen: View {
         if live.isDown(at: i) { return "Hold \(i + 1): the down climb" }
         if let said = live.kind(at: i) { return "Hold \(i + 1): \(said.label)" }
         if guessedKinds.indices.contains(i), let g = guessedKinds[i] {
-            return "Hold \(i + 1): looks like a \(g.rawValue.dropLast())"
+            return "Hold \(i + 1): possible \(g.label.lowercased())"
         }
         return "Hold \(i + 1)"
     }
@@ -812,7 +828,7 @@ struct RouteDetailScreen: View {
                                         Image(systemName: "shoeprints.fill")
                                             .font(Theme.mono(8, weight: .bold))
                                     }
-                                    Text(isDown ? "Down" : (kind?.label ?? "Name it"))
+                                    Text(isDown ? "Down" : (kind.map { $0.label + (said == nil ? "?" : "") } ?? "Name it"))
                                 }
                                     .font(Theme.mono(9, weight: said == nil && !isDown ? .medium : .bold))
                                     .foregroundStyle(isDown ? Theme.chalk
@@ -912,7 +928,10 @@ struct RouteDetailScreen: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                let steps = seq?.plan.map { BetaEngine.describe($0, line: line) } ?? LineEngine.sequence(line)
+                let steps = seq?.plan.map { BetaEngine.describe($0, line: line) } ?? []
+                if seq?.plan?.reachedFinish == false {
+                    Text("Partial sequence — finish not reached by the planner.").font(Theme.ui(12)).foregroundStyle(Theme.ink3)
+                }
                 if !steps.isEmpty {
                     VStack(alignment: .leading, spacing: 7) {
                         ForEach(Array(steps.enumerated()), id: \.offset) { _, step in

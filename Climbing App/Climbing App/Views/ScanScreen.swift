@@ -17,6 +17,7 @@ struct ScanScreen: View {
 
     @State private var image: UIImage?
     @State private var holds: [RouteScanner.Hold] = []
+    @State private var holdAssessments: [UUID: HoldShapeEngine.Assessment] = [:]
     @State private var dropped: Set<UUID> = []
     @State private var colorHex = "#888888"
     @State private var grades: [String] = []
@@ -45,6 +46,8 @@ struct ScanScreen: View {
         return CoverageEngine.read(holds: kept.map(\.rect), tags: tags, others: others)
     }
     @State private var reading = false
+    @State private var scanID = UUID()
+    @State private var refining = false
 
     @State private var pickerItem: PhotosPickerItem?
 
@@ -239,6 +242,16 @@ struct ScanScreen: View {
                             .position(x: rect.minX + hold.rect.midX * rect.width,
                                       y: rect.minY + hold.rect.minY * rect.height - 13)
                             .allowsHitTesting(false)
+                        if let guess = holdAssessments[hold.id] {
+                            Text(guess.kind.label + "?")
+                                .font(Theme.mono(8, weight: .bold))
+                                .padding(3)
+                                .background(Theme.chalk.opacity(0.9))
+                                .foregroundStyle(Theme.ink)
+                                .position(x: rect.minX + hold.rect.midX * rect.width,
+                                          y: rect.minY + hold.rect.maxY * rect.height + 8)
+                                .allowsHitTesting(false)
+                        }
                     }
                 }
 
@@ -489,7 +502,8 @@ struct ScanScreen: View {
                 textField($grade, placeholder: "V4")
             }
 
-            FlatButton(title: "Save to gym", filled: true) { save() }
+            FlatButton(title: refining ? "Refining holds…" : "Save to gym", filled: true) { save() }
+                .disabled(refining || reading)
                 .disabled(selectedGym == nil && gymName.trimmingCharacters(in: .whitespaces).isEmpty)
                 .opacity(selectedGym == nil && gymName.trimmingCharacters(in: .whitespaces).isEmpty ? 0.4 : 1)
         }
@@ -526,9 +540,11 @@ struct ScanScreen: View {
         zoom = 1; zoomAtStart = 1; pan = .zero; panAtStart = .zero
         guard let cg = ui.cgImage else { return }
         readTheWall(cg)
+        let request = scanID
         Task {
             let found = await RouteScanner.readGrades(in: cg)
             await MainActor.run {
+                guard scanID == request else { return }
                 grades = found
                 if grade.isEmpty, let first = found.first { grade = first }
             }
@@ -551,6 +567,8 @@ struct ScanScreen: View {
     @State private var progress = 0.0
 
     private func readTheWall(_ cg: CGImage) {
+        let request = UUID()
+        scanID = request
         reading = true
         progress = 0.04
         withAnimation(.easeOut(duration: 2.2)) { progress = 0.55 }
@@ -582,6 +600,7 @@ struct ScanScreen: View {
             // variable another task could still be writing.
             let settled = found
             await MainActor.run {
+                guard request == scanID else { return }
                 withAnimation(.easeOut(duration: 0.25)) { progress = 1 }
                 swatches = settled
                 tags = writing.tags
@@ -601,6 +620,7 @@ struct ScanScreen: View {
         chosen = swatch
         colorHex = swatch.hex
         holds = swatch.holds
+        holdAssessments = [:]
         // Holds of this colour on another panel start out set aside. They
         // are drawn faint and a tap brings any of them in, the same as a
         // hold dropped by hand.
@@ -621,18 +641,26 @@ struct ScanScreen: View {
     /// a second to every wall for nine routes nobody opened.
     private func sharpen(_ swatch: RouteScanner.Swatch) {
         guard let cg = image?.cgImage else { return }
+        refining = true
         let colour = swatch.lab, rough = swatch.holds, id = swatch.id
         // Every other colour on the wall, the wall's own among them, so a
         // pixel joins the hold only when this route is the nearest of them.
         let rivals = swatches.map(\.lab) + wallColours
         let wall = wallColours
+        let prototypes = store.holdPrototypes
         Task.detached(priority: .userInitiated) {
             let crisp = RouteScanner.sharpened(rough, in: cg, color: colour, against: rivals, wall: wall)
+            let types = HoldShapeEngine.assess(holds: crisp.map(\.rect), colour: colour, in: cg, prototypes: prototypes)
+            let assessments = Dictionary(uniqueKeysWithValues: zip(crisp, types).compactMap { hold, assessment in
+                assessment.map { (hold.id, $0) }
+            })
             await MainActor.run {
                 // The climber may have moved on to another colour, or
                 // tapped a hold out, while this was running.
                 guard chosen?.id == id else { return }
+                refining = false
                 holds = crisp
+                holdAssessments.merge(assessments) { _, new in new }
             }
         }
     }
@@ -653,7 +681,11 @@ struct ScanScreen: View {
     private func add(at point: CGPoint) {
         guard let cg = image?.cgImage else { return }
         if let found = RouteScanner.hold(in: cg, at: point, route: chosen?.lab) {
-            added.append(found)
+            if let duplicate = (holds + added).first(where: { RouteScanner.sameInstance($0.rect, found.rect) }) {
+                dropped.remove(duplicate.id)
+            } else {
+                added.append(found)
+            }
         } else {
             let size = 0.055
             added.append(RouteScanner.Hold(
@@ -671,7 +703,11 @@ struct ScanScreen: View {
     }
 
     private func reset() {
-        holds = []; added = []; dropped = []; chosen = nil; swatches = []
+        scanID = UUID()
+        refining = false
+        reading = false
+        tags = []; seams = []; wallColours = []; asideCount = 0
+        holds = []; added = []; dropped = []; chosen = nil; swatches = []; holdAssessments = [:]
     }
 
     /// Back to the photograph, with the wall read again. Clearing the colors
@@ -683,7 +719,7 @@ struct ScanScreen: View {
     }
 
     private func save() {
-        guard let ui = image, let data = ui.jpegData(compressionQuality: 0.72) else { return }
+        guard !reading, !refining, !kept.isEmpty, let ui = image, let data = ui.jpegData(compressionQuality: 0.72) else { return }
         let gym = selectedGym ?? store.addGym(named: gymName)
         guard let filename = try? store.saveRoutePhoto(data) else { return }
 
@@ -703,7 +739,8 @@ struct ScanScreen: View {
                 others: swatches.filter { $0.id != chosen?.id }.flatMap { $0.holds.map(\.rect) }),
             finishHolds: CoverageEngine.finishHolds(
                 holds: taggingBoxes, tags: tags,
-                others: swatches.filter { $0.id != chosen?.id }.flatMap { $0.holds.map(\.rect) })
+                others: swatches.filter { $0.id != chosen?.id }.flatMap { $0.holds.map(\.rect) }),
+            holdAssessments: kept.map { holdAssessments[$0.id] }
         )
         store.save(route)
         dismiss()

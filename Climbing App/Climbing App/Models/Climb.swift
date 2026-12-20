@@ -72,7 +72,7 @@ enum LeakKind: String, Codable {
         case .unopposed:
             return "Put a foot or a hand out on the other side before you reach."
         case .overReaching:
-            return "Move a foot up before the hand goes. Feet first, then reach."
+            return MovementAdvice.feetFirst
         case .squareHips:
             return "Turn a hip into the wall before you reach, so the arm can stay long."
         case .lockOffHeld:

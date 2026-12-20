@@ -108,7 +108,7 @@ enum LineEngine {
     ///   indices into `holds`. Empty when none were read, in which case the
     ///   start is the lowest hand-sized holds.
     static func read(holds: [CGRect], starts: [Int] = [], finishes: [Int] = [],
-                     outlines: [[CGPoint]] = []) -> Line? {
+                     outlines: [[CGPoint]] = [], footOnly: Set<CGRect> = []) -> Line? {
         guard holds.count >= minimumHolds else { return nil }
         let ordered = order(holds)
         guard ordered.count >= minimumHolds else { return nil }
@@ -130,6 +130,7 @@ enum LineEngine {
             ?? ordered.filter { Double($0.width * $0.height) >= middle * footChip }.map(\.midY).max()
         func isHand(_ h: CGRect) -> Bool {
             if startRects.contains(h) || finishRects.contains(h) { return true }
+            if footOnly.contains(h) { return false }
             let area = Double(h.width * h.height)
             if let y = lowestStartY, h.midY > y + belowStart { return false }
             if area >= middle * footChip { return true }
