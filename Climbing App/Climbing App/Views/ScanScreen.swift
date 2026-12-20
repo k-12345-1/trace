@@ -559,7 +559,8 @@ struct ScanScreen: View {
             let people = Bitmap(cg, targetWidth: RouteScanner.paletteWidth).flatMap {
                 PeopleEngine.mask(in: cg, width: $0.width, height: $0.height)
             }
-            let read = RouteScanner.palette(in: cg, excluding: people)
+            let coarse = RouteScanner.palette(in: cg, excluding: people)
+            let read = RouteScanner.recoveringSmallHolds(coarse, in: cg, excluding: people)
             await MainActor.run { withAnimation(.easeOut(duration: 0.4)) { progress = 0.72 } }
             let writing = await RouteScanner.readTags(in: cg)
             await MainActor.run { withAnimation(.easeOut(duration: 0.4)) { progress = 0.88 } }

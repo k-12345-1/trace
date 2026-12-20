@@ -1594,6 +1594,66 @@ enum RouteScanner {
     /// to the edge in the photograph, in pixels of the scan.
     static let snapReach = 2.0
 
+    /// The same palette read again at twice the detail, for the holds too small
+    /// to survive the first pass.
+    ///
+    /// The whole-wall read works at 420 pixels across, where a foot chip is a
+    /// dozen pixels and falls under the smallest area a hold may have. Read at
+    /// 840 the same chip is four times the area and clears it. The colours are
+    /// not re-chosen: these are the routes already found, segmented together so
+    /// they still compete, with the same wall, shadow and clearance rules.
+    ///
+    /// What it does not do is lower the bar. Letting a recovered hold be a
+    /// quarter of the usual minimum found five more of the holds in the traced
+    /// walls and drew ninety more shapes on bare concrete, half of everything
+    /// on the fourth wall. At the usual minimum it finds three of those five
+    /// for fifteen, which is a trade worth making. The gain is the resolution,
+    /// not the threshold.
+    static func recoveringSmallHolds(_ coarse: [Swatch], in image: CGImage,
+                                     excluding: [Bool]? = nil) -> [Swatch] {
+        guard !coarse.isEmpty, var low = Bitmap(image, targetWidth: paletteWidth),
+              var detail = Bitmap(image, targetWidth: min(840, image.width)),
+              detail.width > low.width else { return coarse }
+        if let excluding, excluding.count == low.width * low.height {
+            low.excluded = excluding
+            detail.excluded = (0..<(detail.width * detail.height)).map { i in
+                let x = (i % detail.width) * low.width / detail.width
+                let y = (i / detail.width) * low.height / detail.height
+                return excluding[y * low.width + x]
+            }
+        }
+        let colors = coarse.map(\.lab)
+        let ground = groundColors(in: low)
+        let labels = segment(detail, colors: colors, tolerance: 30, ground: ground)
+        var result = coarse
+        let existing = coarse.flatMap(\.holds)
+        for i in coarse.indices {
+            // A tiny neutral mark may be a bolt hole. Only recover small
+            // saturated instances without a second, competing color claim.
+            let c = colors[i]
+            guard hypot(c.a, c.b) >= groundChroma else { continue }
+            var mask = labels.map { $0 == Int8(i) }
+            let found = holds(in: detail, mask: &mask, labels: labels, index: i,
+                              colors: colors, ground: ground)
+            for candidate in found {
+                guard candidate.area <= minAreaFraction * 4,
+                      !existing.contains(where: { sameInstance($0.rect, candidate.rect) }),
+                      !result[i].holds.contains(where: { sameInstance($0.rect, candidate.rect) })
+                else { continue }
+                result[i].holds.append(candidate)
+            }
+        }
+        return result
+    }
+
+    static func sameInstance(_ a: CGRect, _ b: CGRect) -> Bool {
+        let overlap = a.intersection(b)
+        guard !overlap.isNull else { return false }
+        let area = overlap.width * overlap.height
+        let smaller = min(a.width * a.height, b.width * b.height)
+        return smaller > 0 && area / smaller >= 0.35
+    }
+
     /// The scan's own outline, pulled onto the colour edge in the photograph.
     ///
     /// This is the fallback for a hold the retrace could not make out: a dark
