@@ -1558,13 +1558,35 @@ enum RouteScanner {
     /// the scan already drew them as one.
     static let oneColour = 27.0
 
+    /// How near in hue two colours must sit, in radians, to be the same
+    /// plastic worn to two shades, however far apart they otherwise read.
+    ///
+    /// Twenty-seven left no room. On the fourth wall of the pictures sent in
+    /// a single salmon hold is washed pale at its rim and deep in its scoop,
+    /// and the two read as colours twenty-nine and a half apart: each claimed
+    /// a crescent of the hold and the line was drawn twice, once round the
+    /// outside and once round the middle. Raising the number for everyone
+    /// merged pairs on other walls that really are two routes. What tells
+    /// wear apart from a second route is that wear takes the colour out and
+    /// leaves the hue where it was: those two salmons sit seven degrees
+    /// apart, while a purple and a blue that read twenty-three apart do not.
+    static let oneHue = 0.21
+
+    /// How far apart two colours of one hue may still read, past which they
+    /// are two routes that happen to share a hue rather than one worn hold.
+    static let oneHueReach = 40.0
+
     /// The rivals that can stop this colour's trace: the wall, and the
     /// routes that are a different colour rather than the same one in
     /// another light. Worked out once a hold, not once a pixel.
     private static func blockers(of colour: Lab, among rivals: [Lab]) -> [Lab] {
         rivals.filter { other in
             let chroma = (other.a * other.a + other.b * other.b).squareRoot()
-            return !(chroma >= groundChroma && colour.shadeDistance(to: other) < oneColour)
+            guard chroma >= groundChroma else { return true }
+            let apart = colour.shadeDistance(to: other)
+            var hue = abs(atan2(colour.b, colour.a) - atan2(other.b, other.a))
+            if hue > .pi { hue = 2 * .pi - hue }
+            return !(apart < oneColour || (hue <= oneHue && apart < oneHueReach))
         }
     }
 
@@ -1603,7 +1625,22 @@ enum RouteScanner {
         if d < tolerance, !rivals.contains(where: { apart($0) < d }) { return true }
         guard withChalk else { return false }
         let chalky = (colour.a * colour.a + colour.b * colour.b).squareRoot() >= groundChroma
-        return chalky && isChalk(lab) && !coloured.contains { apart($0) < d }
+        guard chalky, isChalk(lab) else { return false }
+        // Which route a pale pixel belongs to is a question about hue, not
+        // distance. Chalk is nearly grey, so the nearest saturated colour to
+        // it is whichever one has the least colour in it: the worn right end
+        // of a green hold on the fourth wall came out three units nearer the
+        // salmon route than the green it is sitting on, and was struck out.
+        // What little colour chalk leaves is the hold's own, so ask the
+        // colour it still has which way it points.
+        func hue(_ c: Lab) -> Double { atan2(c.b, c.a) }
+        func turn(_ c: Lab) -> Double {
+            var t = abs(hue(lab) - hue(c))
+            if t > .pi { t = 2 * .pi - t }
+            return t
+        }
+        let mine = turn(colour)
+        return !coloured.contains { turn($0) < mine }
     }
 
     /// The rivals that are routes in their own right rather than the wall.
@@ -1788,6 +1825,34 @@ enum RouteScanner {
             }
         }
 
+        // It has to be the hold it was asked about. Two sides to that, and
+        // they are judged on two different shapes. Whether the trace ran
+        // away is about the hold's own colour, before the chalk is put
+        // back, because chalk is allowed to reach past the scan's box.
+        // Whether it came back with too little is about the whole hold,
+        // chalk and all, because that is what the scan measured. Judging
+        // both on one shape failed holds either way round. Half again is
+        // the edge moving by a pixel at this scale; past that the trace has
+        // run into the hold's shadow or stopped at a chalk line. Four times
+        // rather than two and a half on the way up, for the same reason the
+        // box may now grow further: where the scan split one hold between
+        // two near palette colours it hands over half a hold, so the whole
+        // of it is twice what was asked for and not a runaway.
+        func onTheWall(_ count: Int) -> Double {
+            Double(count) / Double(bmp.width * bmp.height) * Double(box.width) * Double(box.height)
+        }
+        guard onTheWall(component.count) < hold.area * 4.0 else { return nil }
+        // And it has to be the same size on the wall. The scan's box is what
+        // knows which pixels are the route; this only knows where an edge is,
+        // and on a wall with the circuit drawn round the holds in paint it
+        // traced the ring rather than the hold inside it.
+        let grew = outlineGrowth
+        guard Double(component.boxWidth) / Double(bmp.width) * Double(box.width)
+                <= Double(hold.rect.width) * grew,
+              Double(component.boxHeight) / Double(bmp.height) * Double(box.height)
+                <= Double(hold.rect.height) * grew
+        else { return nil }
+
         // Now the chalk on it, patch by whole patch. Chalk is part of the
         // hold it sits on, however deep into it the hands have run, so a
         // patch that touches the hold joins all of it rather than a rim of
@@ -1813,31 +1878,20 @@ enum RouteScanner {
                         if chalk[j] { chalk[j] = false; stack.append(j) }
                     }
                 }
-                guard touches, patch.count <= holdSize else { continue }
+                // And sitting on the hold rather than beside it. Chalk runs
+                // off a hold onto the panel under it, and a patch whose
+                // weight falls outside the hold's own box is that trail.
+                var sx = 0, sy = 0
+                for i in patch { sx += i % bmp.width; sy += i / bmp.width }
+                let mx = sx / patch.count, my = sy / patch.count
+                guard touches, patch.count <= holdSize,
+                      mx >= component.minX, mx <= component.maxX,
+                      my >= component.minY, my <= component.maxY else { continue }
                 for i in patch { component.add(i % bmp.width, i / bmp.width, index: i) }
             }
         }
 
-        // It has to be the hold it was asked about. Half again either way is
-        // the edge moving by a pixel at this scale; past that the trace has
-        // run into the hold's shadow or stopped at a chalk line. Four times
-        // rather than two and a half on the way up, for the same reason the
-        // box may now grow further: where the scan split one hold between
-        // two near palette colours it hands over half a hold, so the whole
-        // of it is twice what was asked for and not a runaway.
-        let area = Double(component.count) / Double(bmp.width * bmp.height)
-            * Double(box.width) * Double(box.height)
-        guard area > hold.area * 0.5, area < hold.area * 4.0 else { return nil }
-        // And it has to be the same size on the wall. The scan's box is what
-        // knows which pixels are the route; this only knows where an edge is,
-        // and on a wall with the circuit drawn round the holds in paint it
-        // traced the ring rather than the hold inside it.
-        let grew = outlineGrowth
-        guard Double(component.boxWidth) / Double(bmp.width) * Double(box.width)
-                <= Double(hold.rect.width) * grew,
-              Double(component.boxHeight) / Double(bmp.height) * Double(box.height)
-                <= Double(hold.rect.height) * grew
-        else { return nil }
+        guard onTheWall(component.count) > hold.area * 0.5 else { return nil }
 
         component.fillHoles(width: bmp.width)
         let traced = component.outline(width: bmp.width, height: bmp.height)
