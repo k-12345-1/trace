@@ -1777,6 +1777,16 @@ enum RouteScanner {
     /// on the fourth wall. At the usual minimum it finds three of those five
     /// for fifteen, which is a trade worth making. The gain is the resolution,
     /// not the threshold.
+    /// The largest thing this pass may hand back, against the whole picture.
+    /// It is called the small-hold pass because the extra resolution is what
+    /// finds small holds, not because what it finds is always small: the two
+    /// purple volumes on the eighth wall are chalked to within a shade of the
+    /// concrete, read as wall at the palette's width, and found here at a
+    /// hundred and seventy thousandths of the picture. Four times the minimum
+    /// area, where this stood, is a third of what they need. Nothing new
+    /// appears between twelve times and thirty, so the lower one is kept.
+    static let recoverMax = minAreaFraction * 12
+
     static func recoveringSmallHolds(_ coarse: [Swatch], in image: CGImage,
                                      excluding: [Bool]? = nil) -> [Swatch] {
         guard !coarse.isEmpty, var low = Bitmap(image, targetWidth: paletteWidth),
@@ -1804,7 +1814,7 @@ enum RouteScanner {
             let found = holds(in: detail, mask: &mask, labels: labels, index: i,
                               colors: colors, ground: ground)
             for candidate in found {
-                guard candidate.area <= minAreaFraction * 4,
+                guard candidate.area <= recoverMax,
                       !existing.contains(where: { sameInstance($0.rect, candidate.rect) }),
                       !result[i].holds.contains(where: { sameInstance($0.rect, candidate.rect) })
                 else { continue }
