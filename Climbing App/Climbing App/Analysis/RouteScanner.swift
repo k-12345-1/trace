@@ -230,6 +230,8 @@ enum RouteScanner {
         // nothing adopted, lies inside the hold's box at the same centre
         // and was drawn twice. It goes back into the hold.
         blobs = absorbingShards(blobs, width: bmp.width, height: bmp.height)
+        blobs = splittingTouching(blobs, width: bmp.width, height: bmp.height,
+                                  minPixels: max(minPixels, 8))
 
         var found: [Hold] = []
         for var component in blobs {
@@ -1135,6 +1137,100 @@ enum RouteScanner {
                 // grey.
                 out[i] = isChalk(lab) || (isChalked(lab, route: route) && !isGround(lab, wall))
             }
+        }
+        return out
+    }
+
+    /// How deep a blob may be pared back, in scan pixels, looking for two
+    /// holds inside it. Past this the waist is not a waist, it is two parts
+    /// of one hold that happen to be joined narrowly.
+    static let splitDepth = 3
+    /// How much of the blob each side of a split must carry. A hold pared
+    /// back to nothing beside a hold pared back to most of itself is one
+    /// hold with a lump on it.
+    static let splitShare = 0.35
+
+    /// Two holds of one colour, touching, told apart.
+    ///
+    /// Colour alone cannot see where one pink hold stops and the pink hold
+    /// leaning on it starts: they arrive as one blob and are drawn as one
+    /// shape with a waist. Two touching holds still have two bodies, and a
+    /// body survives being pared back where a waist does not. So pare the
+    /// blob back a pixel at a time, and the first depth at which two
+    /// substantial pieces fall apart is the waist. Every pixel then goes to
+    /// whichever piece is nearer through the blob, which puts the waist
+    /// itself back along the line where the two holds meet.
+    ///
+    /// Nothing is split that does not fall apart within `splitDepth`, and
+    /// nothing where one piece carries almost everything, so a hold with a
+    /// lump on its side stays one hold.
+    private static func splittingTouching(_ blobs: [Component], width: Int, height: Int,
+                                          minPixels: Int) -> [Component] {
+        var out: [Component] = []
+        for blob in blobs {
+            guard blob.keepsPixels, blob.count >= minPixels * 2 else { out.append(blob); continue }
+            var (m, w, h) = blob.local(width: width)
+            let floor = max(minPixels, Int(Double(blob.count) * splitShare))
+
+            // Pared back until it falls apart.
+            var cores: [[Int]] = []
+            var pared = m
+            for _ in 1...splitDepth {
+                var next = pared
+                for i in pared.indices where pared[i] {
+                    let x = i % w, y = i / w
+                    if x == 0 || y == 0 || x == w - 1 || y == h - 1 { next[i] = false; continue }
+                    if !pared[i - 1] || !pared[i + 1] || !pared[i - w] || !pared[i + w] { next[i] = false }
+                }
+                pared = next
+                var seen = [Bool](repeating: false, count: w * h)
+                var parts: [[Int]] = []
+                for start in pared.indices where pared[start] && !seen[start] {
+                    var part: [Int] = [], stack = [start]
+                    seen[start] = true
+                    while let i = stack.popLast() {
+                        part.append(i)
+                        let x = i % w, y = i / w
+                        for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] {
+                            guard nx >= 0, ny >= 0, nx < w, ny < h else { continue }
+                            let j = ny * w + nx
+                            if pared[j], !seen[j] { seen[j] = true; stack.append(j) }
+                        }
+                    }
+                    parts.append(part)
+                }
+                let big = parts.filter { $0.count >= floor }
+                if big.count >= 2 { cores = big; break }
+                if parts.isEmpty { break }
+            }
+            guard cores.count >= 2 else { out.append(blob); continue }
+
+            // Every pixel to the nearer body, measured through the blob.
+            var owner = [Int](repeating: -1, count: w * h)
+            var queue: [Int] = []
+            for (n, core) in cores.enumerated() {
+                for i in core { owner[i] = n; queue.append(i) }
+            }
+            var head = 0
+            while head < queue.count {
+                let i = queue[head]; head += 1
+                let x = i % w, y = i / w
+                for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] {
+                    guard nx >= 0, ny >= 0, nx < w, ny < h else { continue }
+                    let j = ny * w + nx
+                    if m[j], owner[j] < 0 { owner[j] = owner[i]; queue.append(j) }
+                }
+            }
+            var pieces = [Component](repeating: Component(), count: cores.count)
+            for n in pieces.indices { pieces[n].keepsPixels = true }
+            for p in blob.pixels {
+                let gx = Int(p) % width, gy = Int(p) / width
+                let i = (gy - blob.minY + 1) * w + (gx - blob.minX + 1)
+                let n = owner[i]
+                guard n >= 0 else { continue }
+                pieces[n].add(gx, gy, index: Int(p))
+            }
+            out += pieces.filter { $0.count >= minPixels }
         }
         return out
     }
