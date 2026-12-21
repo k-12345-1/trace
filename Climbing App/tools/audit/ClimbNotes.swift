@@ -55,6 +55,7 @@ struct ClimbNotes: Codable, Equatable {
 
     enum HoldType: String, Codable, CaseIterable, Identifiable {
         case jugs, crimps, slopers, pinches, pockets, volumes
+        case footChips = "foot chips"
         var id: String { rawValue }
         var label: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
         /// Must match the app's own values: BetaEngine.gripByHold reads this,
@@ -68,6 +69,7 @@ struct ClimbNotes: Codable, Equatable {
             case .crimps: return 0.55
             case .pinches: return 0.5
             case .slopers: return 0.35
+            case .footChips: return 0.15
             }
         }
     }

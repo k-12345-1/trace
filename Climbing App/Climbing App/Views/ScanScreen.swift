@@ -242,7 +242,16 @@ struct ScanScreen: View {
                             .position(x: rect.minX + hold.rect.midX * rect.width,
                                       y: rect.minY + hold.rect.minY * rect.height - 13)
                             .allowsHitTesting(false)
-                        if let guess = holdAssessments[hold.id] {
+                        // Only where the shape says so plainly. The engine
+                        // ranks the four prototypes and sets `uncertain` when
+                        // the nearest two are within a hair of each other,
+                        // and nothing read it, so every hold wore a label.
+                        // On the twenty six labelled holds that is ten right
+                        // out of twenty six, which is what always answering
+                        // "jugs" scores. Shown only where the call is clear
+                        // it is seven out of twelve, and fourteen holds say
+                        // nothing rather than something wrong.
+                        if let guess = holdAssessments[hold.id], !guess.uncertain {
                             Text(guess.kind.label + "?")
                                 .font(Theme.mono(8, weight: .bold))
                                 .padding(3)
