@@ -208,9 +208,25 @@ enum RouteScanner {
             // Chalk across the middle of a hold splits it into two blobs
             // of colour. Each takes the chalk it touches; put together
             // again they are one blob, and found again as one.
+            //
+            // A dark route grows by steps instead of flooding. Its chalk
+            // set is every neutral pixel lighter than the hold, which on a
+            // wall with a painted mural is a fifth of the picture: one
+            // flood runs the length of it, trips the touch test, and the
+            // whole patch is thrown away, chalked lip and all.
             var union = [Bool](repeating: false, count: bmp.width * bmp.height)
+            // Growth that pushed the hold's box outward went onto the wall
+            // around it; growth that stayed inside the box filled the hold
+            // in. Only the first disagrees with the bay rule below.
+            var spread = [Bool](repeating: false, count: bmp.width * bmp.height)
             for i in blobs.indices {
-                adoptChalk(into: &blobs[i], chalk: &chalk, width: bmp.width, height: bmp.height)
+                let box = (blobs[i].minX, blobs[i].minY, blobs[i].maxX, blobs[i].maxY)
+                adoptChalk(into: &blobs[i], chalk: &chalk, width: bmp.width, height: bmp.height,
+                           reach: dark ? chalkReach * bmp.width / paletteWidth : 0)
+                if blobs[i].minX < box.0 || blobs[i].minY < box.1
+                    || blobs[i].maxX > box.2 || blobs[i].maxY > box.3 {
+                    for p in blobs[i].pixels { spread[Int(p)] = true }
+                }
                 for p in blobs[i].pixels { union[Int(p)] = true }
             }
             blobs = components(mask: &union, width: bmp.width, height: bmp.height,
@@ -222,7 +238,14 @@ enum RouteScanner {
             // inside the rim's hull is the hold: filled, for the dark
             // route only, with whatever neutral pixels lie there.
             if dark, let labels {
-                for i in blobs.indices { fillBay(of: &blobs[i], in: bmp, labels: labels, colored: colored, index: index, width: bmp.width) }
+                for i in blobs.indices {
+                    // A hold the chalk pass grew outward has its edge
+                    // already drawn. Filling its hull on top of that takes
+                    // the wall the growth stopped at, and a tight black
+                    // hold came back as a smooth bag with wall inside it.
+                    if blobs[i].pixels.contains(where: { spread[Int($0)] }) { continue }
+                    fillBay(of: &blobs[i], in: bmp, labels: labels, colored: colored, index: index, width: bmp.width)
+                }
             }
         }
 
@@ -1389,7 +1412,7 @@ enum RouteScanner {
     /// sloper that is mostly chalk lost its top half, and a chalk bay
     /// left a crescent.
     private static func adoptChalk(into component: inout Component, chalk: inout [Bool],
-                                   width: Int, height: Int) {
+                                   width: Int, height: Int, reach: Int = 0) {
         let cap = Int(Double(component.count) * chalkRunaway)
         guard cap > 0 else { return }
         var mine = Set<Int32>(component.pixels)
@@ -1406,19 +1429,37 @@ enum RouteScanner {
                 if chalk[ny * width + nx] { stack.append(ny * width + nx) }
             } }
         }
-        while let i = stack.popLast() {
-            guard chalk[i] else { continue }
-            chalk[i] = false
-            taken.append(i)
-            if taken.count > cap { break }
-            let x = i % width, y = i / width
-            if x > 0, chalk[i - 1] { stack.append(i - 1) }
-            if x < width - 1, chalk[i + 1] { stack.append(i + 1) }
-            if y > 0, chalk[i - width] { stack.append(i - width) }
-            if y < height - 1, chalk[i + width] { stack.append(i + width) }
+        if reach > 0 {
+            var level = stack
+            for _ in 0..<reach {
+                var next: [Int] = []
+                for i in level where chalk[i] {
+                    chalk[i] = false
+                    taken.append(i)
+                    let x = i % width, y = i / width
+                    if x > 0, chalk[i - 1] { next.append(i - 1) }
+                    if x < width - 1, chalk[i + 1] { next.append(i + 1) }
+                    if y > 0, chalk[i - width] { next.append(i - width) }
+                    if y < height - 1, chalk[i + width] { next.append(i + width) }
+                }
+                if next.isEmpty { break }
+                level = next
+            }
+        } else {
+            while let i = stack.popLast() {
+                guard chalk[i] else { continue }
+                chalk[i] = false
+                taken.append(i)
+                if taken.count > cap { break }
+                let x = i % width, y = i / width
+                if x > 0, chalk[i - 1] { stack.append(i - 1) }
+                if x < width - 1, chalk[i + 1] { stack.append(i + 1) }
+                if y > 0, chalk[i - width] { stack.append(i - width) }
+                if y < height - 1, chalk[i + width] { stack.append(i + width) }
+            }
         }
         var keep = taken.count <= cap
-        if keep {
+        if keep, reach == 0 {
             // The patch's edge: every non-patch neighbour of a patch
             // pixel, counted as hold or as something else.
             let patch = Set<Int32>(taken.map { Int32($0) })
