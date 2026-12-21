@@ -1539,6 +1539,53 @@ enum RouteScanner {
         return m
     }
 
+    /// How wide the mouth of a dent in a hold may be, in scan pixels, for
+    /// the dent to be the hold's own face rather than the wall beside it.
+    /// Twice this, since the seal closes from both walls of the mouth.
+    static let bayMouth = 3
+
+    /// A dent in the blob, sealed and then filled.
+    ///
+    /// Colour alone leaves the washed left end of the salmon rail on the
+    /// fourth wall outside the blob, joined to the wall by a gap a few
+    /// pixels across. `fillHoles` only takes a gap closed all the way
+    /// round, so the trace walked in along one wall of the dent, round the
+    /// end and back out, and drew a second line looped inside the hold.
+    /// That is the hole in the middle of the hold.
+    ///
+    /// Closing the blob seals a mouth narrower than twice `by`, which turns
+    /// the dent into a hole. Only what the seal encloses is added, never the
+    /// seal itself, so the hold's own edge does not move: on that rail the
+    /// dent is nine hundred and eighty four pixels and the closing would
+    /// otherwise have added twenty elsewhere.
+    private static func fillingBays(into component: inout Component,
+                                    width: Int, height: Int, by: Int) {
+        guard by > 0, component.count > 0 else { return }
+        var on = [Bool](repeating: false, count: width * height)
+        for p in component.pixels { on[Int(p)] = true }
+        let sealed = closed(on, width: width, height: height, by: by)
+        var outside = [Bool](repeating: false, count: width * height)
+        var stack: [Int] = []
+        func reach(_ x: Int, _ y: Int) {
+            let i = y * width + x
+            guard !sealed[i], !outside[i] else { return }
+            outside[i] = true
+            stack.append(i)
+        }
+        for x in 0..<width { reach(x, 0); reach(x, height - 1) }
+        for y in 0..<height { reach(0, y); reach(width - 1, y) }
+        while let i = stack.popLast() {
+            let x = i % width, y = i / width
+            for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] {
+                guard nx >= 0, ny >= 0, nx < width, ny < height else { continue }
+                reach(nx, ny)
+            }
+        }
+        for i in 0..<(width * height) where !on[i] && !sealed[i] && !outside[i] {
+            component.add(i % width, i / width, index: i)
+        }
+    }
+
     /// Two palette colours closer than this are the same plastic under two
     /// lights, while one hold already known to be this route is retraced.
     ///
@@ -1953,6 +2000,7 @@ enum RouteScanner {
 
         guard onTheWall(component.count) > hold.area * 0.5 else { return nil }
 
+        fillingBays(into: &component, width: bmp.width, height: bmp.height, by: bayMouth)
         component.fillHoles(width: bmp.width)
         let traced = component.outline(width: bmp.width, height: bmp.height)
         guard traced.count >= 8 else { return nil }
