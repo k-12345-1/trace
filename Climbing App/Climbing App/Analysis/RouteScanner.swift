@@ -672,14 +672,39 @@ enum RouteScanner {
         return swatches.compactMap { s in
             var copy = s
             copy.holds = s.holds.filter { h in
-                !text.contains { t in
+                let area = h.rect.width * h.rect.height
+                return !text.contains { t in
                     let overlap = h.rect.intersection(t)
-                    return !overlap.isNull && overlap.width * overlap.height >= 0.3 * h.rect.width * h.rect.height
+                    guard !overlap.isNull else { return false }
+                    let shared = overlap.width * overlap.height
+                    if shared >= 0.3 * area { return true }
+                    // Or the writing is wholly inside something barely
+                    // bigger than the writing, which is a disc.
+                    let writing = t.width * t.height
+                    return writing > 0 && shared >= stickerWriting * writing
+                        && area <= stickerBulk * writing
                 }
             }
             return copy.holds.count >= minimumHolds ? copy : nil
         }
     }
+
+    /// How much of a piece of writing must lie inside a hold's box before the
+    /// writing is on the hold rather than beside it.
+    static let stickerWriting = 0.9
+    /// How many times the size of its own writing a sticker may be.
+    ///
+    /// The rule above asks how much of the hold the writing covers and wants
+    /// three tenths. A gym's discs are a good deal wider than the word
+    /// printed on them, so on the seventh wall a red Start, a Finish and a
+    /// grade disc all came in under that and were drawn as holds of the red
+    /// route.
+    ///
+    /// Asked the other way round the two kinds come apart cleanly. On the
+    /// four traced walls every shape whose box holds a whole word and is
+    /// under six times the size of that word is a sticker, six of them, and
+    /// the smallest real hold with a word inside its box is eight times.
+    static let stickerBulk = 6.5
 
     /// The holds that are on the wall, between the mat and the top.
     static func onTheWall(_ swatches: [Swatch], reading: FaceEngine.Reading, width: Int, height: Int) -> [Swatch] {
