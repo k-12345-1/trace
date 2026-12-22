@@ -2304,6 +2304,16 @@ enum RouteScanner {
                     outline: comp.outline(width: w, height: h))
     }
 
+    /// The outline of a mask, holes and all filled, normalised to it.
+    static func outline(of mask: [Bool], width: Int, height: Int, points: Int = 40, blur: Int = 6) -> [CGPoint] {
+        var c = Component()
+        c.keepsPixels = true
+        for i in mask.indices where mask[i] { c.add(i % width, i / width, index: i) }
+        guard c.count > 0 else { return [] }
+        c.fillHoles(width: width)
+        return c.outline(width: width, height: height, points: points, blur: blur)
+    }
+
     // MARK: Connected components
 
     private struct Component {
@@ -2416,11 +2426,11 @@ enum RouteScanner {
         /// the mean of a window of its neighbours round the loop. Still
         /// thinned to a few dozen points, which the drawing then runs a
         /// curve through.
-        mutating func smoothBoundary(width: Int) -> [(Double, Double)] {
+        mutating func smoothBoundary(width: Int, points: Int = 40, blur: Int = 6) -> [(Double, Double)] {
             let trace = fullBoundary(width: width)
             guard trace.count >= 3 else { return trace.map { (Double($0.0), Double($0.1)) } }
             let n = trace.count
-            let half = max(1, min(6, n / 12))
+            let half = max(1, min(blur, n / 12))
             var smooth: [(Double, Double)] = []
             smooth.reserveCapacity(n)
             for i in 0..<n {
@@ -2432,7 +2442,7 @@ enum RouteScanner {
                 let c = Double(2 * half + 1)
                 smooth.append((sx / c, sy / c))
             }
-            let step = max(1, n / 40)
+            let step = max(1, n / points)
             var thinned: [(Double, Double)] = []
             for (i, p) in smooth.enumerated() where i % step == 0 { thinned.append(p) }
             return thinned
@@ -2487,8 +2497,8 @@ enum RouteScanner {
         }
 
         /// The outline, normalised to the bitmap.
-        mutating func outline(width: Int, height: Int) -> [CGPoint] {
-            smoothBoundary(width: width).map {
+        mutating func outline(width: Int, height: Int, points: Int = 40, blur: Int = 6) -> [CGPoint] {
+            smoothBoundary(width: width, points: points, blur: blur).map {
                 CGPoint(x: ($0.0 + 0.5) / Double(width), y: ($0.1 + 0.5) / Double(height))
             }
         }

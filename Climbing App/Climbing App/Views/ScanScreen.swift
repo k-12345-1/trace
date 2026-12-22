@@ -29,6 +29,8 @@ struct ScanScreen: View {
     @State private var chosen: RouteScanner.Swatch?
     /// The start and finish stickers the photograph could read.
     @State private var tags: [RouteScanner.Tag] = []
+    /// Where the photograph has writing, so a sticker is not read as hold.
+    @State private var writing: [CGRect] = []
     /// The seams between the wall's panels, and the picture's size they were
     /// read at, so a route's holds on another panel can be set aside.
     @State private var seams: [FaceEngine.Line] = []
@@ -605,6 +607,9 @@ struct ScanScreen: View {
             let wall = bmp.map { RouteScanner.groundColors(in: $0) } ?? []
             let size = (width: bmp?.width ?? 1, height: bmp?.height ?? 1)
             found = RouteScanner.onTheWall(found, reading: faces, width: size.width, height: size.height)
+            // Then each one looked at: is it a hold or a patch of wall, and
+            // is there a hold on the wall that none of them is.
+            found = HoldFinder.settled(found, text: writing.text, reading: faces, size: size, in: cg)
             // Settled, so the main-actor block reads a value and not a
             // variable another task could still be writing.
             let settled = found
@@ -613,6 +618,7 @@ struct ScanScreen: View {
                 withAnimation(.easeOut(duration: 0.25)) { progress = 1 }
                 swatches = settled
                 tags = writing.tags
+                self.writing = writing.text
                 seams = faces.seams
                 seamSize = size
                 wallColours = wall
@@ -656,9 +662,14 @@ struct ScanScreen: View {
         // pixel joins the hold only when this route is the nearest of them.
         let rivals = swatches.map(\.lab) + wallColours
         let wall = wallColours
+        let others = swatches.filter { $0.id != id }.flatMap(\.holds), text = writing
         let prototypes = store.holdPrototypes
         Task.detached(priority: .userInitiated) {
-            let crisp = RouteScanner.sharpened(rough, in: cg, color: colour, against: rivals, wall: wall)
+            // The colour's edge, then the object's: the first is the hold as
+            // far as its colour goes, the second takes in the chalk.
+            let crisp = HoldEdgeEngine.lifted(
+                RouteScanner.sharpened(rough, in: cg, color: colour, against: rivals, wall: wall),
+                from: rough, color: colour, others: others, text: text, in: cg)
             let types = HoldShapeEngine.assess(holds: crisp.map(\.rect), colour: colour, in: cg, prototypes: prototypes)
             let assessments = Dictionary(uniqueKeysWithValues: zip(crisp, types).compactMap { hold, assessment in
                 assessment.map { (hold.id, $0) }
@@ -715,7 +726,7 @@ struct ScanScreen: View {
         scanID = UUID()
         refining = false
         reading = false
-        tags = []; seams = []; wallColours = []; asideCount = 0
+        tags = []; writing = []; seams = []; wallColours = []; asideCount = 0
         holds = []; added = []; dropped = []; chosen = nil; swatches = []; holdAssessments = [:]
     }
 
