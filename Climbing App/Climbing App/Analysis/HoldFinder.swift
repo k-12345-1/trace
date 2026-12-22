@@ -206,18 +206,20 @@ enum HoldFinder {
     static func blobs(in bmp: Bitmap, off: [Bool]) -> [RouteScanner.Hold] {
         let w = bmp.width, h = bmp.height, cell = 8, reach = 13
         // The wall round each place: the middle colour of a neighbourhood
-        // wide enough that no hold fills it.
+        // wide enough that no hold fills it. Between two big ones there may be
+        // more hold than wall, and then the ones already known are left out.
         let gw = (w + cell - 1) / cell, gh = (h + cell - 1) / cell
-        let coarse = (0..<gw * gh).map { i in
-            bmp.lab(at: min(h - 1, i / gw * cell + cell / 2) * w + min(w - 1, i % gw * cell + cell / 2))
-        }
+        let spots = (0..<gw * gh).map { min(h - 1, $0 / gw * cell + cell / 2) * w + min(w - 1, $0 % gw * cell + cell / 2) }
+        let coarse = spots.map(bmp.lab(at:))
         let wall = (0..<gw * gh).map { i -> Lab in
-            var near: [Lab] = []
+            var near: [Lab] = [], known: [Lab] = []
             for dy in stride(from: -reach, through: reach, by: 3) { for dx in stride(from: -reach, through: reach, by: 3) {
                 let x = i % gw + dx, y = i / gw + dy
-                if x >= 0, y >= 0, x < gw, y < gh { near.append(coarse[y * gw + x]) }
+                guard x >= 0, y >= 0, x < gw, y < gh else { continue }
+                let j = y * gw + x
+                if off[spots[j]] { known.append(coarse[j]) } else { near.append(coarse[j]) }
             } }
-            return middle(near)
+            return middle(near.count >= 10 && known.count > near.count ? near : near + known)
         }
         var on = [Bool](repeating: false, count: w * h), tint = [Double](repeating: 0, count: w * h)
         for i in on.indices where !off[i] {

@@ -44,6 +44,20 @@ struct HoldFinderTests {
         #expect(found.contains { $0.rect.width < 0.05 && abs($0.rect.midX - 362.0 / 750) < 0.005 })
     }
 
+    @Test("A hold in the gap between two big ones is seen, and the wall in the gap is not")
+    func betweenBigHolds() throws {
+        let image = try wall { c in
+            c.setFillColor(red: 0.95, green: 0.7, blue: 0.1, alpha: 1)
+            c.fill(CGRect(x: 0, y: 0, width: 330, height: 600)); c.fill(CGRect(x: 420, y: 0, width: 330, height: 600))
+            c.setFillColor(red: 0.4, green: 0.6, blue: 0.75, alpha: 1); c.fillEllipse(in: CGRect(x: 358, y: 280, width: 34, height: 26))
+        }
+        let bmp = try #require(Bitmap(image, targetWidth: HoldFinder.width))
+        let known = (0..<bmp.width * bmp.height).map { i in !(328...421).contains(i % bmp.width) }
+        let found = HoldFinder.blobs(in: bmp, off: known)
+        #expect(found.contains { $0.rect.width < 0.06 && abs($0.rect.midX - 375.0 / 750) < 0.005 && abs($0.rect.midY - 293.0 / 600) < 0.01 })
+        #expect(!found.contains { $0.rect.height > 0.5 })
+    }
+
     @Test("A patch of wall looks like the wall, and a hold does not")
     func standingOff() throws {
         let image = try wall { c in orange(c); c.fillEllipse(in: CGRect(x: 200, y: 200, width: 60, height: 40)) }

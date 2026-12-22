@@ -48,8 +48,8 @@ enum HoldEdgeEngine {
     /// short against the way round, are where one hold meets another when two
     /// of these three hold: a crease along the line, a very short line, and
     /// very sharp corners. A hold with a waist has one.
-    static let corner = 48.0, across = 0.35
-    static let crease = 0.75, narrow = 0.2, sharp = 70.0
+    static let corner = 48.0, across = 0.38
+    static let crease = 0.7, narrow = 0.2, sharp = 65.0
 
     /// A yes or no for every cell of a crop.
     struct Mask {
@@ -86,7 +86,7 @@ enum HoldEdgeEngine {
         }
         // What was cut off one hold is another of the route's, unless the
         // scan had it already.
-        for h in more where !out.contains(where: { inside(h.outline, $0.outline) || inside($0.outline, h.outline) })
+        for h in more where !out.contains(where: { same($0.rect, h.rect) || inside(h.outline, $0.outline) || inside($0.outline, h.outline) })
             && !others.contains(where: { same($0.rect, h.rect) || inside($0.outline, h.outline) }) {
             out.append(h)
         }
@@ -212,7 +212,7 @@ enum HoldEdgeEngine {
             let others = pieces(of: rest).filter { p in
                 guard !leaves(p, open: open) else { return false }
                 let across = Double(p.count).squareRoot() / Double(w) * crop.width / W
-                return across > 0.7 * HoldFinder.smallest && (2 * p.shared(with: mine) > p.count
+                return across > HoldFinder.smallest && (2 * p.shared(with: mine) > p.count
                     || depths(p).max()! > 0.25 * Double(p.count).squareRoot() && middle(of: p, in: bmp).shadeDistance(to: color) < 22)
             }
 
